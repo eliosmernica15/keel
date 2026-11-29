@@ -53,6 +53,48 @@ export function ProvidersPanel() {
   const [modelQueries, setModelQueries] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [keyInputs, setKeyInputs] = useState<Record<string, string>>({});
+  const [keySaving, setKeySaving] = useState<Record<string, boolean>>({});
+  const [keyMessages, setKeyMessages] = useState<Record<string, string>>({});
+
+  async function testAndSaveKey(name: string) {
+    const key = (keyInputs[name] ?? "").trim();
+    if (!key) { setKeyMessages((prev) => ({ ...prev, [name]: "Enter a key first." })); return; }
+    setKeySaving((prev) => ({ ...prev, [name]: true }));
+    setKeyMessages((prev) => ({ ...prev, [name]: "" }));
+    try {
+      const body = await bridge.setCredential({ name, key }) as { ok?: boolean; error?: string; detail?: string; models?: string[]; model_count?: number };
+      if (body?.ok) {
+        setKeyMessages((prev) => ({ ...prev, [name]: `Saved (session). ${body.model_count ?? 0} models discovered.` }));
+        setKeyInputs((prev) => ({ ...prev, [name]: "" }));
+        providersQ.reload();
+        if (Array.isArray(body.models)) {
+          setCatalogs((prev) => ({ ...prev, [name]: { ...(prev[name] ?? {}), models: body.models, source: "live", ok: true } }));
+        }
+      } else {
+        setKeyMessages((prev) => ({ ...prev, [name]: body?.detail ?? body?.error ?? "Key rejected." }));
+      }
+    } catch (err) {
+      setKeyMessages((prev) => ({ ...prev, [name]: errMessage(err) }));
+    } finally {
+      setKeySaving((prev) => ({ ...prev, [name]: false }));
+    }
+  }
+
+  async function clearKey(name: string) {
+    setKeySaving((prev) => ({ ...prev, [name]: true }));
+    try {
+      const body = await bridge.clearCredential({ name }) as { ok?: boolean };
+      if (body?.ok) {
+        setKeyMessages((prev) => ({ ...prev, [name]: "Session key cleared." }));
+        providersQ.reload();
+      }
+    } catch (err) {
+      setKeyMessages((prev) => ({ ...prev, [name]: errMessage(err) }));
+    } finally {
+      setKeySaving((prev) => ({ ...prev, [name]: false }));
+    }
+  }
 
   async function loadCatalog(name: string, offline = false) {
     setBusy(name);
@@ -110,6 +152,25 @@ export function ProvidersPanel() {
                       </dl>
                       {p.notes && <p className={s.rowMeta}>{p.notes}</p>}
                       {p.error && <p className={s.error} role="alert">{p.error}</p>}
+
+                      {/* In-app key entry (write-only). The key is never displayed back. */}
+                      {p.name !== "ollama" && (
+                        <div className={s.actionRow}>
+                          <input
+                            type="password"
+                            className={s.select}
+                            placeholder="Paste API key (write-only)"
+                            value={keyInputs[name] ?? ""}
+                            onChange={(e) => setKeyInputs((prev) => ({ ...prev, [name]: e.target.value }))}
+                            autoComplete="off"
+                          />
+                          <Button size="sm" loading={keySaving[name]} onClick={() => { void testAndSaveKey(name); }}>Test &amp; save</Button>
+                          {p.key_source === "settings.json" && (
+                            <Button size="sm" variant="ghost" loading={keySaving[name]} onClick={() => { void clearKey(name); }}>Clear key</Button>
+                          )}
+                        </div>
+                      )}
+                      {keyMessages[name] && <p className={s.rowMeta}>{keyMessages[name]}</p>}
                       <div className={s.actionRow}>
                         <Button size="sm" onClick={() => {
                           setExpanded(expanded === name ? null : name);
