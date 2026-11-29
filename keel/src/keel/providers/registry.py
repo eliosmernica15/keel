@@ -32,7 +32,7 @@ _PROVIDERS: dict[str, CapabilityRecord] = {
         default_model=os.environ.get("KEEL_OPENROUTER_MODEL", "openrouter/auto"),
         supports_tools=True, supports_streaming=True,
         notes="Unified gateway; free models exist (e.g. :free suffixed slugs). "
-              "Set KEEL_OPENROUTER_MODEL to pin a model."),
+              "Add your key in Settings to use this provider."),
     "nvidia": CapabilityRecord(
         name="nvidia",
         base_url="https://integrate.api.nvidia.com/v1",
@@ -40,7 +40,7 @@ _PROVIDERS: dict[str, CapabilityRecord] = {
         default_model=os.environ.get("KEEL_NVIDIA_MODEL", "meta/llama-3.1-8b-instruct"),
         supports_tools=True, supports_streaming=True,
         notes="NVIDIA NIM hosted endpoints; free credits on build.nvidia.com. "
-              "Set KEEL_NVIDIA_MODEL to the slug you want."),
+              "Add your key in Settings to use this provider."),
     "google": CapabilityRecord(
         name="google",
         base_url="https://generativelanguage.googleapis.com/v1beta",
@@ -48,7 +48,7 @@ _PROVIDERS: dict[str, CapabilityRecord] = {
         default_model=os.environ.get("KEEL_GOOGLE_MODEL", "gemini-2.0-flash"),
         supports_tools=True, supports_streaming=True, supports_thinking=True,
         notes="Google AI Studio; free tier, rate-limited. "
-              "Set KEEL_GOOGLE_MODEL to override (e.g. gemini-2.5-flash)."),
+              "Add your key in Settings to use this provider."),
     "anthropic": CapabilityRecord(
         name="anthropic",
         base_url="https://api.anthropic.com/v1",
@@ -56,15 +56,15 @@ _PROVIDERS: dict[str, CapabilityRecord] = {
         default_model=os.environ.get("KEEL_ANTHROPIC_MODEL", "claude-sonnet-4-5"),
         supports_tools=True, supports_streaming=True, supports_thinking=True,
         notes="Anthropic API; opt-in only. Your own key, your terms. "
-              "Set KEEL_ANTHROPIC_MODEL to the model id from your console."),
+              "Add your key in Settings to use this provider."),
     "openai-compatible": CapabilityRecord(
         name="openai-compatible",
         base_url=os.environ.get("KEEL_COMPAT_BASE_URL", ""),
         env_var="KEEL_COMPAT_API_KEY",
         default_model=os.environ.get("KEEL_COMPAT_MODEL", ""),
         supports_tools=True, supports_streaming=True,
-        notes="Generic OpenAI-compatible endpoint; requires KEEL_COMPAT_BASE_URL "
-              "and KEEL_COMPAT_MODEL to be usable."),
+        notes="Generic OpenAI-compatible endpoint (Ollama, LM Studio, etc.). "
+              "Set the base URL and add your key in Settings."),
 }
 
 settings_store.apply_stored_keys()
