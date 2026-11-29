@@ -32,7 +32,10 @@ import Settings from "@/features/settings/Settings";
 import Onboarding from "@/features/onboarding/Onboarding";
 import SetupChecklist from "@/features/onboarding/SetupChecklist";
 import { restartAtStep } from "@/features/onboarding/progress";
-import type { CommandAction, Surface, Theme } from "@/lib/types";
+import type { CommandAction, DesktopPage, Surface, Theme } from "@/lib/types";
+import DesktopSidebar, { type DesktopMode } from "@/components/desktop/DesktopSidebar";
+import DesktopPages from "@/components/desktop/DesktopPages";
+import DesktopDialogs from "@/components/desktop/DesktopDialogs";
 
 type Destination = Surface | "capabilities" | "settings";
 type BridgeStatus = "checking" | "online" | "offline" | "unconfigured";
@@ -190,6 +193,74 @@ function Shell() {
   // registration effect (D-E2E-001).
   }, [app.setSurface, app.setSidebarOpen]);
 
+  /* Desktop-style navigation: the top-bar surface switch and the sidebar
+     Chat/Code switch share one history, so Back/Forward are real actions. */
+  interface NavEntry { destination: Destination; page: DesktopPage }
+  const [nav, setNav] = useState<{ entries: NavEntry[]; index: number }>({
+    entries: [{ destination: "cowork", page: "surface" }], index: 0,
+  });
+
+  const applyNav = useCallback((d: Destination, page: DesktopPage) => {
+    goto(d);
+    app.setDesktopPage(page);
+  }, [goto, app.setDesktopPage]);
+
+  const navigate = useCallback((d: Destination, page: DesktopPage = "surface") => {
+    setNav((prev) => {
+      const current = prev.entries[prev.index];
+      if (current && current.destination === d && current.page === page) return prev;
+      const entries = [...prev.entries.slice(0, prev.index + 1), { destination: d, page }].slice(-40);
+      return { entries, index: entries.length - 1 };
+    });
+    applyNav(d, page);
+  }, [applyNav]);
+
+  const stepNav = useCallback((delta: -1 | 1) => {
+    const entry = nav.entries[nav.index + delta];
+    if (!entry) return;
+    setNav((prev) => ({ ...prev, index: prev.index + delta }));
+    applyNav(entry.destination, entry.page);
+  }, [nav, applyNav]);
+
+  const canBack = nav.index > 0;
+  const canForward = nav.index < nav.entries.length - 1;
+
+  // Dialogs owned by the shell so sidebar, pages and menus share one instance.
+  const [projectIntent, setProjectIntent] = useState<"new" | "folder" | null>(null);
+  const [editSidebarOpen, setEditSidebarOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [updatesOpen, setUpdatesOpen] = useState(false);
+
+  const mode: DesktopMode = destination === "code" ? "code" : "chat";
+
+  useEffect(() => {
+    const onNewProject = () => setProjectIntent("new");
+    window.addEventListener("keel:new-project", onNewProject);
+    return () => window.removeEventListener("keel:new-project", onNewProject);
+  }, []);
+
+  const openSession = useCallback((id: string) => {
+    try { localStorage.setItem("keel-cowork-bot", id); } catch { /* storage disabled */ }
+    window.dispatchEvent(new CustomEvent("keel:select-bot", { detail: id }));
+    navigate("cowork", "surface");
+    app.notify("Opened the selected task in Cowork.", "info");
+  }, [navigate, app]);
+
+  const openProject = useCallback((id: string) => {
+    try { localStorage.setItem("keel-code:project", id); } catch { /* storage disabled */ }
+    window.dispatchEvent(new CustomEvent("keel:refresh-projects"));
+    navigate("code", "surface");
+  }, [navigate]);
+
+  const editCommand = useCallback((command: "undo" | "redo" | "cut" | "copy" | "paste" | "delete" | "selectAll") => {
+    try {
+      const ok = document.execCommand(command);
+      if (!ok) app.notify(`“${command}” is not available in this browser context.`, "info");
+    } catch {
+      app.notify(`“${command}” is not available in this browser context.`, "info");
+    }
+  }, [app]);
+
   const onSurfaceKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = index;
     if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (index + 1) % SURFACE_ITEMS.length;
@@ -198,7 +269,7 @@ function Shell() {
     else if (e.key === "End") next = SURFACE_ITEMS.length - 1;
     else return;
     e.preventDefault();
-    goto(SURFACE_ITEMS[next].value);
+    navigate(SURFACE_ITEMS[next].value);
     surfaceRefs.current[next]?.focus();
   };
 
@@ -219,20 +290,20 @@ function Shell() {
       if (id) {
         try { localStorage.setItem("keel-cowork-bot", id); } catch { /* storage disabled */ }
       }
-      goto("cowork");
+      navigate("cowork");
       app.notify(id ? "New task created in Cowork." : "Opened Cowork — create a task from the composer.", id ? "success" : "info");
     } catch (err) {
       app.notify(`Could not create task: ${errMessage(err)}`, "error");
     } finally {
       setCreatingTask(false);
     }
-  }, [creatingTask, goto, app]);
+  }, [creatingTask, navigate, app]);
 
   // Register navigation + palette commands once.
   useEffect(() => {
     const nav: CommandAction[] = [
-      ...SURFACE_ITEMS.map((s) => ({ id: `nav-${s.value}`, label: `Go to ${s.label}`, group: "Navigate", hint: s.value === "cowork" ? "1" : undefined, run: () => goto(s.value) })),
-      ...GLOBAL_ITEMS.map((g) => ({ id: `nav-${g.value}`, label: `Open ${g.label}`, group: "Navigate", run: () => goto(g.value) })),
+      ...SURFACE_ITEMS.map((s) => ({ id: `nav-${s.value}`, label: `Go to ${s.label}`, group: "Navigate", hint: s.value === "cowork" ? "1" : undefined, run: () => navigate(s.value) })),
+      ...GLOBAL_ITEMS.map((g) => ({ id: `nav-${g.value}`, label: `Open ${g.label}`, group: "Navigate", run: () => navigate(g.value) })),
       { id: "ui-sidebar", label: "Toggle sidebar", group: "Interface", hint: "[", run: () => app.setSidebarOpen(!app.sidebarOpen) },
       { id: "ui-right", label: "Toggle context panel", group: "Interface", hint: "\\", run: () => app.setRightPanelOpen(!app.rightPanelOpen) },
       { id: "ui-theme", label: "Toggle dark / light theme", group: "Interface", run: () => app.setTheme(app.resolvedTheme === "dark" ? "light" : "dark") },
@@ -240,7 +311,7 @@ function Shell() {
       { id: "bridge-recheck", label: "Re-check bridge connection", group: "System", run: () => void probe() },
     ];
     app.registerCommands(nav);
-  }, [app.registerCommands, goto, probe, app.resolvedTheme, app.sidebarOpen, app.rightPanelOpen]);
+  }, [app.registerCommands, navigate, probe, app.resolvedTheme, app.sidebarOpen, app.rightPanelOpen]);
 
   // Global keyboard shortcuts — never fire while typing in a field.
   useEffect(() => {
@@ -254,24 +325,37 @@ function Shell() {
       }
       if (e.key === "[") app.setSidebarOpen(!app.sidebarOpen);
       else if (e.key === "\\") app.setRightPanelOpen(!app.rightPanelOpen);
-      else if (["1", "2", "3", "4"].includes(e.key)) goto(SURFACE_ITEMS[Number(e.key) - 1].value);
+      else if (["1", "2", "3", "4"].includes(e.key)) navigate(SURFACE_ITEMS[Number(e.key) - 1].value);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [app, goto]);
+  }, [app, navigate]);
 
   const activeSurface = destination === "capabilities" || destination === "settings" ? null : destination;
 
   const canvas = useMemo(() => {
+    if (app.desktopPage !== "surface") {
+      return (
+        <DesktopPages
+          page={app.desktopPage}
+          onPage={(page) => navigate(destination, page)}
+          onSurface={(surface) => navigate(surface)}
+          onCapabilities={() => navigate("capabilities")}
+          onNewProject={() => setProjectIntent("new")}
+          onOpenProject={openProject}
+          onPrefill={() => navigate("cowork")}
+        />
+      );
+    }
     switch (destination) {
       case "code": return <Code />;
       case "duet": return <Duet />;
       case "fleet": return <Fleet />;
       case "capabilities": return <Capabilities />;
-      case "settings": return <Settings onClose={() => goto("cowork")} />;
+      case "settings": return <Settings onClose={() => navigate("cowork")} />;
       default: return <Cowork />;
     }
-  }, [destination, goto]);
+  }, [destination, app.desktopPage, navigate, openProject]);
 
   const bridgeTone = bridgeStatus === "online" ? "success" : bridgeStatus === "checking" ? "warning" : "danger";
   const bridgeLabel = bridgeStatus === "online" ? "Bridge online" : bridgeStatus === "checking" ? "Checking bridge" : bridgeStatus === "unconfigured" ? "Bridge not configured" : "Bridge offline";
@@ -294,7 +378,7 @@ function Shell() {
               aria-controls="keel-surface-panel"
               tabIndex={activeSurface === s.value || (!activeSurface && i === 0) ? 0 : -1}
               className={activeSurface === s.value ? "is-active" : ""}
-              onClick={() => goto(s.value)}
+              onClick={() => navigate(s.value)}
               onKeyDown={(e) => onSurfaceKeyDown(e, i)}
               title={s.label}
             >
@@ -312,28 +396,38 @@ function Shell() {
 
       <div className="keel-body">
         <aside className={`keel-sidebar ${app.sidebarOpen ? "is-open" : ""}`} style={{ width: app.sidebarWidth }} aria-label="Main navigation">
-          <div className="keel-sidebar__head">
-            <span className="keel-sidebar__label" style={{ padding: 0 }}>Workspace</span>
-            <Badge tone="accent">Local</Badge>
-          </div>
-          <Button variant="primary" size="md" loading={creatingTask} style={{ margin: "4px 8px 8px" }} onClick={() => void startNewTask()}>
-            <Icon name="plus" size={15} /> New task
-          </Button>
-          <nav className="keel-sidebar__section" aria-label="Surfaces">
-            {SURFACE_ITEMS.map((s) => (
-              <button key={s.value} className={`keel-nav-item ${destination === s.value ? "is-active" : ""}`} onClick={() => goto(s.value)}>
-                <Icon name={s.icon} size={16} /><span className="keel-nav-item__label">{s.label}</span>
-              </button>
-            ))}
-          </nav>
-          <div className="keel-sidebar__label">Manage</div>
-          <nav className="keel-sidebar__section" aria-label="Management">
-            {GLOBAL_ITEMS.map((g) => (
-              <button key={g.value} className={`keel-nav-item ${destination === g.value ? "is-active" : ""}`} onClick={() => goto(g.value)}>
-                <Icon name={g.icon} size={16} /><span className="keel-nav-item__label">{g.label}</span>
-              </button>
-            ))}
-          </nav>
+          <DesktopSidebar
+            mode={mode}
+            onModeChange={(next) => navigate(next === "chat" ? "cowork" : "code")}
+            destination={destination}
+            page={app.desktopPage}
+            onPage={(page) => navigate(destination, page)}
+            onSurface={(surface) => navigate(surface)}
+            onDestination={(dest) => navigate(dest)}
+            onNewTask={() => { void startNewTask(); }}
+            onOpenFolder={() => setProjectIntent("folder")}
+            onNewProject={() => setProjectIntent("new")}
+            onEditSidebar={() => setEditSidebarOpen(true)}
+            onCommandPalette={() => app.setCommandOpen(true)}
+            onToggleSidebar={() => app.setSidebarOpen(false)}
+            onToggleTerminal={() => {
+              navigate("code", "surface");
+              window.dispatchEvent(new CustomEvent("keel:open-terminal"));
+            }}
+            onToggleContext={() => app.setRightPanelOpen(!app.rightPanelOpen)}
+            onTheme={() => app.setTheme(app.resolvedTheme === "dark" ? "light" : "dark")}
+            onZoom={(delta) => app.setZoom(delta === "reset" ? 1 : app.zoom + delta)}
+            onReload={() => window.location.reload()}
+            onCheckUpdates={() => setUpdatesOpen(true)}
+            onAbout={() => setAboutOpen(true)}
+            onEditCommand={editCommand}
+            onBack={() => stepNav(-1)}
+            onForward={() => stepNav(1)}
+            canBack={canBack}
+            canForward={canForward}
+            onOpenSession={openSession}
+            onOpenProject={openProject}
+          />
           <div className="keel-sidebar__foot">
             <SetupChecklist onNavigate={goto} />
             {/* The single contextual desktop entry point in the unified shell.
@@ -442,6 +536,19 @@ function Shell() {
       </div>
 
       <CommandPalette open={app.commandOpen} onClose={() => app.setCommandOpen(false)} commands={app.commands} />
+
+      <DesktopDialogs
+        newProjectOpen={projectIntent !== null}
+        folderIntent={projectIntent === "folder"}
+        onNewProjectOpen={(open) => setProjectIntent(open ? "new" : null)}
+        editSidebarOpen={editSidebarOpen}
+        onEditSidebarOpen={setEditSidebarOpen}
+        aboutOpen={aboutOpen}
+        onAboutOpen={setAboutOpen}
+        updatesOpen={updatesOpen}
+        onUpdatesOpen={setUpdatesOpen}
+        onProjectAdded={() => { app.notify("Project added by the bridge.", "success"); navigate("cowork", "projects"); }}
+      />
 
       {!app.onboardingDone && <div className="keel-onboarding-layer"><Onboarding onDone={app.completeOnboarding} /></div>}
     </div>

@@ -5,11 +5,17 @@
 // data never does (it always comes from the bridge).
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { CommandAction, Notice, Surface, Theme } from "./types";
+import type { CommandAction, DesktopNavVisibility, DesktopPage, Notice, Surface, Theme } from "./types";
 
 interface AppState {
   surface: Surface;
   setSurface: (s: Surface) => void;
+  desktopPage: DesktopPage;
+  setDesktopPage: (p: DesktopPage) => void;
+  desktopNav: DesktopNavVisibility;
+  setDesktopNavItem: (key: keyof DesktopNavVisibility, visible: boolean) => void;
+  zoom: number;
+  setZoom: (value: number) => void;
   theme: Theme;
   setTheme: (t: Theme) => void;
   resolvedTheme: "dark" | "light";
@@ -38,6 +44,9 @@ const Ctx = createContext<AppState | null>(null);
 
 const SURFACES: Surface[] = ["cowork", "code", "duet", "fleet"];
 const THEMES: Theme[] = ["dark", "light", "system"];
+const PAGES: DesktopPage[] = ["surface", "projects", "artifacts", "scheduled", "customize", "routines", "routine-form"];
+const DEFAULT_NAV: DesktopNavVisibility = { routines: false, customize: true };
+const clampZoom = (n: number) => Math.min(1.5, Math.max(0.8, Math.round(n * 100) / 100));
 
 function readStored<T>(key: string, fallback: T, valid: (v: unknown) => v is T): T {
   try {
@@ -50,12 +59,16 @@ function readStored<T>(key: string, fallback: T, valid: (v: unknown) => v is T):
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [surface, setSurfaceState] = useState<Surface>("cowork");
+  // Desktop-style pages reset on reload; only preferences persist.
+  const [desktopPage, setDesktopPageState] = useState<DesktopPage>("surface");
+  const [desktopNav, setDesktopNav] = useState<DesktopNavVisibility>(DEFAULT_NAV);
+  const [zoom, setZoomState] = useState(1);
   // Match the pre-paint script: with no stored preference, follow the OS.
   const [theme, setThemeState] = useState<Theme>("system");
   const [systemDark, setSystemDark] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
-  const [sidebarWidth, setSidebarWidth] = useState(272);
+  const [sidebarWidth, setSidebarWidth] = useState(215);
   const [rightWidth, setRightWidth] = useState(340);
   const [commandOpen, setCommandOpen] = useState(false);
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -70,6 +83,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // hydrate persisted preferences after mount
   useEffect(() => {
     setSurfaceState(readStored("keel-surface", "cowork", (v): v is Surface => SURFACES.includes(v as Surface)));
+    setDesktopNav(readStored("keel-desktop-nav", DEFAULT_NAV, (v): v is DesktopNavVisibility => {
+      if (!v || typeof v !== "object") return false;
+      const o = v as Record<string, unknown>;
+      return typeof o.routines === "boolean" && typeof o.customize === "boolean";
+    }));
+    setZoomState(readStored("keel-desktop-zoom", 1, (v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0.8 && v <= 1.5));
     setThemeState(readStored<Theme>("keel-theme-v2", "system", (v): v is Theme => THEMES.includes(v as Theme)));
     const narrow = window.innerWidth <= 1100;
     // On compact desktops the shell context panel plus Code/Duet's own right
@@ -117,6 +136,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem("keel-surface", JSON.stringify(s)); } catch { /* ignore */ }
   }, []);
 
+  // Pages never persist: a reload always returns to the active surface rather
+  // than stranding the user in a sub-view with stale bridge data.
+  const setDesktopPage = useCallback((p: DesktopPage) => {
+    setDesktopPageState(PAGES.includes(p) ? p : "surface");
+  }, []);
+
+  const setDesktopNavItem = useCallback((key: keyof DesktopNavVisibility, visible: boolean) => {
+    setDesktopNav((prev) => {
+      const next = { ...prev, [key]: visible };
+      try { localStorage.setItem("keel-desktop-nav", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
+  const setZoom = useCallback((value: number) => {
+    const next = clampZoom(value);
+    setZoomState(next);
+    try { localStorage.setItem("keel-desktop-zoom", JSON.stringify(next)); } catch { /* ignore */ }
+  }, []);
+
+  // CSS zoom is a real, persisted view preference. Chromium, Firefox and
+  // Safari all apply it to the document element; at 1 we clear the property.
+  useEffect(() => {
+    if (!hydrated) return;
+    document.documentElement.style.setProperty("zoom", zoom === 1 ? "" : String(zoom));
+  }, [hydrated, zoom]);
+
   const setTheme = useCallback((t: Theme) => {
     setThemeState(t);
     try { localStorage.setItem("keel-theme-v2", JSON.stringify(t)); } catch { /* ignore */ }
@@ -160,13 +206,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<AppState>(() => ({
-    surface, setSurface, theme, setTheme, resolvedTheme,
+    surface, setSurface, desktopPage, setDesktopPage, desktopNav, setDesktopNavItem,
+    zoom, setZoom, theme, setTheme, resolvedTheme,
     sidebarOpen, setSidebarOpen, rightPanelOpen, setRightPanelOpen,
     sidebarWidth, setSidebarWidth, rightWidth, setRightWidth,
     commandOpen, setCommandOpen, notices, notify, dismissNotice,
     commands, registerCommands, onboardingDone, completeOnboarding, restartOnboarding,
     reduceMotion,
-  }), [surface, setSurface, theme, setTheme, resolvedTheme, sidebarOpen, rightPanelOpen,
+  }), [surface, setSurface, desktopPage, setDesktopPage, desktopNav, setDesktopNavItem,
+    zoom, setZoom, theme, setTheme, resolvedTheme, sidebarOpen, rightPanelOpen,
     sidebarWidth, rightWidth, commandOpen, notices, notify, dismissNotice, commands,
     registerCommands, onboardingDone, completeOnboarding, restartOnboarding, reduceMotion]);
 
