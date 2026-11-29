@@ -817,7 +817,16 @@ export function ReviewView({ projectId }: { projectId: string }) {
       {!isGit ? (
         <EmptyState icon={<Icon name="info" size={24} />} title="No Git work tree reported"
           description="This project is not inside a Git work tree, so there is no status or diff to show."
-          action={<Button size="sm" onClick={refresh}>Retry</Button>} />
+          action={
+            <div style={{ display: "flex", gap: 8 }}>
+              <Button size="sm" onClick={async () => {
+                if (!projectId) return;
+                try { await bridge.gitInit(projectId); refresh(); }
+                catch (e) { setError(`Could not initialize Git: ${errMessage(e)}`); }
+              }}>Initialize Git</Button>
+              <Button size="sm" variant="ghost" onClick={refresh}>Retry</Button>
+            </div>
+          } />
       ) : (
         <>
           <SectionTitle action={statusRows.length ? <Badge>{statusRows.length} changed</Badge> : undefined}>Working tree</SectionTitle>
