@@ -111,8 +111,6 @@ export const bridge = {
     api<ShellHandle>(`projects/${id}/terminal/exec`, { method: "POST", body: JSON.stringify({ command }) }),
   setProjectModel: (id: string, model: string) =>
     api(`projects/${id}/model`, { method: "POST", body: JSON.stringify({ model }) }),
-  gitInit: (id: string) =>
-    api(`projects/${id}/git/init`, { method: "POST", body: "{}" }),
 
   /* shells */
   shells: () => api<ShellHandle[] | { shells?: ShellHandle[] }>("shells"),
