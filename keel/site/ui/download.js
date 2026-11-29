@@ -2,7 +2,7 @@
  *
  * Sources, in order:
  *   1. /api/download-manifest  (same-origin proxy of the published manifest)
- *   2. /download.json          (committed fallback; all channels unavailable)
+ *   2. /download.json          (committed fallback with GitHub-verified release assets)
  *
  * Nothing on this page invents a URL, size or checksum. A control is enabled
  * only when the release manifest says available === true AND verified === true

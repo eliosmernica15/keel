@@ -191,24 +191,15 @@ async function waitState(page, state) {
   }, state, { timeout: 10000 });
 }
 
-test("committed fallback manifest keeps every platform unavailable", async () => {
-  const win = await openDownload(WIN);
-  await waitState(win.page, "unavailable");
-  assert.equal(await win.page.locator("#kp-download-primary").getAttribute("aria-disabled"), "true");
-  assert.equal(await win.page.locator("#kp-download-primary").getAttribute("href"), null);
-  assert.match(await win.page.locator("#kp-download-status").innerText(), /Windows/i);
-  await win.context.close();
-
-  const mac = await openDownload(MAC_ARM);
-  await waitState(mac.page, "unavailable");
-  assert.equal(await mac.page.locator("#kp-download-primary").getAttribute("aria-disabled"), "true");
-  assert.equal(await mac.page.locator("#kp-download-primary").getAttribute("href"), null);
-  await mac.context.close();
-
-  const lin = await openDownload(LINUX);
-  await waitState(lin.page, "unavailable");
-  assert.equal(await lin.page.locator("#kp-download-primary").getAttribute("aria-disabled"), "true");
-  await lin.context.close();
+test("committed fallback manifest publishes a verified installer for every platform", async () => {
+  for (const [profile, file] of [[WIN, /Keel-Setup-0\.1\.1\.exe$/], [MAC_ARM, /Keel-0\.1\.1-macos-arm64\.dmg$/], [LINUX, /Keel-0\.1\.1-linux-amd64\.deb$/]]) {
+    const session = await openDownload(profile);
+    await waitState(session.page, "ready");
+    const href = await session.page.locator("#kp-download-primary").getAttribute("href");
+    assert.match(href, file);
+    assert.match(await session.page.locator("#kp-download-status").innerText(), /SHA-256 verified/i);
+    await session.context.close();
+  }
 });
 
 test("detection states: iOS/Windows-ARM unsupported, Intel Mac asks to confirm", async () => {

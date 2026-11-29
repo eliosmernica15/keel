@@ -150,15 +150,25 @@ test("detection uses userAgentData first and never guesses Intel vs Apple Silico
   assert.deepEqual({ ...(await API.detectPlatform({ userAgent: "Mozilla/5.0 (Linux; Android 14)", platform: "Linux armv8l" })) }, { os: "android", arch: null });
 });
 
-test("committed fallback manifest keeps every unverified platform unavailable", () => {
+test("committed fallback manifest publishes checksum-verified GitHub release assets", () => {
   const doc = JSON.parse(fs.readFileSync(path.join(SITE, "download.json"), "utf8"));
   assert.equal(API.validManifest(doc), true);
-  for (const [name, channel] of Object.entries(doc.channels)) {
-    assert.equal(channel.available, false, `${name}.available must stay false`);
-    assert.equal(channel.verified, false, `${name}.verified must stay false`);
-    assert.equal(channel.url, null, `${name}.url must stay null`);
-    assert.equal(channel.sha256, null, `${name}.sha256 must stay null`);
-    assert.equal(API.variantsFor(doc, name).every((v) => !v.downloadable), true);
+  const expected = {
+    windows: "Keel-Setup-0.1.1.exe",
+    macos: "Keel-0.1.1-macos-arm64.dmg",
+    linux: "Keel-0.1.1-linux-amd64.deb",
+  };
+  for (const [name, file] of Object.entries(expected)) {
+    const channel = doc.channels[name];
+    assert.equal(channel.available, true, `${name}.available must be true`);
+    assert.equal(channel.verified, true, `${name}.verified must be true`);
+    assert.ok(channel.verified_at, `${name}.verified_at must be set`);
+    assert.equal(channel.file, file, `${name}.file`);
+    assert.ok(Number(channel.size) > 0, `${name}.size must be positive`);
+    assert.match(channel.sha256, /^[0-9a-f]{64}$/i, `${name}.sha256 must be complete`);
+    assert.match(channel.url, /^https:\/\/github\.com\//, `${name}.url must be public HTTPS`);
+    assert.equal(API.isDownloadable(channel), true, `${name} must be downloadable`);
+    assert.ok(API.variantsFor(doc, name).some((v) => v.downloadable), `${name} must offer a download`);
   }
 });
 

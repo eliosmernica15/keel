@@ -120,55 +120,53 @@ async function waitState(page, state) {
   }, state, { timeout: 10000 });
 }
 
-test("committed manifest does not advertise an unverified Windows .exe", () => {
+test("committed manifest advertises checksum-verified GitHub release assets", () => {
   const win = MANIFEST.channels.windows;
   assert.equal(win.file, "Keel-Setup-0.1.1.exe");
-  assert.equal(win.available, false);
-  assert.equal(win.verified, false);
-  assert.equal(win.verified_at, null);
-  assert.equal(win.size, null);
-  assert.equal(win.sha256, null);
-  assert.equal(win.url, null);
+  assert.equal(win.available, true);
+  assert.equal(win.verified, true);
+  assert.ok(win.verified_at);
+  assert.ok(Number(win.size) > 0);
+  assert.match(win.sha256, /^[0-9a-f]{64}$/i);
+  assert.match(win.url, /^https:\/\/github\.com\//);
 });
 
-test("Windows device: unverified .exe remains unavailable", async () => {
+test("Windows device: verified .exe is downloadable", async () => {
   const { context, page, errors } = await openDownload(WIN);
-  await waitState(page, "unavailable");
+  await waitState(page, "ready");
   const primary = page.locator("#kp-download-primary");
-  assert.equal(await primary.getAttribute("href"), null);
-  assert.equal(await primary.getAttribute("aria-disabled"), "true");
+  assert.match(await primary.getAttribute("href"), /Keel-Setup-0\.1\.1\.exe$/);
 
   const status = await page.locator("#kp-download-status").innerText();
   assert.match(status, /Windows/i, "status must reflect the detected Windows device");
-  assert.match(status, /No verified Windows installer/i);
-  assert.doesNotMatch(await page.locator("#kp-download-variants").innerText(), /SHA-256 verified/i);
+  assert.match(status, /SHA-256 verified/i);
+  assert.match(await page.locator("#kp-download-variants").innerText(), /SHA-256 verified/i);
 
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("macOS device: page reflects macOS; primary stays disabled (honest placeholder); .pkg is the macOS channel", async () => {
+test("macOS device: DMG is the verified primary and ZIP is an alternative", async () => {
   const { context, page } = await openDownload(MAC_ARM);
-  await waitState(page, "unavailable");
+  await waitState(page, "ready");
   const primary = page.locator("#kp-download-primary");
-  assert.equal(await primary.getAttribute("href"), null);
-  assert.equal(await primary.getAttribute("aria-disabled"), "true");
+  assert.match(await primary.getAttribute("href"), /Keel-0\.1\.1-macos-arm64\.dmg$/);
   const status = await page.locator("#kp-download-status").innerText();
-  assert.match(status, /macOS/i);
+  assert.match(status, /Apple Silicon|macOS/i);
   const macosChannel = MANIFEST.channels.macos;
-  assert.match(String(macosChannel.file), /\.pkg$/);
-  assert.equal(macosChannel.available, false);
-  assert.equal(macosChannel.verified, false);
-  assert.equal(await page.locator("#kp-download-primary").getAttribute("href"), null);
+  assert.match(String(macosChannel.file), /\.dmg$/);
+  assert.equal(macosChannel.available, true);
+  assert.equal(macosChannel.verified, true);
+  assert.match(String(macosChannel.alternatives[0].file), /\.zip$/);
   await context.close();
 });
 
-test("Linux device: page reflects Linux; no verified Linux installer is offered", async () => {
+test("Linux device: verified DEB and AppImage are offered", async () => {
   const { context, page } = await openDownload(LINUX);
-  await waitState(page, "unavailable");
-  assert.equal(await page.locator("#kp-download-primary").getAttribute("href"), null);
-  assert.equal(await page.locator("#kp-download-primary").getAttribute("aria-disabled"), "true");
+  await waitState(page, "ready");
+  assert.match(await page.locator("#kp-download-primary").getAttribute("href"), /Keel-0\.1\.1-linux-amd64\.deb$/);
   const status = await page.locator("#kp-download-status").innerText();
-  assert.match(status, /Linux/i);
+  assert.match(status, /DEB|Linux/i);
+  assert.match(await page.locator("#kp-download-variants").innerText(), /AppImage/i);
   await context.close();
 });
