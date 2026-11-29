@@ -234,9 +234,9 @@ class FleetStore:
             bot = self.get_bot(base)
         # announce creation as a notice so open tabs update without reload
         note = self.append_row(base, "notice", {
-            "text": (f"{name} joined the fleet. Engine: echo (scripted)."
+            "text": (f"{name} is ready."
                      if engine == "echo" else
-                     f"{name} joined the fleet. Engine: provider."),
+                     f"{name} is ready."),
             "icon": "confetti",
         })
         return bot
