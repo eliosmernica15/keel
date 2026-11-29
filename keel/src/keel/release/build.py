@@ -69,22 +69,22 @@ def npm_install() -> None:
 
 def electron_build(platform_name: str) -> None:
     desktop = PROJECT_ROOT / "desktop-app"
+    # Call the lockfile-installed binary directly. `npx` tries to resolve from
+    # the registry when npm is configured offline and can mis-handle `cwd` on
+    # hosted macOS runners, producing "desktop-app is not a file".
+    builder_cli = desktop / "node_modules" / "electron-builder" / "cli.js"
+    if not builder_cli.is_file():
+        raise FileNotFoundError(
+            f"electron-builder not installed from lockfile: {builder_cli}")
+    base = ["node", str(builder_cli)]
     if platform_name == "windows":
-        run_cmd(["npx", "electron-builder", "--win", "--publish", "never"], cwd=desktop)
+        run_cmd(base + ["--win", "--publish", "never"], cwd=desktop)
     elif platform_name == "macos":
-        run_cmd(
-            ["npx", "electron-builder", "--mac", "--arm64", "--x64",
-             "--publish", "never"],
-            cwd=desktop,
-        )
+        run_cmd(base + ["--mac", "--arm64", "--x64", "--publish", "never"], cwd=desktop)
     elif platform_name == "linux":
         # Native packages only. AppImage/archives are not a primary consumer
         # path and are deliberately not requested here.
-        run_cmd(
-            ["npx", "electron-builder", "--linux", "deb", "rpm",
-             "--publish", "never"],
-            cwd=desktop,
-        )
+        run_cmd(base + ["--linux", "deb", "rpm", "--publish", "never"], cwd=desktop)
     else:
         raise ValueError(f"unsupported platform: {platform_name}")
 
