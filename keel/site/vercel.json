@@ -5,7 +5,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://openrouter.ai https://generativelanguage.googleapis.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+          "value": "default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://accounts.google.com https://www.gstatic.com; connect-src 'self' https://openrouter.ai https://generativelanguage.googleapis.com https://accounts.google.com https://www.googleapis.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'self' https://accounts.google.com; form-action 'none'"
         },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
@@ -19,24 +19,51 @@
       ]
     },
     {
-      "source": "/app",
+      "source": "/sw.js",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/ui/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+      ]
+    },
+    {
+      "source": "/screenshots/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+      ]
+    },
+    {
+      "source": "/store-assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
       ]
     }
   ],
   "rewrites": [
     { "source": "/download", "destination": "/download.html" },
     { "source": "/downloads", "destination": "/downloads.html" },
-    { "source": "/app", "destination": "/app.html" },
-    { "source": "/app/", "destination": "/app.html" },
     { "source": "/login", "destination": "/login.html" },
     { "source": "/new", "destination": "/new.html" },
     { "source": "/plugins", "destination": "/plugins.html" },
+    { "source": "/marketplace/plugins", "destination": "/marketplace/plugins.html" },
     { "source": "/projects", "destination": "/projects.html" },
     { "source": "/artifacts", "destination": "/artifacts.html" },
+    { "source": "/skills", "destination": "/skills.html" },
+    { "source": "/keel-for-google-workspace", "destination": "/keel-for-google-workspace.html" },
+    { "source": "/features/artifacts", "destination": "/features/artifacts.html" },
+    { "source": "/marketplace/connectors-plugins", "destination": "/marketplace/connectors-plugins.html" },
     { "source": "/keel-in-chrome", "destination": "/keel-in-chrome.html" },
-    { "source": "/chrome-web-store", "destination": "/chrome-web-store.html" },
+    { "source": "/keel-for-microsoft-365", "destination": "/keel-for-microsoft-365.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/notices", "destination": "/notices.html" },
@@ -44,10 +71,72 @@
     { "source": "/eula", "destination": "/eula.html" },
     { "source": "/trademark", "destination": "/trademark.html" },
     { "source": "/requirements", "destination": "/requirements.html" },
-    { "source": "/product/cowork", "destination": "/product/cowork.html" }
+    { "source": "/product/cowork", "destination": "/product/cowork.html" },
+    { "source": "/product/keel-code", "destination": "/product/keel-code.html" },
+    { "source": "/product/tag", "destination": "/product/tag.html" },
+    { "source": "/product/keel-duet", "destination": "/product/keel-duet.html" },
+    { "source": "/product/keel-science", "destination": "/product/keel-science.html" },
+    { "source": "/product/keel-security", "destination": "/product/keel-security.html" },
+    { "source": "/product/design", "destination": "/product/design.html" },
+    { "source": "/product/overview", "destination": "/product-overview.html" },
+    { "source": "/platform/api", "destination": "/platform/api.html" },
+    { "source": "/pricing", "destination": "/pricing.html" },
+    { "source": "/models/mythos", "destination": "/models/mythos.html" },
+    { "source": "/models/opus", "destination": "/models/opus.html" },
+    { "source": "/models/sonnet", "destination": "/models/sonnet.html" },
+    { "source": "/models/haiku", "destination": "/models/haiku.html" },
+    { "source": "/cowork", "destination": "/product/cowork.html" },
+    { "source": "/keel-code", "destination": "/product/keel-code.html" },
+    { "source": "/resources/articles", "destination": "/resources/articles/index.html" },
+    { "source": "/resources/articles/introducing-keel-ship", "destination": "/resources/articles/introducing-keel-ship/index.html" },
+    { "source": "/resources/articles/introducing-keel-code", "destination": "/resources/articles/introducing-keel-code/index.html" },
+    { "source": "/resources/articles/keel-ship-session-format", "destination": "/resources/articles/keel-ship-session-format/index.html" },
+    { "source": "/developers", "destination": "/developers.html" },
+    { "source": "/enterprise", "destination": "/enterprise.html" },
+    { "source": "/resources", "destination": "/resources.html" },
+    { "source": "/download/", "destination": "/download.html" },
+    { "source": "/downloads/", "destination": "/downloads.html" },
+    { "source": "/login/", "destination": "/login.html" },
+    { "source": "/new/", "destination": "/new.html" },
+    { "source": "/plugins/", "destination": "/plugins.html" },
+    { "source": "/marketplace/plugins/", "destination": "/marketplace/plugins.html" },
+    { "source": "/projects/", "destination": "/projects.html" },
+    { "source": "/artifacts/", "destination": "/artifacts.html" },
+    { "source": "/skills/", "destination": "/skills.html" },
+    { "source": "/keel-for-google-workspace/", "destination": "/keel-for-google-workspace.html" },
+    { "source": "/features/artifacts/", "destination": "/features/artifacts.html" },
+    { "source": "/marketplace/connectors-plugins/", "destination": "/marketplace/connectors-plugins.html" },
+    { "source": "/keel-in-chrome/", "destination": "/keel-in-chrome.html" },
+    { "source": "/keel-for-microsoft-365/", "destination": "/keel-for-microsoft-365.html" },
+    { "source": "/privacy/", "destination": "/privacy.html" },
+    { "source": "/terms/", "destination": "/terms.html" },
+    { "source": "/notices/", "destination": "/notices.html" },
+    { "source": "/roadmap/", "destination": "/roadmap.html" },
+    { "source": "/eula/", "destination": "/eula.html" },
+    { "source": "/trademark/", "destination": "/trademark.html" },
+    { "source": "/requirements/", "destination": "/requirements.html" },
+    { "source": "/product/cowork/", "destination": "/product/cowork.html" },
+    { "source": "/product/keel-code/", "destination": "/product/keel-code.html" },
+    { "source": "/product/tag/", "destination": "/product/tag.html" },
+    { "source": "/product/keel-duet/", "destination": "/product/keel-duet.html" },
+    { "source": "/product/keel-science/", "destination": "/product/keel-science.html" },
+    { "source": "/product/keel-security/", "destination": "/product/keel-security.html" },
+    { "source": "/product/design/", "destination": "/product/design.html" },
+    { "source": "/product/overview/", "destination": "/product-overview.html" },
+    { "source": "/platform/api/", "destination": "/platform/api.html" },
+    { "source": "/pricing/", "destination": "/pricing.html" },
+    { "source": "/models/mythos/", "destination": "/models/mythos.html" },
+    { "source": "/models/opus/", "destination": "/models/opus.html" },
+    { "source": "/models/sonnet/", "destination": "/models/sonnet.html" },
+    { "source": "/models/haiku/", "destination": "/models/haiku.html" },
+    { "source": "/cowork/", "destination": "/product/cowork.html" },
+    { "source": "/keel-code/", "destination": "/product/keel-code.html" },
+    { "source": "/resources/articles/", "destination": "/resources/articles/index.html" },
+    { "source": "/developers/", "destination": "/developers.html" },
+    { "source": "/enterprise/", "destination": "/enterprise.html" },
+    { "source": "/resources/", "destination": "/resources.html" }
   ],
   "redirects": [
-    { "source": "/app.html", "destination": "/app", "permanent": false },
     { "source": "/login.html", "destination": "/login", "permanent": false },
     { "source": "/new.html", "destination": "/new", "permanent": false },
     { "source": "/plugins.html", "destination": "/plugins", "permanent": false },

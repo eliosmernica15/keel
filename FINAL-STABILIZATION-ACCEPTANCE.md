@@ -278,4 +278,133 @@ macOS, live-provider, signing or owner-governance gate is claimed as verified.
 ## 10. Sign-off
 
 Independent final acceptance reviewer — verdict **PASS_WITH_EXTERNAL_LIMITATIONS**.
+
+---
+
+## 11. Post-acceptance engineering follow-up (2026-11-26)
+
+This follow-up is on `backend/surface-fix-2026-11-25`, after the candidate reviewed above;
+it does not rewrite or change that candidate's historical findings.
+
+- `349c9f4` forwards confirmation-derived permission tiers through CLI and TUI capability
+  invocation, matching the HTTP boundary. Its focused CLI/TUI/HTTP tests passed 62/62.
+- `9405110` adds committed fail-closed license-gate cases for bundled `UNKNOWN`, an unreviewed
+  license, unbundled `UNKNOWN`, and bundled MIT.
+- `37b069a` changes `keel/site/download.json` to the canonical unavailable fallback. The prior
+  Windows URL had release size/checksum evidence that did not reconcile; this disables that
+  unverified download locally and does not publish or authorize a release.
+- `f376999` adds a per-ledger idempotency index and updates it incrementally on appends. Warm
+  workflow lookups and appends avoid full record-list scans; a changed file signature still
+  triggers the existing full HMAC-chain verification. Duplicate-key lookup preserves first
+  record semantics for replay and latest-record semantics for finalization.
+
+Validation:
+
+| Scope | Command/result |
+| --- | --- |
+| Full Python suite before `f376999` | `python -m pytest -q -o faulthandler_timeout=90` — 4,790 passed, 49 skipped, 3,707 subtests passed |
+| Capability permission boundaries | `python -m pytest -q tests/test_capability_cli_tui.py tests/test_stab_workflow_auth.py tests/test_prod_auth_hardening.py tests/test_bridge_e2e_hardening.py tests/test_security_validation.py` — 62 passed |
+| Release metadata | `python -m pytest -q tests/test_final_artifacts.py` — 18 passed |
+| Workflow ledger/index | `python -m pytest -q tests/test_stab_ledger_cache.py tests/test_backend_workflows.py tests/test_prod_secfix.py tests/test_final_events.py` — 65 passed |
+| 300-entry synthetic ledger probe after `f376999` | first 50 p50 25.453 ms; last 50 p50 24.033 ms; last 50 p95 27.251 ms (not a public-workflow SLA) |
+
+The full suite has not been rerun after `f376999`; the focused ledger/integrity suite and the
+synthetic probe cover that last change. Native macOS/Linux builds, signing, public deployment,
+remaining performance findings, and the 70 unmerged branch tips remain outside this follow-up.
 Commit on `agent/stab-accept`; **no push**.
+
+## 12. Follow-up verification (2026-11-26)
+
+This follow-up records additional work on `backend/surface-fix-2026-11-25`;
+it does not change the prior acceptance verdict or make a whole-product
+completion claim.
+
+- `a682f53` isolates the Quick Ask subprocess test from host HOME, USERPROFILE
+  and Keel state, preventing tests from loading a developer's configured MCP
+  servers.
+- `5ecd364` makes the milestone web-fetch E2E deterministic and offline by
+  mocking the resolver/opener seam while retaining the unsafe-local-URL check.
+- `4f6dd5c` labels the desktop chat pane “Keel Chat” without changing the
+  site/landing UI or the backend's existing `cowork` surface. It also updates
+  stale desktop-renderer assertions, narrows a false-positive environment
+  scanner, isolates the webapp runtime test, and cleans up the packaged Windows
+  sidecar process tree.
+- Rebuilt the local Windows PyInstaller sidecar at `dist/keel-sidecar/keel.exe`.
+  This is an ignored local build artifact; no Electron installer was rebuilt
+  or published.
+- `82479e2` hardens the macOS Seatbelt fallback: broad file reads are allowed
+  only when both the cached host probe and the invocation probe reproduce
+  `SIGABRT` with empty stderr. Other failures now fail closed and report read
+  isolation as unavailable. PR #15's intentional macOS read-isolation
+  limitation remains blocked; no confinement claim is inferred from its skip.
+- `155d7f1` serializes Windows AppContainer profile creation/reuse to avoid
+  concurrent `CreateAppContainerProfile` failures. The known `E_UNEXPECTED`
+  result can recover only by deriving the existing profile SID; otherwise the
+  operation remains fail-closed.
+- Reviewed the attached Universal AI Harness plan and the current `main`-only
+  branch changes. The plan is a multi-phase P0–P3 roadmap, not a bounded
+  implementation ticket. `main` was not merged wholesale: review found
+  regressions in the workflow artifact trust gate, execution-policy enforcement
+  and sandbox path validation. No reference-repository code was copied.
+- PR #15's three files already match `origin/main`; PR #31 has no patch to
+  integrate and its CI is red. Neither PR was merged or cherry-picked.
+- Rechecked the public Ship article on 2026-11-27: the site home and download
+  route return content, but `/resources/articles/introducing-keel-ship` and
+  `/resources/articles/introducing-keel-code` return 404. The tracked Ship
+  HTML and Vercel rewrite both exist locally, and a new browser regression test
+  confirms the rewrite serves the article from the current source tree. No
+  public deployment was created: the linked Vercel CLI resolves the site root
+  twice when run from the nested directory, while a repository-root preview
+  attempts to upload the 1.6 GB monorepo and is rejected at Vercel's 100 MB
+  per-file limit. Production remains unchanged.
+- `e746977` removes raw connector argument values from the connectors-list
+  response, redacts recognizable credentials in the command, and reports only
+  the argument count. The Fleet UI now displays that count without rendering
+  argument values.
+
+Validation:
+
+| Scope | Command/result |
+| --- | --- |
+| Full Python suite before sandbox fallback hardening | `python -m pytest -q -o faulthandler_timeout=90` with a fresh `KEEL_STATE_DIR` and `PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring` — 4,792 passed, 49 skipped, 3,707 subtests passed |
+| Full Python suite after sandbox fallback hardening | Same command and environment — 1 failed, 4,797 passed, 48 skipped, 3,707 subtests passed. The failure is `tests/test_os_sandbox.py::test_concurrent_confinement`: concurrent Windows `CreateAppContainerProfile` returned `HRESULT 0x8000ffff` in `win_network.appcontainer_sid`; no Windows sandbox files changed in this follow-up. |
+| Isolated Windows concurrency follow-up | `python -m pytest -q -rs tests\test_os_sandbox.py::test_concurrent_confinement` — 1 skipped because network enforcement could not be established on this host |
+| AppContainer concurrency regression tests | `python -m pytest -q tests\test_win_network_profiles.py tests\test_win_network.py` — 14 passed |
+| Full Python suite after AppContainer fix | `python -m pytest -q -o faulthandler_timeout=90` with a fresh `KEEL_STATE_DIR` and `PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring` — 4,800 passed, 49 skipped, 3,707 subtests passed |
+| Concurrent confinement after AppContainer fix | `python -m pytest -q -rs tests\test_os_sandbox.py::test_concurrent_confinement` — 1 passed using `cmd.exe` children; repeated five times with 5/5 passing. Python itself is not a supported AppContainer child on this host, so the Windows test now uses the verified shell executable. |
+| Quick Ask | `python -m pytest -q tests\test_quick_ask.py` — 3 passed |
+| Milestone 6B | `python -m pytest -q tests\test_e2e_milestone_6b.py` — 1 passed |
+| Desktop labels and packaged UI | `python -m pytest -q tests\test_product_labels.py tests\test_packaged_ui_serving.py` — 7 passed; packaged smoke re-run after cleanup fix: `python -m pytest -q tests\test_packaged_ui_serving.py` — 2 passed |
+| Renderer/bridge verification | `python -m pytest -q tests\verify_distribution_agent_renderer.py` — 4 passed |
+| Webapp runtime isolation | `python -m pytest -q tests\test_webapp.py::test_run_streams_events_and_done_marker` — 1 passed |
+| Sandbox fallback hardening | `python -m pytest -q tests\test_sandbox_macos_probe.py tests\test_sandbox_macos.py tests\test_sandbox_hardened.py tests\test_native_isolation.py` — 20 passed, 14 skipped (native macOS tests cannot execute on this Windows host) |
+| Windows sandbox regressions | `python -m pytest -q tests\test_sandbox_windows.py tests\test_security_remediation.py` — 17 passed, 1 skipped |
+| Static website routes and download UX | `node --test keel\site\tests\*.test.mjs` — 25 passed, including the Ship article clean route and honest unavailable release states |
+| Connector listing redaction | `python -m pytest -q tests\test_mcp_presets.py tests\test_prod_revocation.py` — 10 passed |
+| Connector settings UI E2E | `npx playwright test --config tests\features\capabilities-settings\playwright.config.ts --grep "connectors add, test and remove"` — 1 passed |
+| Fleet UI type-check | `npx tsc --noEmit` — passed |
+| Desktop JavaScript syntax | `node --check desktop\ui\app.js` — passed |
+| Windows sidecar build | `python -m PyInstaller desktop-app\sidecar.spec --noconfirm --distpath dist\keel-sidecar` — passed |
+
+The attached plan remains substantially incomplete: this follow-up does not
+implement or certify the full provider, orchestration, plugin, browser,
+workflow, IDE, compatibility, enterprise or release roadmap. macOS/Linux
+artifacts, signing/notarization, the public Ship-article deployment, and
+production release authorization remain unverified. The public download
+metadata remains fail-closed pending verified release artifacts. Versal and
+landing-page files were not changed.
+
+A fresh read of GitHub release `v0.1.1` confirms that Windows, macOS arm64
+and Linux assets are present, but the release records are inconsistent:
+the current Windows asset is 315,605,830 bytes with SHA-256
+`dd585d898e00a5e1621821d18ba2a6e846392c6178e49a78b356d0ecfc549604`;
+the published `RELEASE-MANIFEST.json` instead records 122,153,124 bytes and
+SHA-256 `917a58ff527b5ccb831329d6a761ed2a1ba9cefe9ea12e967e30ad8becb0a0bf`,
+while the published `download.json` has the current digest but a different
+size. The macOS/Linux files match the release manifest and GitHub asset
+digests, but the published download metadata marks them unavailable and the
+checksums file does not cover the macOS files. Therefore the local download
+fallback remains unavailable until an owner reconciles and re-verifies the
+release records; the assets should not be advertised as a verified release
+from this checkout.
+Evidence command: `gh release view v0.1.1 --repo eliosmernica15/keel --json tagName,name,isDraft,isPrerelease,publishedAt,assets,url` (read 2026-11-26).

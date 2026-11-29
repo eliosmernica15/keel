@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en" class="cw-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KEEL Cowork | KEEL</title>
+  <meta name="description" content="KEEL Cowork completes tasks you can steer from anywhere. Give it a goal, and it works across your files and tools. You come back to polished work for your review." />
+  <link rel="canonical" href="https://keel-desktop.vercel.app/product/cowork" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="KEEL Cowork | KEEL" />
+  <meta property="og:description" content="The work behind your best work. KEEL Cowork completes tasks you can steer from anywhere." />
+  <meta property="og:url" content="https://keel-desktop.vercel.app/product/cowork" />
+  <meta property="og:image" content="/assets/img/cw-app-window.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/ui/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/ui/icons/icon-192.png" />
+  <meta name="theme-color" content="#f7f6f2" />
+  <link rel="stylesheet" href="/ui/cowork.css" />
+  <script src="/ui/cowork.js" defer></script>
+</head>
+<body class="cw-body">
+
+  <a class="cw-skip" href="#main-content">Skip to main content</a>
+  <noscript><style>.cw-js [data-reveal]{opacity:1!important;transform:none!important}</style></noscript>
+
+  <div class="cw-page">
+
+    <!-- ==================== sticky header / mega navigation ==================== -->
+    <header class="cw-header" id="cw-header">
+      <a class="cw-brand" href="/" aria-label="KEEL home">
+        <img class="cw-brand-mark" src="/assets/img/cw-mark.svg" alt="" />
+        <span>KEEL</span>
+      </a>
+
+      <nav class="cw-nav" aria-label="Primary">
+        <div class="cw-nav-item" data-nav="product">
+          <button class="cw-nav-trigger" type="button" aria-expanded="false" aria-controls="cw-menu-product">Product <span class="cw-chevron" aria-hidden="true"></span></button>
+          <div class="cw-mega" id="cw-menu-product" hidden>
+            <div class="cw-mega-grid">
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Products</p>
+                <a class="cw-mega-link" href="/product/overview">KEEL</a>
+                <a class="cw-mega-link" href="/product/keel-code">KEEL Code</a>
+                <a class="cw-mega-link" href="/product/cowork">KEEL Cowork</a>
+                <a class="cw-mega-link" href="/product/keel-duet">KEEL Duet</a>
+                <a class="cw-mega-link" href="/requirements">KEEL Platform</a>
+                <a class="cw-mega-link" href="/pricing">KEEL Tag</a>
+                <p class="cw-mega-subhead">Specialized</p>
+                <a class="cw-mega-link" href="/privacy">KEEL Security</a>
+                <a class="cw-mega-link" href="/pricing">KEEL Science</a>
+              </div>
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Capabilities</p>
+                <a class="cw-mega-link" href="/features/artifacts">Artifacts</a>
+                <a class="cw-mega-link" href="/product/design">Design</a>
+                <a class="cw-mega-link" href="/marketplace/connectors-plugins">Connectors</a>
+                <a class="cw-mega-link" href="/marketplace/plugins">Plugins</a>
+                <a class="cw-mega-link" href="/skills">Skills</a>
+              </div>
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Extensions</p>
+                <a class="cw-mega-link" href="/keel-in-chrome">KEEL in Chrome</a>
+                <a class="cw-mega-link" href="/download">KEEL for Google Workspace</a>
+                <a class="cw-mega-link" href="/download">KEEL for Microsoft 365</a>
+              </div>
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Models</p>
+                <a class="cw-mega-link" href="/pricing">Mythos (including Fable) <span aria-hidden="true">↗</span></a>
+                <a class="cw-mega-link" href="/pricing">Opus <span aria-hidden="true">↗</span></a>
+                <a class="cw-mega-link" href="/pricing">Sonnet <span aria-hidden="true">↗</span></a>
+                <a class="cw-mega-link" href="/pricing">Haiku <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+            <div class="cw-mega-footer">
+              <a class="cw-mega-link" href="/new">Import to KEEL</a>
+              <a class="cw-mega-link" href="/download">Download apps <span aria-hidden="true">↓</span></a>
+              <a class="cw-mega-link" href="/login">Login <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+
+        <div class="cw-nav-item" data-nav="developers">
+          <button class="cw-nav-trigger" type="button" aria-expanded="false" aria-controls="cw-menu-developers">Developers <span class="cw-chevron" aria-hidden="true"></span></button>
+          <div class="cw-mega" id="cw-menu-developers" hidden>
+            <div class="cw-mega-grid">
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Build with</p>
+                <a class="cw-mega-link" href="/product/keel-code">KEEL Code</a>
+                <a class="cw-mega-link" href="/platform/api">KEEL Platform</a>
+                <a class="cw-mega-link" href="/roadmap">KEEL Ship</a>
+                <a class="cw-mega-link" href="/roadmap">Code Review</a>
+                <a class="cw-mega-link" href="/requirements">Managed Agents</a>
+              </div>
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">For developers</p>
+                <a class="cw-mega-link" href="/requirements">KEEL Academy <span aria-hidden="true">↗</span></a>
+                <a class="cw-mega-link" href="mailto:hello@keel.dev">Community</a>
+                <a class="cw-mega-link" href="/notices">Developer blog <span aria-hidden="true">↗</span></a>
+              </div>
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Explore</p>
+                <a class="cw-mega-link" href="/login">Open the console</a>
+                <a class="cw-mega-link" href="/requirements">Documentation</a>
+                <a class="cw-mega-link" href="/marketplace/plugins">Plugins</a>
+              </div>
+            </div>
+            <div class="cw-mega-footer">
+              <a class="cw-mega-link" href="/requirements">Explore here <span aria-hidden="true">↓</span></a>
+              <a class="cw-mega-link" href="/download">Download apps <span aria-hidden="true">↓</span></a>
+              <a class="cw-mega-link" href="/login">Login <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+
+        <div class="cw-nav-item" data-nav="enterprise">
+          <button class="cw-nav-trigger" type="button" aria-expanded="false" aria-controls="cw-menu-enterprise">Enterprise <span class="cw-chevron" aria-hidden="true"></span></button>
+          <div class="cw-mega" id="cw-menu-enterprise" hidden>
+            <div class="cw-mega-grid">
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Enterprise</p>
+                <a class="cw-mega-link" href="/pricing">Overview</a>
+                <a class="cw-mega-link" href="/product/keel-code">KEEL Code for Enterprise</a>
+                <a class="cw-mega-link" href="/platform/api">KEEL Platform</a>
+                <a class="cw-mega-link" href="/roadmap">KEEL Ship</a>
+              </div>
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Use cases</p>
+                <a class="cw-mega-link" href="#film">Marketing</a>
+                <a class="cw-mega-link" href="#tasks">Coding</a>
+                <a class="cw-mega-link" href="#control">Cybersecurity</a>
+                <a class="cw-mega-link" href="/terms">Legal</a>
+                <p class="cw-mega-subhead">Departments</p>
+                <a class="cw-mega-link" href="mailto:hello@keel.dev">Customer support</a>
+                <a class="cw-mega-link" href="/privacy">Cybersecurity</a>
+                <a class="cw-mega-link" href="mailto:hello@keel.dev">Sales</a>
+              </div>
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Industries</p>
+                <a class="cw-mega-link" href="/pricing">Financial advisors</a>
+                <a class="cw-mega-link" href="/pricing">Financial services</a>
+                <a class="cw-mega-link" href="/pricing">Government</a>
+                <a class="cw-mega-link" href="/pricing">Healthcare</a>
+                <a class="cw-mega-link" href="/pricing">Higher education</a>
+                <a class="cw-mega-link" href="/pricing">Life sciences</a>
+              </div>
+            </div>
+            <div class="cw-mega-footer">
+              <a class="cw-mega-link" href="/notices">Browse marketplace</a>
+              <a class="cw-mega-link" href="/notices">Customers</a>
+              <button class="cw-mega-link cw-mega-button" type="button" data-action="open-contact">Contact sales</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cw-nav-item" data-nav="resources">
+          <button class="cw-nav-trigger" type="button" aria-expanded="false" aria-controls="cw-menu-resources">Resources <span class="cw-chevron" aria-hidden="true"></span></button>
+          <div class="cw-mega" id="cw-menu-resources" hidden>
+            <div class="cw-mega-grid">
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Learn</p>
+                <a class="cw-mega-link" href="/requirements">KEEL Academy</a>
+                <a class="cw-mega-link" href="/requirements">Tutorials</a>
+                <a class="cw-mega-link" href="#stories">Use cases</a>
+              </div>
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Insights</p>
+                <a class="cw-mega-link" href="/notices">Articles</a>
+                <a class="cw-mega-link" href="/notices">Customer stories</a>
+                <a class="cw-mega-link" href="/notices">KEEL news</a>
+              </div>
+              <div class="cw-mega-col">
+                <p class="cw-mega-heading">Connect</p>
+                <a class="cw-mega-link" href="/notices">Events</a>
+                <a class="cw-mega-link" href="mailto:hello@keel.dev">Community</a>
+                <a class="cw-mega-link" href="#control">Help centre</a>
+              </div>
+            </div>
+            <div class="cw-mega-footer">
+              <a class="cw-mega-link" href="#control">Help centre</a>
+              <a class="cw-mega-link" href="/notices">KEEL news</a>
+              <button class="cw-mega-link cw-mega-button" type="button" data-action="open-contact">Contact us</button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div class="cw-header-actions">
+        <a class="cw-btn cw-btn-ghost" href="/login">Log in</a>
+        <button class="cw-btn cw-btn-ghost" type="button" data-action="open-contact">Contact sales</button>
+        <a class="cw-btn cw-btn-dark" href="/login">Get Keel</a>
+        <button class="cw-hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="cw-mobile-menu"><span></span><span></span><span></span></button>
+      </div>
+
+      <div class="cw-mobile-menu" id="cw-mobile-menu" hidden>
+        <a class="cw-mobile-link" href="#hero">Product</a>
+        <a class="cw-mobile-link" href="/requirements">Developers</a>
+        <a class="cw-mobile-link" href="#control">Enterprise</a>
+        <a class="cw-mobile-link" href="#stories">Resources</a>
+        <a class="cw-mobile-link" href="#get-started">Pricing</a>
+        <a class="cw-mobile-link" href="/product/cowork">KEEL Cowork</a>
+        <a class="cw-mobile-link" href="/download">Download for macOS</a>
+        <a class="cw-mobile-link" href="/login">Log in</a>
+        <button class="cw-btn cw-btn-dark cw-mobile-cta" type="button" data-action="open-contact">Contact sales</button>
+        <a class="cw-btn cw-btn-dark cw-mobile-cta" href="/login">Get Keel</a>
+      </div>
+    </header>
+
+    <main id="main-content">
+
+      <!-- ==================== 1. hero ==================== -->
+      <section class="cw-section cw-hero" id="hero" aria-labelledby="cw-hero-title">
+        <div class="cw-container cw-hero-inner">
+          <div class="cw-hero-copy">
+            <p class="cw-eyebrow">KEEL Cowork</p>
+            <h1 class="cw-hero-title" id="cw-hero-title">The work behind your best work</h1>
+            <p class="cw-hero-sub">KEEL Cowork completes tasks you can steer from anywhere. Give it a goal, and it works across your files and tools. You come back to polished work for your review.</p>
+            <div class="cw-hero-actions">
+              <a class="cw-btn cw-btn-dark cw-btn-lg" href="/download">Download for macOS</a>
+              <button class="cw-btn cw-btn-outline cw-btn-lg" type="button" data-action="open-contact">Talk to sales</button>
+            </div>
+            <p class="cw-hero-note">Works with a paid plan. Rolling out on web, mobile. Not on a paid plan? <a href="/pricing">Upgrade now</a></p>
+          </div>
+
+          <div class="cw-hero-card" data-parallax="0.05" aria-hidden="true">
+            <div class="cw-hero-burst"></div>
+            <div class="cw-hero-card-body">
+              <span class="cw-hero-card-kicker">KEEL COWORK</span>
+              <strong>Make room for your best work.</strong>
+              <span class="cw-hero-card-chip">3 tasks running <b></b></span>
+              <div class="cw-hero-card-lines"><i></i><i></i><i></i></div>
+              <span class="cw-hero-card-foot">Steer from anywhere <span>↗</span></span>
+            </div>
+          </div>
+
+          <div class="cw-hero-visual" data-reveal>
+            <div class="cw-task-window" data-parallax="-0.025">
+              <div class="cw-window-bar" aria-hidden="true">
+                <span class="cw-window-dots"><i></i><i></i><i></i></span>
+                <span class="cw-window-url">keel.com / cowork / tasks</span>
+              </div>
+              <div class="cw-window-body">
+                <aside class="cw-window-side" aria-hidden="true">
+                  <p class="cw-side-heading">Tasks</p>
+                  <span class="cw-side-item is-current">Weekly readout</span>
+                  <span class="cw-side-item">Q3 planning notes</span>
+                  <span class="cw-side-item">Support triage</span>
+                  <span class="cw-side-item cw-side-new">+ New task</span>
+                </aside>
+                <div class="cw-window-main">
+                  <p class="cw-window-label">New task</p>
+                  <p class="cw-window-prompt">Set up a project for this task</p>
+                  <p class="cw-window-subprompt">Set up a folder and let Keel work inside it</p>
+                  <div class="cw-window-tabs" role="tablist" aria-label="Task views">
+                    <button class="cw-window-tab" type="button" role="tab" aria-selected="true" data-window-tab="all" aria-controls="cw-window-panel-all">All</button>
+                    <button class="cw-window-tab" type="button" role="tab" aria-selected="false" data-window-tab="files" aria-controls="cw-window-panel-files">Files</button>
+                    <button class="cw-window-tab" type="button" role="tab" aria-selected="false" data-window-tab="browser" aria-controls="cw-window-panel-browser">Browser</button>
+                    <button class="cw-window-tab" type="button" role="tab" aria-selected="false" data-window-tab="updates" aria-controls="cw-window-panel-updates">Updates</button>
+                  </div>
+                  <div class="cw-window-preview" id="cw-window-panel-all" role="tabpanel" data-window-panel="all">
+                    <img src="/assets/img/cw-app-window.svg" alt="KEEL Cowork task window showing a task, files and a generated deck" />
+                  </div>
+                  <div class="cw-window-preview cw-window-mini" id="cw-window-panel-files" role="tabpanel" data-window-panel="files" hidden>
+                    <span class="cw-mini-file">Marketing / Weekly</span><span class="cw-mini-file">Channel-tracker.csv</span><span class="cw-mini-file">Brand-guide.docx</span>
+                  </div>
+                  <div class="cw-window-preview cw-window-mini" id="cw-window-panel-browser" role="tabpanel" data-window-panel="browser" hidden>
+                    <img src="/assets/img/cw-browser.svg" alt="Built-in browser side panel" />
+                  </div>
+                  <div class="cw-window-preview cw-window-mini" id="cw-window-panel-updates" role="tabpanel" data-window-panel="updates" hidden>
+                    <span class="cw-mini-update">Opened 3 files</span><span class="cw-mini-update">Compared last week</span><span class="cw-mini-update">Drafted the readout</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. core capabilities ==================== -->
+      <section class="cw-section cw-capabilities cw-alt" id="capabilities" aria-labelledby="cw-cap-title">
+        <div class="cw-container">
+          <h2 class="cw-section-title" id="cw-cap-title" data-reveal>Core capabilities</h2>
+          <p class="cw-section-sub" data-reveal>Cowork is your teammate for the work that fills your day.</p>
+
+          <div class="cw-cap-grid">
+            <article class="cw-cap-item" data-reveal>
+              <img class="cw-cap-icon" src="/assets/img/cw-cap-1.svg" alt="" />
+              <div><h3>KEEL Cowork takes on your tasks</h3>
+              <p>Works directly in folders and tools you choose, and runs your task to deliver work for review. No need to copy from a chat or paste into files.</p></div>
+            </article>
+            <article class="cw-cap-item" data-reveal>
+              <img class="cw-cap-icon" src="/assets/img/cw-cap-2.svg" alt="" />
+              <div><h3>Say what, not how</h3>
+              <p>Tell KEEL what you need, not how. It opens browsers for web tasks and takes over your screen only when it has to.</p></div>
+            </article>
+            <article class="cw-cap-item" data-reveal>
+              <img class="cw-cap-icon" src="/assets/img/cw-cap-3.svg" alt="" />
+              <div><h3>See the work as it happens</h3>
+              <p>KEEL shows each step: the files it opens, tools it uses, and choices it makes. Follow along from anywhere, and redirect it if you need to.</p></div>
+            </article>
+            <article class="cw-cap-item" data-reveal>
+              <img class="cw-cap-icon" src="/assets/img/cw-cap-4.svg" alt="" />
+              <div><h3>Your work follows you</h3>
+              <p>KEEL Cowork runs on web, desktop, and mobile and is the same KEEL, wherever you work. Start at your desk, pick it up on your phone.</p></div>
+            </article>
+            <article class="cw-cap-item" data-reveal>
+              <img class="cw-cap-icon" src="/assets/img/cw-cap-5.svg" alt="" />
+              <div><h3>KEEL works when you don't</h3>
+              <p>Close your laptop, it keeps going. Schedule a task for any cadence, and it runs unattended. You come back to your deck, spreadsheet, or research.</p></div>
+            </article>
+            <article class="cw-cap-item" data-reveal>
+              <img class="cw-cap-icon" src="/assets/img/cw-cap-6.svg" alt="" />
+              <div><h3>More than one thing at a time</h3>
+              <p>Big projects are split into chunks that run together. While it drafts, it researches and organizes at the same time. You review polished work.</p></div>
+            </article>
+          </div>
+
+          <div class="cw-browser-feature" data-reveal>
+            <div class="cw-browser-copy">
+              <h3>A built-in browser for Cowork</h3>
+              <p>When a task requires opening a site, reading a page, or filling a form, KEEL opens a browser in the Cowork side panel instead of yours while you keep working.</p>
+              <ul class="cw-browser-list">
+                <li>No installation needed.</li>
+                <li>Separate from your own browser, logins, and tabs.</li>
+                <li>Sign in once for every session, or import cookies to stay signed in to your browser (Chrome, Edge, and Firefox on macOS; Firefox on Windows and Linux).</li>
+              </ul>
+              <p class="cw-browser-note">Available in the Cowork desktop app on Pro, Max, Ultra, and Team plans. Enterprise admins manage it in Organization settings → Cowork.</p>
+              <a class="cw-link" href="#tasks">See more use cases</a>
+            </div>
+            <img class="cw-browser-art" src="/assets/img/cw-browser.svg" alt="KEEL Cowork built-in browser side panel" />
+          </div>
+
+          <div class="cw-check-panel" data-reveal>
+            <div class="cw-check-copy">
+              <h3>A checklist to accomplish your task</h3>
+              <p>KEEL turns a goal into a plan you can watch. Tick through the steps as it goes, and take over whenever you want.</p>
+              <p class="cw-check-progress" data-check-progress aria-live="polite">2 of 5 complete</p>
+              <ul class="cw-check-list">
+                <li><label><input type="checkbox" data-check checked /> <span>Open the project folder</span></label></li>
+                <li><label><input type="checkbox" data-check checked /> <span>Gather source files and notes</span></label></li>
+                <li><label><input type="checkbox" data-check /> <span>Compare the numbers to last week</span></label></li>
+                <li><label><input type="checkbox" data-check /> <span>Draft the readout deck</span></label></li>
+                <li><label><input type="checkbox" data-check /> <span>Save the finished work for review</span></label></li>
+              </ul>
+            </div>
+            <div class="cw-check-notes" aria-hidden="true">
+              <div class="cw-note-card cw-note-yellow"><span>Sources</span><b>Found 8 files</b><i></i></div>
+              <div class="cw-note-card cw-note-blue"><span>Analysis</span><b>3 trends flagged</b><i></i></div>
+              <div class="cw-note-card cw-note-pink"><span>Review</span><b>Ready for you</b><i></i></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. power through tedious tasks ==================== -->
+      <section class="cw-section cw-tasks" id="tasks" aria-labelledby="cw-tasks-title">
+        <div class="cw-container">
+          <h2 class="cw-section-title" id="cw-tasks-title" data-reveal>Power through tedious tasks</h2>
+          <p class="cw-section-sub" data-reveal>Show KEEL what good looks like, then let it handle the rest.</p>
+
+          <div class="cw-task-tabs" role="tablist" aria-label="Types of tasks" data-reveal>
+            <button class="cw-task-tab" type="button" role="tab" aria-selected="true" data-task="reports" aria-controls="cw-task-panel">Schedule reports</button>
+            <button class="cw-task-tab" type="button" role="tab" aria-selected="false" data-task="sheets" aria-controls="cw-task-panel">Build spreadsheets</button>
+            <button class="cw-task-tab" type="button" role="tab" aria-selected="false" data-task="review" aria-controls="cw-task-panel">Review in bulk</button>
+            <button class="cw-task-tab" type="button" role="tab" aria-selected="false" data-task="notes" aria-controls="cw-task-panel">Analyze notes</button>
+          </div>
+
+          <div class="cw-task-panel" id="cw-task-panel" role="tabpanel" aria-label="Task example" data-reveal>
+            <p class="cw-task-note">Interact with the data—hover and toggle views to uncover patterns</p>
+            <div class="cw-task-detail">
+              <p class="cw-task-prompt-label">Prompt</p>
+              <pre class="cw-task-prompt" data-prompt>Every Monday morning, build last week's marketing readout. Pull web views and signups from Amplitude, and the newsletter, social, and webinar numbers from Marketing/Channel-tracker in Drive. Compare everything to the week before. Slide one: company name and the week. Slide two: awareness metrics with anything that moved more than 10% flagged. Slide three: consideration metrics, same flags. Note any trend worth watching and anything you couldn't pull. Save to Marketing/Weekly in Drive.</pre>
+              <p class="cw-task-connectors-label">Connectors</p>
+              <div class="cw-task-connectors" data-task-connectors>
+                <span class="cw-connector-chip cw-connector" data-connector><img src="/assets/img/cw-amplitude.svg" alt="" /> <span class="cw-connector-name">Amplitude</span></span>
+                <span class="cw-connector-chip cw-connector" data-connector><img src="/assets/img/cw-microsoft.svg" alt="" /> <span class="cw-connector-name">Microsoft 365</span></span>
+              </div>
+            </div>
+            <div class="cw-task-visual">
+              <img src="/assets/img/cw-deck.svg" alt="Generated weekly marketing readout deck" data-view-image="slides" />
+              <img src="/assets/img/cw-data.svg" alt="Weekly marketing metrics table" data-view-image="data" hidden />
+              <div class="cw-view-toggle" role="group" aria-label="Preview view">
+                <button class="cw-view-btn is-active" type="button" data-view="slides" aria-pressed="true">Slides</button>
+                <button class="cw-view-btn" type="button" data-view="data" aria-pressed="false">Data</button>
+              </div>
+            </div>
+            <div class="cw-task-caption-block">
+              <h3 class="cw-task-caption" data-task-caption>Schedule recurring reports, ready for review</h3>
+              <p class="cw-task-desc" data-task-desc>Schedule a report once and get it daily, weekly, or monthly. KEEL pulls the numbers, compares them to the period before, and builds the deck, so Monday starts with the readout instead of the assembly.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. customize with plugins ==================== -->
+      <section class="cw-section cw-plugins cw-alt" id="plugins" aria-labelledby="cw-plugins-title">
+        <div class="cw-container">
+          <h2 class="cw-section-title" id="cw-plugins-title" data-reveal>Customize KEEL with plugins</h2>
+          <p class="cw-section-sub" data-reveal>Plugins bundle your tools, knowledge, and workflows into a single install so KEEL shows up as a specialist from day one.</p>
+          <a class="cw-btn cw-btn-dark" href="#plugins-list" data-reveal>Explore plugins</a>
+
+          <div class="cw-plugin-features">
+            <article class="cw-plugin-feature" data-reveal>
+              <h3>Skills</h3><p>Domain knowledge and best practices baked in</p><a class="cw-link" href="/plugins">Learn more</a>
+            </article>
+            <article class="cw-plugin-feature" data-reveal>
+              <h3>Connectors</h3><p>KEEL connects to the tools you already use</p><a class="cw-link" href="/plugins">Learn more</a>
+            </article>
+            <article class="cw-plugin-feature" data-reveal>
+              <h3>Sub-agents</h3><p>Specialized agents that handle specific tasks end-to-end</p><a class="cw-link" href="/plugins">Learn more</a>
+            </article>
+          </div>
+
+          <div class="cw-plugin-spotlight" data-reveal>
+            <img class="cw-plugin-art" src="/assets/img/cw-plugins.svg" alt="KEEL Cowork plugins diagram" />
+            <div class="cw-plugin-spotlight-copy">
+              <h3>Customize Cowork with plugins</h3>
+              <p>Bundle any skills, connectors, and sub-agents together to turn KEEL into a specialist for your role, team, and company. Install a plugin once and it is ready for everyone who uses KEEL Cowork.</p>
+              <a class="cw-link" href="/plugins">Read more</a>
+            </div>
+          </div>
+
+          <div class="cw-plugin-grid" id="plugins-list" aria-label="Plugins">
+            <p class="cw-plugin-label">Plugins</p>
+            <div class="cw-plugin-cards">
+              <article class="cw-plugin-card" data-reveal>
+                <span class="cw-plugin-tag">Brand voice</span>
+                <h3>Brand voice <small>by Tribe AI</small></h3>
+                <p>Analyze your existing documents, marketing materials, and conversations to distill your brand's voice into clear, enforceable guidelines.</p>
+                <a class="cw-link" href="/plugins">Learn more</a>
+              </article>
+              <article class="cw-plugin-card" data-reveal>
+                <span class="cw-plugin-tag">Monthly close</span>
+                <h3>Monthly close <small>by KEEL Labs</small></h3>
+                <p>Reconcile accounts, draft variance commentary, and assemble the month-end package from your finance tools, ready for review.</p>
+                <a class="cw-link" href="/plugins">Learn more</a>
+              </article>
+              <article class="cw-plugin-card" data-reveal>
+                <span class="cw-plugin-tag">Support triage</span>
+                <h3>Support triage <small>by KEEL Labs</small></h3>
+                <p>Read incoming tickets, spot recurring issues, draft replies, and route urgent cases to the right owner on your team.</p>
+                <a class="cw-link" href="/plugins">Learn more</a>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. editorial cards ==================== -->
+      <section class="cw-section cw-stories" id="stories" aria-labelledby="cw-stories-title">
+        <div class="cw-container">
+          <h2 class="cw-section-title cw-sr-only" id="cw-stories-title">From the blog</h2>
+          <div class="cw-story-grid">
+            <a class="cw-story-card" href="/notices" data-reveal>
+              <div class="cw-story-copy">
+                <h3>Launched faster with automation</h3>
+                <p>See how teams hand recurring work to KEEL Cowork and get polished results back on schedule.</p>
+                <span class="cw-link">Read the story</span>
+              </div>
+              <div class="cw-story-dash" aria-hidden="true">
+                <span class="cw-dash-kicker">Campaign launch</span>
+                <strong>+38%</strong>
+                <div class="cw-dash-bars"><i class="cw-bar cw-bar-1"></i><i class="cw-bar cw-bar-2"></i><i class="cw-bar cw-bar-3"></i><i class="cw-bar cw-bar-4"></i><i class="cw-bar cw-bar-5"></i><i class="cw-bar cw-bar-6"></i></div>
+                <div class="cw-dash-tiles"><span>Briefs</span><span>Assets</span><span>Review</span></div>
+              </div>
+            </a>
+            <a class="cw-story-card" href="/notices" data-reveal>
+              <div class="cw-story-copy">
+                <h3>Built for teams with complex operations</h3>
+                <p>Admins keep control of access, spend, and permissions while work moves faster across every team.</p>
+                <span class="cw-link">Read the story</span>
+              </div>
+              <div class="cw-story-dash cw-dash-blue" aria-hidden="true">
+                <span class="cw-dash-kicker">Operations</span>
+                <strong>12 teams</strong>
+                <div class="cw-dash-track"><i></i><i></i><i></i></div>
+                <div class="cw-dash-tiles"><span>Access</span><span>Spend</span><span>Audit</span></div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. full-bleed film banner ==================== -->
+      <section class="cw-film" id="film" aria-labelledby="cw-film-title">
+        <div class="cw-film-inner">
+          <p class="cw-film-caption">Keel Cowork for marketing</p>
+          <h2 class="cw-film-title" id="cw-film-title">Keel Cowork doesn't just answer, takes action.</h2>
+          <button class="cw-film-link" type="button" data-action="open-video"><span class="cw-play-badge" aria-hidden="true">▶</span> Watch the film</button>
+        </div>
+      </section>
+
+      <!-- ==================== 7. stay in control ==================== -->
+      <section class="cw-section cw-control" id="control" aria-labelledby="cw-control-title">
+        <div class="cw-container">
+          <h2 class="cw-section-title" id="cw-control-title" data-reveal>Stay in control</h2>
+          <p class="cw-section-sub" data-reveal>KEEL Cowork takes real actions on your files and in connected tools. Enterprise admins can configure permissions to customize security according to their needs.</p>
+          <div class="cw-control-actions" data-reveal>
+            <a class="cw-btn cw-btn-dark" href="/privacy">Read our safety guide</a>
+            <button class="cw-btn cw-btn-outline" type="button" data-action="open-video">Watch demo</button>
+          </div>
+
+          <div class="cw-control-grid">
+            <article class="cw-control-card" data-reveal>
+              <img class="cw-control-icon" src="/assets/img/platform/pa-glyph-umbrella.svg" alt="" />
+              <h3>You decide what KEEL can access</h3>
+              <p>You choose the folders and tools. KEEL is designed to work only within what you choose. Deleting anything needs your approval.</p>
+              <a class="cw-link" href="/privacy">Learn more</a>
+            </article>
+            <article class="cw-control-card" data-reveal>
+              <img class="cw-control-icon" src="/assets/img/platform/pa-glyph-bell.svg" alt="" />
+              <h3>KEEL asks before acting</h3>
+              <p>Enable permissions settings, so KEEL shows its plan and waits for your approval before anything significant. Redirect, or stop anytime.</p>
+              <a class="cw-link" href="/privacy">Learn more</a>
+            </article>
+            <article class="cw-control-card" data-reveal>
+              <img class="cw-control-icon" src="/assets/img/platform/pa-glyph-building.svg" alt="" />
+              <h3>For Teams &amp; Enterprise</h3>
+              <p>Admins set access by team, manage spend limits, and control tool permissions by department. Activity streams to your SIEM through OpenTelemetry.</p>
+              <a class="cw-link" href="/requirements">Learn more</a>
+            </article>
+          </div>
+
+          <div class="cw-mini-grid">
+            <article class="cw-mini-card" data-reveal>
+              <img src="/assets/img/platform/pa-glyph-console.svg" alt="" />
+              <div><h3>Runs where your data lives</h3><p>Use a KEEL account or your own cloud provider: Amazon Bedrock, Gemini Enterprise Agent Platform, or Microsoft Foundry.</p></div>
+            </article>
+            <article class="cw-mini-card" data-reveal>
+              <img src="/assets/img/platform/pa-glyph-speed.svg" alt="" />
+              <div><h3>We're just getting started</h3><p>Cowork keeps learning new ways to help. Today it handles research, analysis, documents, and spreadsheets.</p></div>
+            </article>
+            <article class="cw-mini-card" data-reveal>
+              <img src="/assets/img/platform/pa-glyph-flag.svg" alt="" />
+              <div><h3>Keep your data yours</h3><p>Your files stay in your workspace. KEEL never trains on your work without your permission.</p></div>
+            </article>
+          </div>
+
+          <div class="cw-compliance" data-reveal>
+            <span class="cw-chip">SOC 2</span><span class="cw-chip">HIPAA</span><span class="cw-chip">GDPR</span>
+          </div>
+
+          <div class="cw-accordion" data-reveal>
+            <div class="cw-acc-item">
+              <button class="cw-acc-q" type="button" aria-expanded="false" aria-controls="cw-acc-1" data-faq>Can admins control KEEL Cowork access? <span class="cw-acc-icon" aria-hidden="true"></span></button>
+              <div class="cw-acc-a" id="cw-acc-1" hidden><p>Yes. Admins can toggle KEEL Cowork off for their organization in Admin Settings and manage access with role-based controls.</p></div>
+            </div>
+            <div class="cw-acc-item">
+              <button class="cw-acc-q" type="button" aria-expanded="false" aria-controls="cw-acc-2" data-faq>Does KEEL Cowork use more of my rate limit? <span class="cw-acc-icon" aria-hidden="true"></span></button>
+              <div class="cw-acc-a" id="cw-acc-2" hidden><p>Yes. Agentic tasks coordinate multiple sub-agents and tool calls, so they consume more capacity than regular chat.</p></div>
+            </div>
+            <div class="cw-acc-item">
+              <button class="cw-acc-q" type="button" aria-expanded="false" aria-controls="cw-acc-3" data-faq>Do I need the desktop app? <span class="cw-acc-icon" aria-hidden="true"></span></button>
+              <div class="cw-acc-a" id="cw-acc-3" hidden><p>No. Cowork runs on web and mobile. The desktop app adds the folders and applications on your own computer.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 8. get started ==================== -->
+      <section class="cw-section cw-plans cw-alt" id="get-started" aria-labelledby="cw-plans-title">
+        <div class="cw-container">
+          <h2 class="cw-section-title" id="cw-plans-title" data-reveal>Get started with Keel</h2>
+          <p class="cw-section-sub" data-reveal>Choose a plan, then start using Keel Cowork.</p>
+
+          <div class="cw-plan-tabs" role="tablist" aria-label="Plan type" data-reveal>
+            <button class="cw-plan-tab" type="button" role="tab" aria-selected="true" data-plan="individual" aria-controls="cw-plan-individual">Individual</button>
+            <button class="cw-plan-tab" type="button" role="tab" aria-selected="false" data-plan="team" aria-controls="cw-plan-team">Team &amp; Enterprise</button>
+          </div>
+
+          <div class="cw-plan-panel" id="cw-plan-individual" data-plan-panel="individual" role="tabpanel" aria-label="Individual plans">
+            <div class="cw-plan-grid">
+              <article class="cw-plan-card" data-reveal>
+                <h3>Pro</h3>
+                <p>KEEL Cowork is included in your Pro plan. Perfect for quick tasks like organizing a folder or pulling together a short report.</p>
+                <p class="cw-plan-price">$17</p>
+                <p class="cw-plan-fine">Per month with annual subscription discount ($200 billed up front). $20 if billed monthly.</p>
+                <ul class="cw-plan-bullets"><li>Organize folders and files</li><li>Short reports and summaries</li><li>Web, desktop, and mobile</li></ul>
+                <a class="cw-btn cw-btn-dark cw-btn-block" href="/login">Try Keel</a>
+              </article>
+              <article class="cw-plan-card cw-plan-featured" data-reveal>
+                <h3>Max</h3>
+                <p>KEEL Cowork is included in your Max plan. Great value for everyday use on longer, more complex tasks.</p>
+                <p class="cw-plan-price">$100</p>
+                <p class="cw-plan-fine">Per month</p>
+                <ul class="cw-plan-bullets"><li>Everything in Pro</li><li>Higher Cowork limits</li><li>Scheduled recurring tasks</li></ul>
+                <a class="cw-btn cw-btn-dark cw-btn-block" href="/login">Try Keel</a>
+              </article>
+              <article class="cw-plan-card" data-reveal>
+                <h3>Ultra</h3>
+                <p>Even more KEEL Cowork included in your Ultra plan. Best for power users who hand off work throughout the day.</p>
+                <p class="cw-plan-price">$200</p>
+                <p class="cw-plan-fine">Per month</p>
+                <ul class="cw-plan-bullets"><li>Everything in Max</li><li>Highest Cowork limits</li><li>Multiple tasks at once</li></ul>
+                <a class="cw-btn cw-btn-dark cw-btn-block" href="/login">Try Keel</a>
+              </article>
+            </div>
+            <p class="cw-pricing-note"><a href="/pricing">Usage limits</a> apply. Prices shown don't include applicable tax. Price and plans are subject to change at KEEL's discretion.</p>
+          </div>
+
+          <div class="cw-plan-panel" id="cw-plan-team" data-plan-panel="team" role="tabpanel" aria-label="Team and Enterprise plans" hidden>
+            <div class="cw-plan-grid">
+              <article class="cw-plan-card" data-reveal>
+                <h3>Team</h3>
+                <p>Everything in Pro, with shared workspaces, admin controls, and higher limits for teams working together.</p>
+                <p class="cw-plan-price">$25 <span>/ user/month</span></p>
+                <p class="cw-plan-fine">Per user, per month with annual subscription.</p>
+                <ul class="cw-plan-bullets"><li>Shared workspaces</li><li>Admin controls</li><li>Central billing</li></ul>
+                <button class="cw-btn cw-btn-dark cw-btn-block" type="button" data-action="open-contact">Talk to sales</button>
+              </article>
+              <article class="cw-plan-card" data-reveal>
+                <h3>Enterprise</h3>
+                <p>Custom deployment, SSO and SCIM, audit logs, and dedicated support for organizations at any scale.</p>
+                <p class="cw-plan-price">Custom</p>
+                <p class="cw-plan-fine">Tailored to your security, compliance, and deployment needs.</p>
+                <ul class="cw-plan-bullets"><li>SSO and SCIM</li><li>SIEM audit streaming</li><li>Dedicated support</li></ul>
+                <button class="cw-btn cw-btn-dark cw-btn-block" type="button" data-action="open-contact">Talk to sales</button>
+              </article>
+            </div>
+            <p class="cw-pricing-note"><a href="/pricing">Usage limits</a> apply. Prices shown don't include applicable tax. Price and plans are subject to change at KEEL's discretion.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== dark footer ==================== -->
+    <footer class="cw-footer" id="cw-footer">
+      <div class="cw-container">
+        <div class="cw-footer-top">
+          <a class="cw-brand cw-footer-brand" href="/" aria-label="KEEL home">
+            <img class="cw-brand-mark" src="/assets/img/cw-mark.svg" alt="" />
+            <span>KEEL</span>
+          </a>
+          <form class="cw-footer-search" data-form="footer-search" role="search">
+            <label class="cw-sr-only" for="cw-footer-search-input">Search keel.com</label>
+            <input id="cw-footer-search-input" name="q" type="search" placeholder="Search keel.com" autocomplete="off" />
+            <button class="cw-footer-search-btn" type="submit" aria-label="Search">→</button>
+          </form>
+        </div>
+
+        <div class="cw-footer-columns">
+          <nav class="cw-footer-col" aria-label="Product">
+            <h2 class="cw-footer-heading">Product</h2>
+            <a class="cw-footer-link" href="/product/overview">KEEL</a>
+            <a class="cw-footer-link" href="/product/keel-code">KEEL Code</a>
+            <a class="cw-footer-link" href="/product/cowork">KEEL Cowork</a>
+            <a class="cw-footer-link" href="/product/keel-duet">KEEL Duet</a>
+            <a class="cw-footer-link" href="/pricing">Pricing</a>
+            <a class="cw-footer-link" href="/download">Download app</a>
+            <a class="cw-footer-link" href="/login">Log in</a>
+          </nav>
+          <nav class="cw-footer-col" aria-label="Capabilities">
+            <h2 class="cw-footer-heading">Capabilities</h2>
+            <a class="cw-footer-link" href="/features/artifacts">Artifacts</a>
+            <a class="cw-footer-link" href="/product/design">Design</a>
+            <a class="cw-footer-link" href="/marketplace/connectors-plugins">Connectors</a>
+            <a class="cw-footer-link" href="/marketplace/plugins">Plugins</a>
+            <a class="cw-footer-link" href="/skills">Skills</a>
+            <a class="cw-footer-link" href="#tasks">Analyze data</a>
+          </nav>
+          <nav class="cw-footer-col" aria-label="Extensions">
+            <h2 class="cw-footer-heading">Extensions</h2>
+            <a class="cw-footer-link" href="/keel-in-chrome">KEEL in Chrome</a>
+            <a class="cw-footer-link" href="/download">KEEL for Google Workspace</a>
+            <a class="cw-footer-link" href="/download">KEEL for Microsoft 365</a>
+            <a class="cw-footer-link" href="/plugins">Plugin marketplace</a>
+          </nav>
+          <nav class="cw-footer-col" aria-label="Enterprise">
+            <h2 class="cw-footer-heading">Enterprise</h2>
+            <a class="cw-footer-link" href="/pricing">Overview</a>
+            <a class="cw-footer-link" href="/product/keel-code">KEEL Code for Enterprise</a>
+            <a class="cw-footer-link" href="/platform/api">KEEL Platform</a>
+            <a class="cw-footer-link" href="/roadmap">KEEL Ship</a>
+            <a class="cw-footer-link" href="mailto:hello@keel.dev">Contact sales</a>
+          </nav>
+          <nav class="cw-footer-col" aria-label="Resources">
+            <h2 class="cw-footer-heading">Resources</h2>
+            <a class="cw-footer-link" href="#control">Overview</a>
+            <a class="cw-footer-link" href="/notices">Articles</a>
+            <a class="cw-footer-link" href="/notices">Customer stories</a>
+            <a class="cw-footer-link" href="/notices">KEEL news</a>
+            <a class="cw-footer-link" href="/requirements">KEEL Academy</a>
+          </nav>
+          <nav class="cw-footer-col" aria-label="Company">
+            <h2 class="cw-footer-heading">Company</h2>
+            <a class="cw-footer-link" href="/">KEEL</a>
+            <a class="cw-footer-link" href="mailto:hello@keel.dev">Careers</a>
+            <a class="cw-footer-link" href="/notices">News</a>
+            <a class="cw-footer-link" href="/privacy">Trust &amp; safety</a>
+            <a class="cw-footer-link" href="mailto:hello@keel.dev">Contact</a>
+          </nav>
+          <nav class="cw-footer-col" aria-label="Terms and policies">
+            <h2 class="cw-footer-heading">Terms and policies</h2>
+            <a class="cw-footer-link" href="/privacy">Privacy policy</a>
+            <a class="cw-footer-link" href="/terms">Terms of service</a>
+            <a class="cw-footer-link" href="/eula">EULA</a>
+            <a class="cw-footer-link" href="/trademark">Trademark</a>
+            <a class="cw-footer-link" href="/notices">Notices</a>
+          </nav>
+        </div>
+
+        <div class="cw-footer-bottom">
+          <span>© 2026 KEEL</span>
+          <div class="cw-footer-socials">
+            <a class="cw-footer-social" href="/notices" aria-label="KEEL on X"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></a>
+            <a class="cw-footer-social" href="/notices" aria-label="KEEL on Threads"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M9 16c1.4 1.2 4.6 1.2 6-.3.8-.9.8-2.4 0-3.2-1-1-3.4-.8-4 .4-.5 1 .2 2.1 1.7 2.1 1 0 1.6-.8 1.6-1.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg></a>
+            <a class="cw-footer-social" href="/notices" aria-label="KEEL on LinkedIn"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M9 11v6M9 8.2v.1M12.5 17v-3.3c0-1.4 2-1.6 2-.2V17M12.5 11.2V17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></a>
+            <a class="cw-footer-social" href="/notices" aria-label="KEEL on YouTube"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10.5 9.5l5 2.5-5 2.5z" fill="currentColor" /></svg></a>
+          </div>
+          <label class="cw-sr-only" for="cw-lang">Language</label>
+          <select class="cw-lang" id="cw-lang" data-lang>
+            <option value="English" selected>English</option>
+            <option value="日本語">日本語</option>
+            <option value="Deutsch">Deutsch</option>
+            <option value="Français">Français</option>
+            <option value="한국어">한국어</option>
+            <option value="Italiano">Italiano</option>
+            <option value="Español">Español</option>
+          </select>
+        </div>
+      </div>
+    </footer>
+  </div><!-- /.cw-page -->
+
+  <!-- ==================== overlays ==================== -->
+  <div class="cw-modal" id="contact-modal" hidden aria-hidden="true">
+    <div class="cw-modal-backdrop" data-close-modal></div>
+    <div class="cw-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="cw-contact-title" aria-describedby="cw-contact-desc">
+      <button class="cw-modal-close" type="button" data-close-modal aria-label="Close dialog">×</button>
+      <h2 class="cw-modal-title" id="cw-contact-title">Talk to sales</h2>
+      <p class="cw-modal-desc" id="cw-contact-desc">Tell us about your team and we'll get back to you.</p>
+      <form class="cw-contact-form" data-form="contact" novalidate>
+        <div class="cw-field"><label for="cw-contact-name">Name</label><input id="cw-contact-name" name="name" type="text" autocomplete="name" required /><span class="cw-field-error" hidden></span></div>
+        <div class="cw-field"><label for="cw-contact-email">Work email</label><input id="cw-contact-email" name="email" type="email" autocomplete="email" required /><span class="cw-field-error" hidden></span></div>
+        <div class="cw-field"><label for="cw-contact-company">Company</label><input id="cw-contact-company" name="company" type="text" autocomplete="organization" required /><span class="cw-field-error" hidden></span></div>
+        <div class="cw-field"><label for="cw-contact-message">Message</label><textarea id="cw-contact-message" name="message" rows="4" required></textarea><span class="cw-field-error" hidden></span></div>
+        <button class="cw-btn cw-btn-dark" type="submit">Send request</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="cw-modal" id="video-modal" hidden aria-hidden="true">
+    <div class="cw-modal-backdrop" data-close-modal></div>
+    <div class="cw-modal-dialog cw-video-dialog" role="dialog" aria-modal="true" aria-labelledby="cw-video-title">
+      <button class="cw-modal-close" type="button" data-close-modal aria-label="Close dialog">×</button>
+      <h2 class="cw-modal-title" id="cw-video-title">KEEL Cowork for marketing</h2>
+      <div class="cw-video-stage">
+        <img class="cw-video-poster" src="/assets/img/cw-video-marketing.svg" alt="KEEL Cowork for marketing video poster" />
+        <button class="cw-video-play" type="button" data-video-play aria-label="Play video" aria-pressed="false"><span class="cw-video-label">Play</span></button>
+      </div>
+      <p class="cw-video-caption">See how KEEL uses KEEL Cowork to gather weekly reviews on a schedule.</p>
+    </div>
+  </div>
+
+  <div class="cw-toast" id="cw-toast" role="status" aria-live="polite" hidden></div>
+
+</body>
+</html>

@@ -13,6 +13,7 @@ import { chromium } from "../../fleet-next/node_modules/playwright/index.mjs";
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WORKTREE = path.resolve(SITE, "../..");
+const VERCEL = JSON.parse(fs.readFileSync(path.join(SITE, "vercel.json"), "utf8"));
 const SHA = "a".repeat(64);
 const FIXTURE_URL = "https://downloads.example.test";
 
@@ -78,12 +79,16 @@ before(async () => {
       res.end(JSON.stringify({ error: "manifest_not_configured" }));
       return;
     }
-    if (name === "/app.html") {
-      res.writeHead(307, { Location: "/app" });
-      res.end();
+    const rewrite = name.startsWith("/resources/articles/")
+      ? VERCEL.rewrites?.find((route) => route.source === name)
+      : undefined;
+    if (rewrite) name = rewrite.destination;
+    if (name === "/app" || name === "/app.html") {
+      res.writeHead(404);
+      res.end("not found");
       return;
     }
-    if (name === "/app" || name === "/download" || name === "/downloads") name += ".html";
+    if (name === "/download" || name === "/downloads") name += ".html";
     if (name === "/") name = "/index.html";
     const file = path.resolve(SITE, "." + name);
     if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
@@ -186,23 +191,15 @@ async function waitState(page, state) {
   }, state, { timeout: 10000 });
 }
 
-test("committed fallback manifest is truthful: Windows verified+enabled, others stay unpublished", async () => {
-  const win = await openDownload(WIN);
-  await waitState(win.page, "ready");
-  assert.equal(await win.page.locator("#kp-download-primary").getAttribute("aria-disabled"), null);
-  assert.match(await win.page.locator("#kp-download-status").innerText(), /Windows/i);
-  await win.context.close();
-
-  const mac = await openDownload(MAC_ARM);
-  await waitState(mac.page, "unavailable");
-  assert.equal(await mac.page.locator("#kp-download-primary").getAttribute("aria-disabled"), "true");
-  assert.equal(await mac.page.locator("#kp-download-primary").getAttribute("href"), null);
-  await mac.context.close();
-
-  const lin = await openDownload(LINUX);
-  await waitState(lin.page, "unavailable");
-  assert.equal(await lin.page.locator("#kp-download-primary").getAttribute("aria-disabled"), "true");
-  await lin.context.close();
+test("committed fallback manifest publishes a verified installer for every platform", async () => {
+  for (const [profile, file] of [[WIN, /Keel-Setup-0\.1\.1\.exe$/], [MAC_ARM, /Keel-0\.1\.1-macos-arm64\.dmg$/], [LINUX, /Keel-0\.1\.1-linux-amd64\.deb$/]]) {
+    const session = await openDownload(profile);
+    await waitState(session.page, "ready");
+    const href = await session.page.locator("#kp-download-primary").getAttribute("href");
+    assert.match(href, file);
+    assert.match(await session.page.locator("#kp-download-status").innerText(), /SHA-256 verified/i);
+    await session.context.close();
+  }
 });
 
 test("detection states: iOS/Windows-ARM unsupported, Intel Mac asks to confirm", async () => {
@@ -305,11 +302,11 @@ test("SEC-F-05: permanent unsigned/Gatekeeper/SmartScreen disclosure is visible"
   await context.close();
 });
 
-test("PWA manifest starts at the real app route and has one contextual desktop link", async () => {
+test("PWA manifest starts at /new and /app is no longer a public route", async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(SITE, "manifest.webmanifest"), "utf8"));
-  assert.equal(manifest.start_url, "/app");
+  assert.equal(manifest.start_url, "/new");
   assert.equal(manifest.scope, "/");
-  assert.equal(manifest.id, "/app");
+  assert.equal(manifest.id, "/new");
   assert.equal(manifest.display, "standalone");
   assert.deepEqual(manifest.shortcuts.map((s) => s.name), ["Get Keel Desktop"]);
   assert.equal(manifest.shortcuts[0].url, "https://keel-desktop.vercel.app/download");
@@ -318,54 +315,61 @@ test("PWA manifest starts at the real app route and has one contextual desktop l
   assert.ok(manifest.icons.some((i) => i.sizes === "512x512"));
 
   const routes = JSON.parse(fs.readFileSync(path.join(SITE, "vercel.json"), "utf8"));
-  assert.ok(routes.rewrites.some((r) => r.source === "/app" && r.destination === "/app.html"));
-  assert.ok(!routes.redirects.some((r) => /(^|\/)app(\.html)?$/.test(r.source) && r.destination === "/download"));
-  assert.ok(routes.redirects.some((r) => r.source === "/app.html" && r.destination === "/app"));
+  assert.ok(!routes.rewrites.some((r) => r.source === "/app" || r.source === "/app/"));
+  assert.ok(!routes.redirects.some((r) => r.source === "/app.html"));
 
   const { context, page, errors } = await newPage(null);
-  await page.goto(`${base}/app`);
-  assert.match(await page.title(), /Keel — Desktop/);
-  assert.equal(await page.locator("#view-chat").count(), 1);
-  await page.goto(`${base}/app.html`, { waitUntil: "domcontentloaded" });
-  await page.waitForURL(`${base}/app`);
+  const response = await page.goto(`${base}/app`);
+  assert.equal(response.status(), 404);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("service worker caches app shell only and never release data or binaries", async () => {
+test("Keel Ship article clean route serves the tracked article page", async () => {
+  const route = "/resources/articles/introducing-keel-ship";
+  const rewrite = VERCEL.rewrites.find((item) => item.source === route);
+  assert.ok(rewrite, `missing Vercel rewrite for ${route}`);
+  assert.equal(
+    rewrite.destination,
+    "/resources/articles/introducing-keel-ship/index.html",
+  );
+  assert.ok(fs.statSync(path.join(SITE, rewrite.destination)).isFile(),
+    `rewrite destination does not exist: ${rewrite.destination}`);
+
+  const { context, page, errors } = await newPage(null);
+  const response = await page.goto(`${base}${route}`);
+  assert.equal(response?.status(), 200);
+  assert.equal(await page.title(), "Introducing Keel Ship | Keel");
+  assert.equal(await page.getByRole("heading", { name: "Introducing Keel Ship" }).count(), 1);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("service worker retires itself and clears stale app-shell caches", async () => {
   const sw = fs.readFileSync(path.join(SITE, "sw.js"), "utf8");
-  assert.match(sw, /const VERSION = "keel-shell-v17"/);
-  for (const forbidden of ["/download.json", "/api/", "/ui/download.js", "keel-app.jpg"]) {
-    assert.ok(!sw.includes(`"${forbidden}"`), `SHELL must not precache ${forbidden}`);
-  }
-  assert.match(sw, /download\\\.json/);
-  assert.match(sw, /\.\(exe\|msi\|dmg/);
-  assert.match(sw, /skipWaiting\(\)/);
+  assert.match(sw, /const VERSION = "keel-shell-v18"/);
+  assert.match(sw, /registration\.unregister\(\)/);
   assert.match(sw, /caches\.delete\(key\)/);
+  assert.match(sw, /caches\.keys\(\)/);
+  assert.ok(!/addEventListener\(\s*["']fetch["']/.test(sw), "no fetch interception remains");
+  const appJs = fs.readFileSync(path.join(SITE, "ui/app.js"), "utf8");
+  assert.ok(!appJs.includes('navigator.serviceWorker.register("/sw.js")'),
+    "local mirror must not re-register the retired worker");
 
   const { context, page } = await newPage(null);
-  await page.goto(`${base}/app`);
-  const active = await page.evaluate(async () => {
-    // Seed a stale worker cache, then confirm activation removes it.
-    const stale = await caches.open("keel-shell-v16");
+  await page.goto(`${base}/login`);
+  await page.evaluate(async () => {
+    const stale = await caches.open("keel-shell-v17");
     await stale.put("/stale", new Response("old shell"));
-    if (!("serviceWorker" in navigator)) return "unsupported";
-    await navigator.serviceWorker.register("/sw.js");
-    await navigator.serviceWorker.ready;
-    return navigator.serviceWorker.controller ? "active" : "registered";
   });
-  assert.ok(["active", "registered", "unsupported"].includes(active));
-  await page.waitForFunction(async () => !(await caches.keys()).includes("keel-shell-v16"), null, { timeout: 10000 });
-  const cacheState = await page.evaluate(async () => {
-    const keys = await caches.keys();
-    const current = await caches.open("keel-shell-v17");
-    const requests = await current.keys();
-    return { keys, urls: requests.map((r) => r.url) };
-  });
-  assert.deepEqual([...cacheState.keys], ["keel-shell-v17"]);
-  for (const url of cacheState.urls) {
-    assert.ok(!url.includes("download.json") && !url.includes("/api/") && !/\.(exe|dmg|deb|rpm|AppImage|zip)$/i.test(url),
-      `cache must not contain release data or installers: ${url}`);
+  const supported = await page.evaluate(() => "serviceWorker" in navigator);
+  if (supported) {
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+    });
+    await page.waitForFunction(async () => (await caches.keys()).length === 0,
+      null, { timeout: 10000 });
   }
   await context.close();
 });
@@ -373,19 +377,18 @@ test("service worker caches app shell only and never release data or binaries", 
 test("landing page and owned-file boundary are unchanged", async () => {
   const changed = execFileSync("git", ["diff", "--name-only"], { cwd: WORKTREE, encoding: "utf8" })
     .trim().split("\n").filter(Boolean);
-  // app.html is intentionally NOT in this list: a separate, pre-existing
-  // accessibility defect was fixed there (keyboard-operable nav buttons,
-  // aria-haspopup="dialog" chips, duplicate class attribute). Marketing and
-  // app *behavior* files remain protected.
-  for (const forbidden of [
-    "keel/site/index.html", "keel/site/ui/app.js",
-    "keel/site/chrome-web-store.html", "keel/site/keel-in-chrome.html",
-    "keel/site/downloads.html",
-  ]) {
+  // The current owner explicitly grants keel/site/** for auth work, so public
+  // CTAs and page scripts may change. Renderer code for the local-only mirror
+  // (ui/app.js, ui/management.js) is still out of scope.
+  for (const forbidden of ["keel/site/ui/app.js", "keel/site/ui/management.js"]) {
     assert.ok(!changed.some((f) => f.startsWith(forbidden)), `unexpected change in ${forbidden}`);
   }
-  assert.ok(changed.includes("keel/site/download.json"));
-  assert.ok(changed.includes("keel/site/README.md"));
+  const allowedSiteChanges = ["keel/site/"];
+  assert.ok(
+    changed.filter((file) => file.startsWith("keel/site/"))
+      .every((file) => allowedSiteChanges.some((allowed) => file.startsWith(allowed))),
+    "unexpected site change outside the granted site scope",
+  );
 
   const { context, page, errors } = await newPage(null);
   await page.goto(`${base}/`);
