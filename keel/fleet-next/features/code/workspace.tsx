@@ -798,7 +798,7 @@ export function ReviewView({ projectId }: { projectId: string }) {
   );
   if (!data) return (
     <div className={s.panelBody}>{head}
-      <EmptyState icon={<Icon name="info" size={26} />} title="No review data" description="The bridge returned no review payload." />
+      <EmptyState icon={<Icon name="info" size={26} />} title="No review data" description="The bridge returned no review payload." action={<Button size="sm" onClick={refresh}>Retry</Button>} />
     </div>
   );
 
@@ -816,7 +816,8 @@ export function ReviewView({ projectId }: { projectId: string }) {
       {bridgeError && <p className={s.errorBox} role="alert">{bridgeError}</p>}
       {!isGit ? (
         <EmptyState icon={<Icon name="info" size={24} />} title="No Git work tree reported"
-          description="The bridge reports this project is not inside a Git work tree, so there is no status or diff to show." />
+          description="This project is not inside a Git work tree, so there is no status or diff to show."
+          action={<Button size="sm" onClick={refresh}>Retry</Button>} />
       ) : (
         <>
           <SectionTitle action={statusRows.length ? <Badge>{statusRows.length} changed</Badge> : undefined}>Working tree</SectionTitle>
