@@ -47,7 +47,7 @@ def check_packaging_config() -> list[str]:
     # Derive the expected version from the canonical Python package version so
     # a release bump does not require editing this acceptance check too.
     expected_version = tomllib.loads(
-        (PROJECT_ROOT / "pyproject.toml").read_text("rb"))["project"]["version"]
+        (PROJECT_ROOT / "pyproject.toml").read_bytes().decode("utf-8"))["project"]["version"]
     if pkg.get("version") != expected_version:
         errors.append(
             f"package version is {pkg.get('version')!r}, expected {expected_version!r}")
