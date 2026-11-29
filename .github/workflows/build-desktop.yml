@@ -120,7 +120,7 @@ jobs:
           # assert-ui-entrypoints.js checks the standalone runtime produced by
           # next build; a clean checkout has no .next directory yet.
           npm ci --no-audit --no-fund
-          npm run build
+          npm run build:standalone
           npm run verify:standalone
       - name: Static packaging + UI acceptance checks (Windows)
         shell: powershell
@@ -217,7 +217,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
-          npm run build
+          npm run build:standalone
           npm run verify:standalone
       - name: Static packaging + UI acceptance checks (macOS)
         working-directory: keel
@@ -323,7 +323,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
-          npm run build
+          npm run build:standalone
           npm run verify:standalone
       - name: Static packaging + UI acceptance checks (Linux)
         working-directory: keel

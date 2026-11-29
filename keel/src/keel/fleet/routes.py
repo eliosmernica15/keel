@@ -987,6 +987,27 @@ def dispatch_post(handler, *, _authorized, _origin_ok):
             _send(handler, {"project": proj} if proj else {"error": "not_found"},
                   200 if proj else 404)
             return True
+        if sub == "git" and len(parts) >= 6 and parts[5] == "init":
+            import subprocess as _sp
+            proj = store().get_project(pid)
+            if not proj:
+                _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
+                return True
+            if not proj.get("trusted"):
+                _send(handler, {"error": "workspace_not_trusted",
+                                "detail": "Trust this workspace before initializing Git"},
+                      HTTPStatus.FORBIDDEN)
+                return True
+            try:
+                done = _sp.run(["git", "init"], cwd=proj["path"],
+                               capture_output=True, text=True, timeout=15)
+                _send(handler, {"ok": done.returncode == 0,
+                                "output": (done.stdout or done.stderr)[:4000]},
+                      200 if done.returncode == 0 else HTTPStatus.CONFLICT)
+            except (_sp.TimeoutExpired, OSError) as exc:
+                _send(handler, {"error": f"git unavailable: {exc}"},
+                      HTTPStatus.INTERNAL_SERVER_ERROR)
+            return True
         if sub == "file" and len(parts) >= 6 and parts[5] == "write":
             payload, err = _read_json(handler)
             if err:
