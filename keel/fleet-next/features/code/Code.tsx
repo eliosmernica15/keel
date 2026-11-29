@@ -14,6 +14,7 @@ import {
   TerminalView, TreeView, useNarrow, useProjects, useTree,
 } from "./workspace";
 import s from "./code.module.css";
+import DesktopSession from "./DesktopSession";
 
 type RightTab = "review" | "terminal" | "context" | "environment" | "files";
 interface OpenTab { path: string; dirty: boolean }
@@ -233,6 +234,25 @@ export default function Code() {
 
   useEffect(() => { if (quickOpen) window.setTimeout(() => quickInput.current?.focus(), 0); }, [quickOpen]);
 
+  // Desktop-style sidebar actions: open the guarded terminal and follow a
+  // project chosen from the sidebar without remounting the whole surface.
+  useEffect(() => {
+    const onTerminal = () => setRightTab("terminal");
+    const onRefresh = () => {
+      try {
+        const id = localStorage.getItem("keel-code:project");
+        if (id) projects.select(id);
+      } catch { /* storage disabled */ }
+      projects.refresh();
+    };
+    window.addEventListener("keel:open-terminal", onTerminal);
+    window.addEventListener("keel:refresh-projects", onRefresh);
+    return () => {
+      window.removeEventListener("keel:open-terminal", onTerminal);
+      window.removeEventListener("keel:refresh-projects", onRefresh);
+    };
+  }, [projects.select, projects.refresh]);
+
   const quickMatches = useMemo(() => {
     const q = quickQuery.trim().toLowerCase();
     return (q ? tree.files.filter((f) => f.path.toLowerCase().includes(q)) : tree.files).slice(0, 100);
@@ -365,14 +385,9 @@ export default function Code() {
           <div className={s.workArea}>
             {trustGate ?? (
               !project ? (
-                <EmptyProject onAdd={() => setAddOpen(true)} />
+                <DesktopSession project={null} onAddProject={() => setAddOpen(true)} onOpenTerminal={() => setRightTab("terminal")} />
               ) : tabs.length === 0 || !activeTab ? (
-                <EmptyState
-                  icon={<Icon name="file" size={28} />}
-                  title="No file open"
-                  description="Choose a file in the explorer, or use Quick open (Ctrl/Cmd+P) to jump to a path."
-                  action={<Button variant="primary" onClick={() => setQuickOpen(true)}><Icon name="search" size={15} /> Quick open</Button>}
-                />
+                <DesktopSession project={project} onAddProject={() => setAddOpen(true)} onOpenTerminal={() => setRightTab("terminal")} />
               ) : (
                 // Keep every open file mounted so an unsaved buffer and its
                 // change indicator survive a tab switch. Only the active pane

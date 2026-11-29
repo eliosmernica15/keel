@@ -10,6 +10,7 @@ and are reported as external gates (see UI-DESKTOP-PACKAGING.md).
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
 
 from .common import CHANNELS, PROJECT_ROOT, expected_filenames
@@ -43,8 +44,13 @@ def check_packaging_config() -> list[str]:
         errors.append(f"appId is {build.get('appId')!r}, expected 'app.keel.desktop'")
     if build.get("productName") != "Keel":
         errors.append(f"productName is {build.get('productName')!r}, expected 'Keel'")
-    if pkg.get("version") != "0.1.1":
-        errors.append(f"package version is {pkg.get('version')!r}, expected '0.1.1'")
+    # Derive the expected version from the canonical Python package version so
+    # a release bump does not require editing this acceptance check too.
+    expected_version = tomllib.loads(
+        (PROJECT_ROOT / "pyproject.toml").read_bytes().decode("utf-8"))["project"]["version"]
+    if pkg.get("version") != expected_version:
+        errors.append(
+            f"package version is {pkg.get('version')!r}, expected {expected_version!r}")
 
     # Windows: NSIS with branded screens, shortcuts and data preservation.
     win = build.get("win", {})

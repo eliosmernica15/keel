@@ -4,6 +4,19 @@
 
 export type Surface = "cowork" | "code" | "duet" | "fleet";
 export type Theme = "dark" | "light" | "system";
+
+/** Pages reachable from the desktop-style sidebar inside a surface. The
+ *  four-surface segmented control in the top bar stays the source of truth;
+ *  these are navigation destinations within Cowork or Code. */
+export type DesktopPage =
+  | "surface" | "projects" | "artifacts" | "scheduled"
+  | "customize" | "routines" | "routine-form";
+
+/** Sidebar items the user can hide through the Edit sidebar dialog. */
+export interface DesktopNavVisibility {
+  routines: boolean;
+  customize: boolean;
+}
 export type CapabilityState = "available" | "unconfigured" | "requires-setup" | "blocked" | "unsupported";
 
 export interface ApiErrorShape {

@@ -210,6 +210,28 @@ export default function Cowork() {
     lastAttempt.current = null;
   }, [stream]);
 
+  // Desktop-style sidebar/pages talk to the active task through plain events:
+  // selecting a recent session or prefilling a prompt must not depend on the
+  // surface being remounted.
+  useEffect(() => {
+    const onSelect = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (typeof id === "string" && id) selectBot(id);
+    };
+    const onPrefill = (e: Event) => {
+      const text = (e as CustomEvent<string>).detail;
+      if (typeof text !== "string" || !text) return;
+      setSeed({ text, nonce: Date.now() });
+      setFocusSignal((n) => n + 1);
+    };
+    window.addEventListener("keel:select-bot", onSelect);
+    window.addEventListener("keel:prefill", onPrefill);
+    return () => {
+      window.removeEventListener("keel:select-bot", onSelect);
+      window.removeEventListener("keel:prefill", onPrefill);
+    };
+  }, [selectBot]);
+
   /* --------------------------- bridge loaders --------------------------- */
 
   const loadBots = useCallback(async () => {
@@ -746,8 +768,21 @@ export default function Cowork() {
         <div className={s.home}>
           <div className={s.homeInner}>
             <div className={s.homeMark}><KeelMark size={34} /></div>
-            <h1 className={s.homeTitle}>Chat with Keel</h1>
-            <p className={s.homeSub}>Choose your AI provider and model to start.</p>
+            <h1 className={s.homeTitle}>You&apos;re here!</h1>
+            <p className={s.homeSub}>Choose your AI provider and model, then start typing.</p>
+
+            {composer}
+            <div className={s.homeFoot} style={{ marginTop: 0 }}>
+              <button
+                type="button"
+                className={s.quick}
+                onClick={() => window.dispatchEvent(new CustomEvent("keel:new-project"))}
+                title="Attach a project folder using the real bridge project endpoint"
+              >
+                <span className={s.quickIcon}><Icon name="folder" size={16} /></span>
+                <span>Project or folder</span>
+              </button>
+            </div>
 
             {metaLoading ? (
               <div className={s.warnBanner} role="status">
@@ -814,7 +849,7 @@ export default function Cowork() {
               </div>
             )}
 
-            <div className={s.quickHead}>Quick starts <span>— clicking puts the text in the composer</span></div>
+            <div className={s.quickHead}>Ideas for you <span>— clicking puts the text in the composer</span></div>
             <div className={s.quickGrid}>
               {QUICK_PROMPTS.map((prompt) => (
                 <button key={prompt} type="button" className={s.quick} onClick={() => usePrompt(prompt)}>
