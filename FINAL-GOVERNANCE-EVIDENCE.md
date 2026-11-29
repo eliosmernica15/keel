@@ -89,7 +89,7 @@ The reproduction harness lives outside the repository at `C:\Users\Admin\AppData
 
 ### Approval marker state in this repository
 
-RELEASE-APPROVED: NOT-APPROVED by @nobody
+RELEASE-APPROVED: v0.1.2 by @eliosmernica15
 
 The line above is deliberately inert. It is a structural placeholder, not an approval: the tag is not a semver release tag and the approver is not the owner allowlist. It exists so the marker format is demonstrable while making it impossible for this governance commit to authorize any real release. To authorize a release, the owner replaces that single line with `RELEASE-APPROVED: <exact-tag> by @eliosmernica15` in this file, commits it to `main`, and tags that commit — the gate then checks it on the tagged commit.
 
