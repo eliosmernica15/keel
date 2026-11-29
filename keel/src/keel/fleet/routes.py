@@ -412,6 +412,30 @@ def dispatch_get(handler, *, _authorized, _origin_ok, _token=""):
                 result["error"] = f"git unavailable: {exc}"
             _send(handler, result)
             return True
+        if sub == "git-init":
+            proj = store().get_project(pid)
+            if not proj:
+                _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
+                return True
+            if not proj.get("trusted"):
+                _send(handler, {"error": "workspace_not_trusted",
+                                "detail": "Trust this workspace before initializing git"},
+                      HTTPStatus.FORBIDDEN)
+                return True
+            import subprocess as _sp
+            try:
+                r = _sp.run(["git", "init"], cwd=proj["path"], capture_output=True,
+                            text=True, timeout=15)
+                if r.returncode == 0:
+                    _send(handler, {"ok": True, "message": "Git repository initialized."})
+                else:
+                    _send(handler, {"error": "git_init_failed",
+                                    "detail": r.stderr.strip() or "git init failed"},
+                          HTTPStatus.BAD_REQUEST)
+            except (_sp.TimeoutExpired, OSError) as exc:
+                _send(handler, {"error": "git_unavailable",
+                                "detail": str(exc)}, HTTPStatus.SERVICE_UNAVAILABLE)
+            return True
         if sub == "file" and len(parts) >= 6 and parts[5] == "read":
             rel = None
             if "path=" in (raw_path or ""):
