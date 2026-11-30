@@ -11,6 +11,7 @@ import {
 import { join, dirname, basename } from "path";
 import {
   existsSync, createWriteStream, writeFileSync, unlinkSync, mkdirSync, readFileSync,
+  renameSync,
 } from "fs";
 import http from "http";
 import https from "https";
@@ -860,6 +861,7 @@ function writeWindowsUpdateHelper(installerPath) {
     "if (Test-Path $installed) { Start-Process -FilePath $installed }",
     "elseif (Test-Path $shortcut) { Start-Process -FilePath $shortcut }",
     "Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue",
+    "Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue",
     "",
   ].join("\r\n");
   writeFileSync(helperPath, script, "utf8");
@@ -872,8 +874,13 @@ async function installPlan(plan) {
   try { mkdirSync(base, { recursive: true }); } catch { base = app.getPath("userData"); }
   const safeName = basename(plan.file).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 96) ||
     "update-installer";
-  const tempPath = join(base,
-    `.keel-update-${randomBytes(8).toString("hex")}-${safeName}.tmp`);
+  const updateId = randomBytes(8).toString("hex");
+  const tempPath = join(base, `.keel-update-${updateId}-${safeName}.tmp`);
+  // PowerShell 5.1 launches by file extension (ShellExecute). The download
+  // uses a .tmp name so an unverified artifact is never executable; after all
+  // checks pass we move it to a real .exe path before handing it to the helper.
+  const exeName = /\.exe$/i.test(safeName) ? safeName : `${safeName}.exe`;
+  const verifiedPath = join(base, `keel-update-${updateId}-${exeName}`);
 
   emitUpdateStatus({ state: "downloading", percent: 0,
     version: plan.version, message: "" });
@@ -913,7 +920,16 @@ async function installPlan(plan) {
   emitUpdateStatus({ state: "installing", percent: 100,
     version: plan.version, message: "" });
   if (process.platform === "win32") {
-    const helperPath = writeWindowsUpdateHelper(tempPath);
+    // Nothing is executed until this rename succeeds. A failed rename is
+    // treated exactly like a failed verification: delete the download and
+    // report an error, never fall back to launching the .tmp path.
+    try {
+      renameSync(tempPath, verifiedPath);
+    } catch {
+      safeUnlink(tempPath);
+      throw new Error("REFUSED: could not prepare the verified installer");
+    }
+    const helperPath = writeWindowsUpdateHelper(verifiedPath);
     // Let the renderer paint "Installing…" before the shell exits; the helper
     // independently waits for the PID, so this delay costs nothing.
     await new Promise((resolve) => setTimeout(resolve, 350));
@@ -924,7 +940,7 @@ async function installPlan(plan) {
          "-File", helperPath],
         { detached: true, stdio: "ignore", windowsHide: true });
     } catch {
-      safeUnlink(tempPath);
+      safeUnlink(verifiedPath);
       safeUnlink(helperPath);
       throw new Error("REFUSED: could not start the installer helper");
     }

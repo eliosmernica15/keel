@@ -125,6 +125,28 @@ test("Windows handoff is detached, waits for exit, and never relaunches the old 
   assert.doesNotMatch(installPlan, /app\.relaunch\(/);
 });
 
+test("verified installer is renamed to .exe before the detached helper runs", () => {
+  assert.ok(main.includes("renameSync,"), "main.js must import renameSync");
+  assert.ok(installPlan.includes("/\\.exe$/i.test(safeName)"),
+    "rename target must be forced to a .exe name");
+  assert.ok(installPlan.includes("`${safeName}.exe`"));
+  assert.ok(installPlan.includes(
+    "const verifiedPath = join(base, `keel-update-${updateId}-${exeName}`);"));
+  assert.doesNotMatch(installPlan, /writeWindowsUpdateHelper\(tempPath\)/);
+
+  const verifiedAt = installPlan.indexOf("verifyEd25519(");
+  const renamedAt = installPlan.indexOf("renameSync(tempPath, verifiedPath)");
+  const helperAt = installPlan.indexOf("writeWindowsUpdateHelper(verifiedPath)");
+  const launchedAt = installPlan.indexOf("spawn(\"powershell.exe\"");
+  assert.ok(verifiedAt > -1 && renamedAt > verifiedAt,
+    "artifact renamed before SHA-256 / Ed25519 verification");
+  assert.ok(helperAt > renamedAt && launchedAt > helperAt,
+    "helper must receive the renamed .exe, never the .tmp download");
+  assert.match(installPlan, /renameSync\(tempPath, verifiedPath\);[\s\S]{0,160}safeUnlink\(tempPath\)/);
+  assert.match(windowsHelper, /Remove-Item -LiteralPath \$installer/);
+  assert.match(windowsHelper, /Remove-Item -LiteralPath \$PSCommandPath/);
+});
+
 test("install path never navigates to a website or download page", () => {
   const installPath = installPlan + registerUpdateHandlers + windowsHelper;
   assert.doesNotMatch(installPath, /keel-desktop\.vercel\.app/);
