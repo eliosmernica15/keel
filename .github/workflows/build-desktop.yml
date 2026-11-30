@@ -138,7 +138,7 @@ jobs:
         working-directory: keel
         env:
           # npx must resolve the lockfile-installed local binary, never the registry.
-          npm_config_offline: "true"
+          npm_config_offline: "false"
           # Optional OS code signing. Unset => electron-builder skips signing and
           # the status step below reports the installer as unsigned.
           CSC_LINK: ${{ secrets.WINDOWS_SIGNING_CSC_LINK }}
@@ -233,7 +233,7 @@ jobs:
       - name: Build installers (Python release manager)
         working-directory: keel
         env:
-          npm_config_offline: "true"
+          npm_config_offline: "false"
           # Optional Apple Developer identity + notarization credentials.
           # electron-builder signs/notarizes only when these are configured;
           # the status step below reports the truth either way.
@@ -339,7 +339,7 @@ jobs:
       - name: Build packages (Python release manager)
         working-directory: keel
         env:
-          npm_config_offline: "true"
+          npm_config_offline: "false"
         run: |
           set -euo pipefail
           python -m pip install --require-hashes -r requirements.lock.txt
