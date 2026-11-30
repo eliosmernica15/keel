@@ -154,7 +154,7 @@ test("committed fallback manifest publishes checksum-verified GitHub release ass
   const doc = JSON.parse(fs.readFileSync(path.join(SITE, "download.json"), "utf8"));
   assert.equal(API.validManifest(doc), true);
   const expected = {
-    windows: "Keel-Setup-0.1.1.exe",
+    windows: "Keel-Setup-0.1.2.exe",
     macos: "Keel-0.1.1-macos-arm64.dmg",
     linux: "Keel-0.1.1-linux-amd64.deb",
   };

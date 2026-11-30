@@ -122,7 +122,7 @@ async function waitState(page, state) {
 
 test("committed manifest advertises checksum-verified GitHub release assets", () => {
   const win = MANIFEST.channels.windows;
-  assert.equal(win.file, "Keel-Setup-0.1.1.exe");
+  assert.equal(win.file, "Keel-Setup-0.1.2.exe");
   assert.equal(win.available, true);
   assert.equal(win.verified, true);
   assert.ok(win.verified_at);
@@ -135,7 +135,7 @@ test("Windows device: verified .exe is downloadable", async () => {
   const { context, page, errors } = await openDownload(WIN);
   await waitState(page, "ready");
   const primary = page.locator("#kp-download-primary");
-  assert.match(await primary.getAttribute("href"), /Keel-Setup-0\.1\.1\.exe$/);
+  assert.match(await primary.getAttribute("href"), /Keel-Setup-0\.1\.2\.exe$/);
 
   const status = await page.locator("#kp-download-status").innerText();
   assert.match(status, /Windows/i, "status must reflect the detected Windows device");

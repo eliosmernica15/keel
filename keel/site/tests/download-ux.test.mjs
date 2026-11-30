@@ -192,7 +192,7 @@ async function waitState(page, state) {
 }
 
 test("committed fallback manifest publishes a verified installer for every platform", async () => {
-  for (const [profile, file] of [[WIN, /Keel-Setup-0\.1\.1\.exe$/], [MAC_ARM, /Keel-0\.1\.1-macos-arm64\.dmg$/], [LINUX, /Keel-0\.1\.1-linux-amd64\.deb$/]]) {
+  for (const [profile, file] of [[WIN, /Keel-Setup-0\.1\.2\.exe$/], [MAC_ARM, /Keel-0\.1\.1-macos-arm64\.dmg$/], [LINUX, /Keel-0\.1\.1-linux-amd64\.deb$/]]) {
     const session = await openDownload(profile);
     await waitState(session.page, "ready");
     const href = await session.page.locator("#kp-download-primary").getAttribute("href");
