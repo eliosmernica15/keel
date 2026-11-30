@@ -36,6 +36,7 @@ import type { CommandAction, DesktopPage, Surface, Theme } from "@/lib/types";
 import DesktopSidebar, { type DesktopMode } from "@/components/desktop/DesktopSidebar";
 import DesktopPages from "@/components/desktop/DesktopPages";
 import DesktopDialogs from "@/components/desktop/DesktopDialogs";
+import UpdateControl from "@/components/UpdateControl";
 
 type Destination = Surface | "capabilities" | "settings";
 type BridgeStatus = "checking" | "online" | "offline" | "unconfigured";
@@ -154,6 +155,11 @@ function Shell() {
   const deepLinkRef = useRef<Destination | null>(null);
   const surfaceRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { status: bridgeStatus, detail: bridgeDetail, probe } = useBridgeStatus();
+
+  // Updater failures become the shell's existing dismissible error notices.
+  const onUpdateError = useCallback((message: string) => {
+    app.notify(`Update failed: ${message}`, "error");
+  }, [app.notify]);
 
   // AppProvider hydrates the persisted surface after mount. Mirror it here so
   // reloading restores the work surface — unless a hash deep link won.
@@ -389,6 +395,7 @@ function Shell() {
         <div className="keel-topbar__spacer" />
         <div className="keel-context-chip" title="Local-first workspace"><Icon name="shield" size={14} /> Local workspace</div>
         <IconButton label={`Command palette (${cmdKey()})`} onClick={() => app.setCommandOpen(true)}><Icon name="command" /></IconButton>
+        <UpdateControl enabled={isElectron()} onError={onUpdateError} />
         <div className="keel-context-chip" title={bridgeDetail}><StatusDot tone={bridgeTone} label={bridgeLabel} /><span>{bridgeStatus === "online" ? "Connected" : "Bridge"}</span></div>
         <IconButton label="Toggle theme" onClick={() => app.setTheme(app.resolvedTheme === "dark" ? "light" : "dark")}><Icon name={app.resolvedTheme === "dark" ? "sun" : "moon"} /></IconButton>
         <IconButton label="Toggle context panel" onClick={() => app.setRightPanelOpen(!app.rightPanelOpen)} active={app.rightPanelOpen}><Icon name="panel" /></IconButton>

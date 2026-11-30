@@ -3,12 +3,17 @@
    printed URL line on stderr, then loads it in a framed BrowserWindow.
    Fully offline/self-contained: no network calls beyond 127.0.0.1 and the
    provider the user configures. */
-import { app, BrowserWindow, shell, Menu } from "electron";
+import { app, BrowserWindow, shell, Menu, ipcMain } from "electron";
 import { spawn, execFileSync } from "child_process";
-import { randomBytes } from "crypto";
-import { join, dirname } from "path";
-import { existsSync, createWriteStream, writeFileSync } from "fs";
+import {
+  randomBytes, createHash, createPublicKey, verify as verifyEd25519,
+} from "crypto";
+import { join, dirname, basename } from "path";
+import {
+  existsSync, createWriteStream, writeFileSync, unlinkSync, mkdirSync, readFileSync,
+} from "fs";
 import http from "http";
+import https from "https";
 import net from "net";
 import { fileURLToPath } from "url";
 // Agent F owns this module. Contract:
@@ -537,49 +542,454 @@ const DEFAULT_UPDATE_MANIFEST =
 const EMBEDDED_UPDATE_PUBLIC_KEY =
   "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAkkIUf3m66uqfOYAf8Kxl6fOnpVdISfcp/IVVCZewf1k=\n-----END PUBLIC KEY-----\n";
 
-function checkForUpdates() {
-  const manifest = process.env.KEEL_UPDATE_MANIFEST_URL || DEFAULT_UPDATE_MANIFEST;
-  let key = process.env.KEEL_UPDATE_PUBLIC_KEY_PATH || "";
-  if (!key) {
-    // Ship the public half of the release key in the app so the menu check
-    // works out of the box; the private half never leaves the release pipeline.
-    try {
-      key = join(app.getPath("userData"), "keel-release-public.pem");
-      writeFileSync(key, EMBEDDED_UPDATE_PUBLIC_KEY, { mode: 0o600 });
-    } catch {
-      return;
-    }
+// ---------------------------------------------------------------------------
+// One-click in-app updates.
+//
+// The signed manifest check is delegated to the keel sidecar (`release
+// update-check`), which verifies the Ed25519 signature before producing a
+// plan. The artifact itself is downloaded, hashed and signature-verified in
+// the main process before anything is executed. No path below opens a website
+// or a download page: the only UI is the renderer's Update control.
+// ---------------------------------------------------------------------------
+
+const UPDATE_STATUS_EVENT = "updater:status";
+const MAX_SIGNATURE_BYTES = 64 * 1024;
+const MAX_REDIRECTS = 5;
+const DOWNLOAD_TIMEOUT_MS = 120000;
+
+let verifiedUpdatePlan = null;
+let updateInFlight = false;
+let updateStatus = { state: "idle", available: false };
+let updateKeyObject = null;
+
+function emitUpdateStatus(patch) {
+  updateStatus = { ...updateStatus, ...patch };
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(UPDATE_STATUS_EVENT, updateStatus);
   }
+  return updateStatus;
+}
+
+function updateSummary(plan) {
+  return {
+    available: !!plan,
+    version: plan ? plan.version : "",
+    file: plan ? plan.file : "",
+    size: plan ? plan.size : 0,
+    notes: plan ? plan.notes : "",
+  };
+}
+
+// Only a URL from the signed plan can be a download source, and only over
+// HTTPS. Userinfo components are refused so a plan cannot smuggle credentials.
+function updateHttpsUrl(value) {
+  try {
+    const parsed = new URL(String(value || ""));
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+// Everything the sidecar says about a plan is advisory until it passes this
+// gate. An unsigned/manipulated plan is discarded, never cached for install.
+function normalizeUpdatePlan(raw) {
+  if (!raw || typeof raw !== "object" || raw.available === false) return null;
+  if (raw.signatureVerified !== true || raw.signature_verified === false) return null;
+  const url = updateHttpsUrl(raw.url);
+  const sha256 = String(raw.sha256 || "");
+  const size = Number(raw.size);
+  const file = String(raw.file || "");
+  if (!url || !file || !/^[a-fA-F0-9]{64}$/.test(sha256)) return null;
+  if (!Number.isSafeInteger(size) || size <= 0) return null;
+  return {
+    version: String(raw.version || ""),
+    platform: String(raw.platform || updatePlatform()),
+    file,
+    url,
+    size,
+    sha256,
+    notes: typeof raw.notes === "string" ? raw.notes : "",
+    signatureVerified: true,
+  };
+}
+
+function writeUpdateState(plan) {
+  try {
+    writeFileSync(join(app.getPath("userData"), "update-state.json"), JSON.stringify({
+      checkedAt: new Date().toISOString(),
+      available: !!plan,
+      plan,
+    }, null, 2), "utf8");
+  } catch {
+    // Update metadata is advisory; a write failure must never break the app.
+  }
+}
+
+function updatePublicKey() {
+  // The artifact signature is always checked with the key embedded in the
+  // app, even if a developer override supplied a different manifest key.
+  if (!updateKeyObject) updateKeyObject = createPublicKey(EMBEDDED_UPDATE_PUBLIC_KEY);
+  return updateKeyObject;
+}
+
+async function checkUpdatePlan() {
+  const manifest = process.env.KEEL_UPDATE_MANIFEST_URL || DEFAULT_UPDATE_MANIFEST;
+  let keyPath;
+  try {
+    keyPath = process.env.KEEL_UPDATE_PUBLIC_KEY_PATH ||
+      join(app.getPath("userData"), "keel-release-public.pem");
+    if (!process.env.KEEL_UPDATE_PUBLIC_KEY_PATH) {
+      // Ship the public half of the release key in the app so the check works
+      // out of the box; the private half never leaves the release pipeline.
+      writeFileSync(keyPath, EMBEDDED_UPDATE_PUBLIC_KEY, { mode: 0o600 });
+    }
+  } catch {
+    return null;
+  }
+
   const binary = bundledSidecar();
-  const args = binary
-    ? [binary, "release", "update-check"]
-    : [process.env.KEEL_PYTHON || "python", "-m", "keel", "release", "update-check"];
-  args.push("--manifest", manifest, "--current", app.getVersion(),
-            "--platform", updatePlatform());
-  if (key) args.push("--public-key", key);
+  const command = binary
+    ? { cmd: binary, args: ["release", "update-check"] }
+    : { cmd: process.env.KEEL_PYTHON || "python",
+        args: ["-m", "keel", "release", "update-check"] };
+  const args = [...command.args,
+    "--manifest", manifest, "--current", app.getVersion(),
+    "--platform", updatePlatform(), "--public-key", keyPath];
   if (process.env.KEEL_UPDATE_ALLOW_HTTP === "1") args.push("--allow-http");
 
-  let stdout = "";
-  const child = spawn(args[0], args.slice(1), {
-    env: { ...process.env, KEEL_NO_BANNER: "1" },
-    stdio: ["ignore", "pipe", "ignore"],
-    windowsHide: true,
-  });
-  child.stdout.on("data", (chunk) => { stdout += chunk.toString(); });
-  // A failed spawn emits 'error'; without a listener Node throws and the
-  // whole shell crashes over an advisory, best-effort update check.
-  child.on("error", () => {});
-  child.on("close", (code) => {
-    if (code !== 0 || !stdout.trim()) return;
+  return new Promise((resolve) => {
+    let stdout = "";
+    let child;
     try {
-      const plan = JSON.parse(stdout.trim());
-      const statePath = join(app.getPath("userData"), "update-state.json");
-      writeFileSync(statePath, JSON.stringify({
-        checkedAt: new Date().toISOString(),
-        plan,
-      }, null, 2));
+      child = spawn(command.cmd, args, {
+        env: { ...process.env, KEEL_NO_BANNER: "1" },
+        stdio: ["ignore", "pipe", "ignore"],
+        windowsHide: true,
+      });
     } catch {
-      // Update metadata is advisory; a malformed response must never break startup.
+      return resolve(null);
+    }
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk.toString();
+      if (stdout.length > 1000000) stdout = stdout.slice(-100000);
+    });
+    // A failed spawn emits 'error'; without a listener Node throws and the
+    // whole shell crashes over an advisory, best-effort update check.
+    child.on("error", () => resolve(null));
+    child.on("close", (code) => {
+      if (code !== 0 || !stdout.trim()) return resolve(null);
+      try {
+        resolve(normalizeUpdatePlan(JSON.parse(stdout.trim())));
+      } catch {
+        resolve(null);
+      }
+    });
+  });
+}
+
+async function checkForUpdates() {
+  emitUpdateStatus({ state: "checking", available: false, message: "" });
+  const plan = await checkUpdatePlan();
+  verifiedUpdatePlan = plan;
+  writeUpdateState(plan);
+  emitUpdateStatus(plan
+    ? { state: "available", ...updateSummary(plan), message: "" }
+    : { state: "idle", available: false, message: "" });
+}
+
+function safeUnlink(path) {
+  try { unlinkSync(path); } catch { /* best effort; never mask the real error */ }
+}
+
+// HTTPS-only GET with bounded redirect handling. Re-validates the protocol on
+// every hop so a signed URL cannot redirect the download to plain HTTP.
+function requestHttps(urlString, redirectsLeft, onResult) {
+  let url;
+  try {
+    url = new URL(String(urlString || ""));
+  } catch {
+    return onResult(new Error("REFUSED: invalid download URL"));
+  }
+  if (url.protocol !== "https:" || url.username || url.password) {
+    return onResult(new Error("REFUSED: only HTTPS downloads are allowed"));
+  }
+  if (redirectsLeft < 0) {
+    return onResult(new Error("REFUSED: too many redirects"));
+  }
+
+  const req = https.get(url.toString(),
+    { headers: { "user-agent": "keel-desktop-updater" } }, (res) => {
+    if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+      res.resume();
+      let next;
+      try { next = new URL(res.headers.location, url).toString(); }
+      catch { return onResult(new Error("REFUSED: invalid redirect")); }
+      return requestHttps(next, redirectsLeft - 1, onResult);
+    }
+    if (res.statusCode !== 200) {
+      res.resume();
+      return onResult(new Error(`REFUSED: download failed (HTTP ${res.statusCode})`));
+    }
+    onResult(null, res);
+  });
+  req.setTimeout(DOWNLOAD_TIMEOUT_MS,
+    () => req.destroy(new Error("REFUSED: download timed out")));
+  req.on("error", () => onResult(new Error("REFUSED: network error")));
+}
+
+// Stream the artifact straight to a temp file while hashing it. The signed
+// size is a hard cap: exceeding it aborts the response and deletes the file,
+// so an oversized artifact is never kept or executed.
+function downloadArtifact(plan, tempPath) {
+  const hash = createHash("sha256");
+  let received = 0;
+  let lastPercent = -1;
+  return new Promise((resolve, reject) => {
+    requestHttps(plan.url, MAX_REDIRECTS, (requestError, res) => {
+      if (requestError) return reject(requestError);
+      const declared = Number(res.headers["content-length"]);
+      if (Number.isFinite(declared) && declared > plan.size) {
+        res.resume();
+        return reject(new Error("REFUSED: installer is larger than the signed size"));
+      }
+      let out;
+      try {
+        out = createWriteStream(tempPath, { flags: "wx", mode: 0o600 });
+      } catch {
+        res.resume();
+        return reject(new Error("REFUSED: could not create the update file"));
+      }
+      let settled = false;
+      const fail = (message) => {
+        if (settled) return;
+        settled = true;
+        try { res.destroy(); } catch { /* already closed */ }
+        try { out.destroy(); } catch { /* already closed */ }
+        safeUnlink(tempPath);
+        reject(new Error(message));
+      };
+      out.on("error", () => fail("REFUSED: could not write the update file"));
+      out.on("drain", () => res.resume());
+      res.on("data", (chunk) => {
+        if (settled) return;
+        received += chunk.length;
+        if (received > plan.size) return fail("REFUSED: download exceeded the signed size");
+        hash.update(chunk);
+        const pct = Math.min(99, Math.floor((received * 100) / plan.size));
+        if (pct !== lastPercent) {
+          lastPercent = pct;
+          emitUpdateStatus({ state: "downloading", percent: pct,
+            version: plan.version, message: "" });
+        }
+        if (!out.write(chunk)) res.pause();
+      });
+      res.on("end", () => {
+        if (settled) return;
+        out.end(() => {
+          if (settled) return;
+          settled = true;
+          if (received !== plan.size) {
+            safeUnlink(tempPath);
+            return reject(new Error("REFUSED: downloaded size does not match the signed size"));
+          }
+          resolve(hash.digest("hex"));
+        });
+      });
+      res.on("error", () => fail("REFUSED: download interrupted"));
+    });
+  });
+}
+
+// Detached Ed25519 signature that sits next to the artifact. Kept small and
+// bounded; only its raw bytes are passed to crypto.verify.
+function fetchSignature(url) {
+  return new Promise((resolve, reject) => {
+    requestHttps(url, MAX_REDIRECTS, (requestError, res) => {
+      if (requestError) return reject(requestError);
+      const declared = Number(res.headers["content-length"]);
+      if (Number.isFinite(declared) && declared > MAX_SIGNATURE_BYTES) {
+        res.resume();
+        return reject(new Error("REFUSED: signature is too large"));
+      }
+      const chunks = [];
+      let length = 0;
+      res.on("data", (chunk) => {
+        length += chunk.length;
+        if (length > MAX_SIGNATURE_BYTES) {
+          res.destroy();
+          return reject(new Error("REFUSED: signature is too large"));
+        }
+        chunks.push(chunk);
+      });
+      res.on("end", () => resolve(Buffer.concat(chunks)));
+      res.on("error", () => reject(new Error("REFUSED: signature download interrupted")));
+    });
+  });
+}
+
+function publicUpdateMessage(err) {
+  const raw = String((err && err.message) || err || "");
+  if (raw.startsWith("REFUSED:")) return raw.slice("REFUSED:".length).trim();
+  if (raw === "NO_VERIFIED_UPDATE") return "No verified update is available.";
+  if (raw === "UPDATE_BUSY") return "An update is already running.";
+  return "The update could not be completed. No files were changed.";
+}
+
+// Windows cannot overwrite a running Keel.exe. A detached, unref'd helper
+// waits for this PID to disappear, runs the verified installer silently, then
+// starts the installed build. The shell exits immediately; app.relaunch()
+// would restart the OLD build before the installer could replace it.
+function writeWindowsUpdateHelper(installerPath) {
+  const helperPath = join(app.getPath("userData"),
+    `keel-update-${randomBytes(6).toString("hex")}.ps1`);
+  const quote = (value) => String(value).replace(/'/g, "''");
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    `$keelPid = ${process.pid}`,
+    `$installer = '${quote(installerPath)}'`,
+    "for ($i = 0; $i -lt 160; $i++) {",
+    "  if (-not (Get-Process -Id $keelPid -ErrorAction SilentlyContinue)) { break }",
+    "  Start-Sleep -Milliseconds 250",
+    "}",
+    "$installed = Join-Path $env:LOCALAPPDATA 'Programs\\Keel\\Keel.exe'",
+    "$shortcut = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Keel\\Keel.lnk'",
+    "$proc = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru",
+    "if ($proc.ExitCode -ne 0) { exit $proc.ExitCode }",
+    "if (Test-Path $installed) { Start-Process -FilePath $installed }",
+    "elseif (Test-Path $shortcut) { Start-Process -FilePath $shortcut }",
+    "Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue",
+    "",
+  ].join("\r\n");
+  writeFileSync(helperPath, script, "utf8");
+  return helperPath;
+}
+
+async function installPlan(plan) {
+  let base;
+  try { base = app.getPath("downloads"); } catch { base = app.getPath("userData"); }
+  try { mkdirSync(base, { recursive: true }); } catch { base = app.getPath("userData"); }
+  const safeName = basename(plan.file).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 96) ||
+    "update-installer";
+  const tempPath = join(base,
+    `.keel-update-${randomBytes(8).toString("hex")}-${safeName}.tmp`);
+
+  emitUpdateStatus({ state: "downloading", percent: 0,
+    version: plan.version, message: "" });
+  const digest = await downloadArtifact(plan, tempPath);
+
+  emitUpdateStatus({ state: "verifying", percent: 100,
+    version: plan.version, message: "" });
+  if (digest.toLowerCase() !== plan.sha256.toLowerCase()) {
+    safeUnlink(tempPath);
+    throw new Error("REFUSED: installer checksum did not match the signed manifest");
+  }
+  let signature;
+  try {
+    signature = await fetchSignature(plan.url + ".sig");
+  } catch (err) {
+    safeUnlink(tempPath);
+    throw err;
+  }
+  let data;
+  try {
+    data = readFileSync(tempPath);
+  } catch {
+    safeUnlink(tempPath);
+    throw new Error("REFUSED: could not read the verified installer");
+  }
+  let valid = false;
+  try {
+    valid = verifyEd25519(null, data, updatePublicKey(), signature);
+  } catch {
+    valid = false;
+  }
+  if (!valid) {
+    safeUnlink(tempPath);
+    throw new Error("REFUSED: installer signature did not match the release key");
+  }
+
+  emitUpdateStatus({ state: "installing", percent: 100,
+    version: plan.version, message: "" });
+  if (process.platform === "win32") {
+    const helperPath = writeWindowsUpdateHelper(tempPath);
+    // Let the renderer paint "Installing…" before the shell exits; the helper
+    // independently waits for the PID, so this delay costs nothing.
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    let child;
+    try {
+      child = spawn("powershell.exe",
+        ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+         "-File", helperPath],
+        { detached: true, stdio: "ignore", windowsHide: true });
+    } catch {
+      safeUnlink(tempPath);
+      safeUnlink(helperPath);
+      throw new Error("REFUSED: could not start the installer helper");
+    }
+    child.on("error", () => {}); // never crash the shell over the detached helper
+    child.unref();
+    // Truthful terminal event: the handoff is complete, the install itself is
+    // running in the detached helper after this process exits.
+    emitUpdateStatus({ state: "done", percent: 100, version: plan.version,
+      message: "Installing… Keel will restart automatically." });
+    verifiedUpdatePlan = null;
+    writeUpdateState(null);
+    // app.exit() bypasses before-quit, so tear down children explicitly: an
+    // open sidecar/server can hold the installed files locked.
+    stopAllChildren();
+    app.exit(0);
+    return { ok: true, message: "Installing… Keel will restart automatically." };
+  }
+
+  // macOS/Linux silent install needs elevation we do not have here. Open the
+  // verified installer and say so plainly — never pretend it installed.
+  const openError = await shell.openPath(tempPath);
+  if (openError) {
+    throw new Error("REFUSED: the installer could not be opened");
+  }
+  emitUpdateStatus({ state: "done", percent: 100, version: plan.version,
+    message: "Installer opened — finish the prompt to update." });
+  return { ok: true, message: "Installer opened — finish the prompt to update." };
+}
+
+function registerUpdateHandlers() {
+  ipcMain.handle("updater:check", async () => {
+    const plan = await checkUpdatePlan();
+    verifiedUpdatePlan = plan;
+    writeUpdateState(plan);
+    emitUpdateStatus(plan
+      ? { state: "available", ...updateSummary(plan), message: "" }
+      : { state: "idle", available: false, message: "" });
+    return updateSummary(plan);
+  });
+
+  ipcMain.handle("updater:status-get", () => ({
+    ...updateStatus, ...updateSummary(verifiedUpdatePlan),
+  }));
+
+  ipcMain.handle("updater:install", async () => {
+    if (updateInFlight) {
+      return { ok: false, message: publicUpdateMessage(new Error("UPDATE_BUSY")) };
+    }
+    updateInFlight = true;
+    try {
+      let plan = verifiedUpdatePlan;
+      if (!plan) {
+        emitUpdateStatus({ state: "checking", available: false, message: "" });
+        plan = await checkUpdatePlan();
+        if (!plan) throw new Error("NO_VERIFIED_UPDATE");
+        verifiedUpdatePlan = plan;
+        writeUpdateState(plan);
+      }
+      return await installPlan(plan);
+    } catch (err) {
+      const message = publicUpdateMessage(err);
+      emitUpdateStatus({ state: "error", available: false, message, percent: 0 });
+      return { ok: false, message };
+    } finally {
+      updateInFlight = false;
     }
   });
 }
@@ -615,10 +1025,13 @@ function createWindow(loadUrl) {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
-      preload: undefined,
+      preload: join(__dirname, "preload.js"),
     },
   });
   mainWindow.setMenuBarVisibility(false);
+  // Resend the latest status once the renderer exists; a startup check can
+  // finish before the first page has finished loading.
+  mainWindow.webContents.on("did-finish-load", () => emitUpdateStatus({}));
   // legacy/mirror keep the exact token-bearing sidecar URL; unified loads the
   // token-free Fleet Next origin (the BFF owns the credential).
   mainWindow.loadURL(loadUrl ||
@@ -644,6 +1057,10 @@ function createWindow(loadUrl) {
     return { action: "deny" };
   });
 }
+
+// Renderer-facing IPC. Registered once at module load, before any window can
+// invoke it; handlers never expose the bridge token or the release key.
+registerUpdateHandlers();
 
 app.on("second-instance", () => {
   if (mainWindow) {

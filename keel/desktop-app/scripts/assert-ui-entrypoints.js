@@ -154,6 +154,10 @@ if (resourcesDir) {
       check("packaged app.asar main.js matches source main.js",
         sha(shipped) === sha(src),
         `${sha(shipped).slice(0, 12)} vs ${sha(src).slice(0, 12)}`);
+      // The updater preload must be inside app.asar too: without it the
+      // renderer has no window.keelUpdater and the in-app Update control is
+      // silently absent in the built installer.
+      check("packaged app.asar contains preload.js", !!header.files?.["preload.js"]);
     } catch (e) {
       check("app.asar main.js check", false, e.message);
     }
@@ -235,6 +239,8 @@ for (const [from, to] of [
 }
 check("renderer-policy.js is shipped in app.asar",
   (pkg.build?.files || []).includes("renderer-policy.js"));
+check("preload.js is shipped in app.asar",
+  (pkg.build?.files || []).includes("preload.js"));
 check("legacy fallback renderer is still shipped",
   resources.some((r) => r.to === "desktop/ui") &&
     fileExists(resolve(KEEL, "desktop", "ui", "index.html")));

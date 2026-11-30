@@ -4,11 +4,12 @@
 // through the bridge; unsupported capabilities explain themselves instead of
 // pretending to succeed.
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { bridge, errMessage } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import { Icon } from "@/components/icons";
 import { Button, Dialog, Toggle } from "@/components/ui";
+import type { KeelUpdateInfo } from "@/components/keel-updater";
 import s from "./desktop.module.css";
 
 export interface DesktopDialogsProps {
@@ -36,6 +37,45 @@ export default function DesktopDialogs(props: DesktopDialogsProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pickNote, setPickNote] = useState("");
+  const [updateInfo, setUpdateInfo] = useState<KeelUpdateInfo | null>(null);
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const updateChecked = useRef(false);
+
+  const updater = typeof window !== "undefined" ? window.keelUpdater : undefined;
+
+  const checkUpdates = async () => {
+    if (!updater) return;
+    setUpdateBusy(true);
+    setUpdateError(null);
+    try {
+      setUpdateInfo(await updater.check());
+    } catch {
+      setUpdateError("The update check could not be completed.");
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
+
+  const installUpdate = async () => {
+    if (!updater) return;
+    setUpdateBusy(true);
+    setUpdateError(null);
+    try {
+      const result = await updater.install();
+      if (!result.ok) setUpdateError(result.message || "The update could not be completed.");
+    } catch {
+      setUpdateError("The update could not be completed.");
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!props.updatesOpen || !updater || updateChecked.current) return;
+    updateChecked.current = true;
+    void checkUpdates();
+  }, [props.updatesOpen, updater]);
 
   useEffect(() => {
     if (!props.newProjectOpen) return;
@@ -140,13 +180,28 @@ export default function DesktopDialogs(props: DesktopDialogsProps) {
       </Dialog>
 
       <Dialog open={props.updatesOpen} onClose={() => props.onUpdatesOpen(false)} title="Check for updates">
-        <p className={s.dialogText}>This local build has no in-app updater, so Keel cannot check a release feed from the browser.</p>
-        <p className={s.dialogText}>Published installers are listed on the Keel Desktop download page.</p>
-        <div className={s.formActions}>
-          <a href="https://keel-desktop.vercel.app/download" target="_blank" rel="noopener noreferrer">
-            <Button variant="primary" size="sm">Open downloads <Icon name="external" size={13} /></Button>
-          </a>
-        </div>
+        {updater ? (
+          <>
+            <p className={s.dialogText}>Keel downloads and verifies releases in the app. You stay here — no browser or download page is involved.</p>
+            <div className={s.formActions}>
+              <Button variant="secondary" size="sm" loading={updateBusy} onClick={() => void checkUpdates()}>
+                <Icon name="refresh" size={13} /> Check again
+              </Button>
+              {updateInfo?.available && (
+                <Button variant="primary" size="sm" loading={updateBusy} onClick={() => void installUpdate()}>
+                  <Icon name="download" size={13} /> Update to {updateInfo.version}
+                </Button>
+              )}
+            </div>
+            {updateInfo && !updateInfo.available && (
+              <p className={s.dialogText} role="status">You are on the latest available version.</p>
+            )}
+            {updateInfo?.notes && <p className={s.dialogText}>{updateInfo.notes}</p>}
+            {updateError && <p className={s.errorBox} role="alert">{updateError}</p>}
+          </>
+        ) : (
+          <p className={s.dialogText}>In-app updates are available in the installed Keel Desktop app. This browser build cannot verify or install release artifacts.</p>
+        )}
       </Dialog>
     </>
   );

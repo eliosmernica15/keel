@@ -27,6 +27,7 @@
     "files": [
       "package.json",
       "main.js",
+      "preload.js",
       "renderer-policy.js",
       "splash.html"
     ],

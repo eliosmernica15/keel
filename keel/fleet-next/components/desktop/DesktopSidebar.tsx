@@ -474,8 +474,8 @@ export default function DesktopSidebar(props: DesktopSidebarProps) {
         )}
         {notice === "changelog" && (
           <>
-            <p className={s.dialogText}>This local build does not bundle release notes. Published releases are listed on the Keel Desktop download page.</p>
-            <a href="https://keel-desktop.vercel.app/download" target="_blank" rel="noopener noreferrer"><Button variant="secondary" size="sm">View releases <Icon name="external" size={13} /></Button></a>
+            <p className={s.dialogText}>Release notes arrive with the signed update check inside the installed desktop app. Use “Check for updates…” to see what is new.</p>
+            <Button variant="secondary" size="sm" onClick={() => { setNotice(null); props.onCheckUpdates(); }}>Check for updates</Button>
           </>
         )}
         {notice === "learn" && (
