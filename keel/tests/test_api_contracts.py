@@ -256,10 +256,10 @@ def test_version_is_consistent_across_health_package_and_cli(bridge):
     status, body = bridge.get("/api/health")
     assert status == 200
     assert body["ok"] is True
-    assert body["version"] == keel.__version__ == "0.1.1"
+    assert body["version"] == keel.__version__ == "0.1.3"
     rc, out = _cli(["--version"])
     assert rc == 0
-    assert out.strip() == "keel 0.1.1"
+    assert out.strip() == "keel 0.1.3"
     assert out.strip().split()[-1] == body["version"]
 
 

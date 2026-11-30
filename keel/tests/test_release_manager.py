@@ -24,7 +24,7 @@ import pytest
 from keel.release import common, verify
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.1"
+VERSION = "0.1.3"
 def _subprocess_env() -> dict:
     """Pin child interpreters to THIS checkout, not an editable install elsewhere."""
     import os
@@ -35,14 +35,14 @@ def _subprocess_env() -> dict:
     return env
 
 
-TAG = "v0.1.1"
+TAG = "v0.1.3"
 
 ARTIFACTS = {
-    "Keel-Setup-0.1.1.exe": b"windows-installer-bytes",
-    "Keel-0.1.1-macos-arm64.pkg": b"macos-arm64-pkg-bytes",
-    "Keel-0.1.1-macos-x64.pkg": b"macos-intel-pkg-bytes",
-    "Keel-0.1.1-linux-amd64.deb": b"linux-deb-bytes",
-    "Keel-0.1.1-linux-x86_64.rpm": b"linux-rpm-bytes",
+    "Keel-Setup-0.1.3.exe": b"windows-installer-bytes",
+    "Keel-0.1.3-macos-arm64.pkg": b"macos-arm64-pkg-bytes",
+    "Keel-0.1.3-macos-x64.pkg": b"macos-intel-pkg-bytes",
+    "Keel-0.1.3-linux-amd64.deb": b"linux-deb-bytes",
+    "Keel-0.1.3-linux-x86_64.rpm": b"linux-rpm-bytes",
 }
 
 
@@ -73,13 +73,13 @@ def test_find_and_validate_artifacts(artifacts: Path) -> None:
 
 
 def test_validate_artifacts_missing(artifacts: Path) -> None:
-    (artifacts / "Keel-Setup-0.1.1.exe").unlink()
+    (artifacts / "Keel-Setup-0.1.3.exe").unlink()
     with pytest.raises(ValueError, match="missing required artifacts"):
         common.validate_artifacts(artifacts, VERSION)
 
 
 def test_sha256_file(artifacts: Path) -> None:
-    path = artifacts / "Keel-Setup-0.1.1.exe"
+    path = artifacts / "Keel-Setup-0.1.3.exe"
     expected = hashlib.sha256(path.read_bytes()).hexdigest().upper()
     assert common.sha256_file(path) == expected
 
@@ -108,16 +108,16 @@ def test_build_download_manifest(artifacts: Path) -> None:
         assert channel["size"] == len(ARTIFACTS[channel["file"]])
         assert channel["sha256"] == hashlib.sha256(ARTIFACTS[channel["file"]]).hexdigest().upper()
     # alternatives
-    assert manifest["channels"]["macos"]["file"] == "Keel-0.1.1-macos-arm64.pkg"
+    assert manifest["channels"]["macos"]["file"] == "Keel-0.1.3-macos-arm64.pkg"
     macos_alts = manifest["channels"]["macos"]["alternatives"]
     assert [a["file"] for a in macos_alts] == [
-        "Keel-0.1.1-macos-x64.pkg",
+        "Keel-0.1.3-macos-x64.pkg",
     ]
     assert macos_alts[0]["arch"] == "x64"
-    assert manifest["channels"]["linux"]["file"] == "Keel-0.1.1-linux-amd64.deb"
+    assert manifest["channels"]["linux"]["file"] == "Keel-0.1.3-linux-amd64.deb"
     linux_alts = manifest["channels"]["linux"]["alternatives"]
     assert [a["file"] for a in linux_alts] == [
-        "Keel-0.1.1-linux-x86_64.rpm",
+        "Keel-0.1.3-linux-x86_64.rpm",
     ]
 
 
@@ -180,7 +180,7 @@ def test_verify_manifest_mismatch(artifacts: Path) -> None:
             verified_at="2026-01-01T00:00:00Z",
         )
         # Corrupt one served file.
-        target = tag_dir / "Keel-Setup-0.1.1.exe"
+        target = tag_dir / "Keel-Setup-0.1.3.exe"
         original = target.read_bytes()
         target.write_bytes(original + b"x")
         errors = verify.verify_manifest(manifest, allow_http=True, retries=1, timeout=30)

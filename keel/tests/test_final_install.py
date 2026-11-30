@@ -45,7 +45,7 @@ from keel.y4_d4_x7_backend import UninstallMode, uninstall_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRENT = "0.1.0"
-UPGRADE = "0.1.1"
+UPGRADE = "0.1.3"
 CANARY = "final-install-canary"
 # Synthetic, throw-away passphrase used only to exercise the backup envelope.
 # It is not a secret, is not stored anywhere, and protects no real data.
@@ -309,7 +309,7 @@ def test_fresh_install_creates_config_and_state(clean_env, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Scenario 2 — upgrade 0.1.0 -> 0.1.1 with user data
+# Scenario 2 — upgrade 0.1.0 -> 0.1.3 with user data
 # ---------------------------------------------------------------------------
 
 
@@ -539,7 +539,7 @@ def test_explicit_rollback_after_healthy_upgrade(
     assert proc.returncode == 0
     assert f"KEEL_APP_VERSION={CURRENT}" in proc.stdout
     assert _db_canary(machine.db) == CANARY
-    print("[final] explicit rollback: healthy 0.1.1 -> 0.1.0; data preserved")
+    print("[final] explicit rollback: healthy 0.1.3 -> 0.1.0; data preserved")
 
 
 # ---------------------------------------------------------------------------

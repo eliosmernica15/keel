@@ -123,15 +123,19 @@ def test_renderer_has_no_node_or_preload():
     assert "contextIsolation: true" in block
     assert "sandbox: true" in block
     assert "nodeIntegration: false" in block
-    assert "preload: undefined" in block
+    assert 'preload: join(__dirname, "preload.js")' in block
+    # The preload is intentionally narrow: only the updater bridge crosses.
+    preload = (ROOT / "desktop-app" / "preload.js").read_text(encoding="utf-8")
+    assert "exposeInMainWorld" in preload and "keelUpdater" in preload
+    assert "require(\"electron\")" in preload
 
 
 # --- static syntax + real launcher contract --------------------------------
 
 def test_update_check_cannot_crash_shell_on_spawn_error():
     text = _main_js()
-    block = _handler(text, "function checkForUpdates", 1400)
-    assert 'child.on("error", () => {})' in block, (
+    block = _handler(text, "async function checkUpdatePlan", 2000)
+    assert 'child.on("error", () => resolve(null))' in block, (
         "an advisory update-check spawn failure must not crash the shell"
     )
 
