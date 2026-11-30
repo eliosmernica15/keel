@@ -1,26 +1,26 @@
 {
   "name": "Keel Desktop",
-  "version": "0.1.2",
-  "tag": "v0.1.2",
+  "version": "0.1.3",
+  "tag": "v0.1.3",
   "generated": "github-release-api",
   "published_at": "2026-11-30T00:00:00Z",
   "verified_at": "2026-11-30T00:00:00Z",
   "base_url": "https://github.com/eliosmernica15/keel/releases/download",
-  "release_manifest_url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.2/RELEASE-SHA256SUMS.txt",
+  "release_manifest_url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.3/RELEASE-SHA256SUMS.txt",
   "channels": {
     "windows": {
       "name": "Windows x64 (64-bit)",
       "arch": "x64",
-      "version": "0.1.2",
-      "file": "Keel-Setup-0.1.2.exe",
+      "version": "0.1.3",
+      "file": "Keel-Setup-0.1.3.exe",
       "size": 159383090,
       "sha256": "90281fa66ff3a8092b227c0a8c506e18b9c97eb4b16d2bec31346a5f21065464",
-      "url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.2/Keel-Setup-0.1.2.exe",
+      "url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.3/Keel-Setup-0.1.3.exe",
       "available": true,
       "verified": true,
       "verified_at": "2026-11-30T00:00:00Z",
-      "notes": "0.1.2 signed with the Keel release key (Ed25519). Installer is not OS code-signed, so SmartScreen may warn on first launch.",
-      "installation": "Run Keel-Setup-0.1.2.exe. Your ~/.keel data is preserved on uninstall.",
+      "notes": "0.1.3 signed with the Keel release key (Ed25519) and includes one-click in-app updates. Installer is not OS code-signed, so SmartScreen may warn on first launch.",
+      "installation": "Run Keel-Setup-0.1.3.exe. Your ~/.keel data is preserved on uninstall.",
       "alternatives": []
     },
     "macos": {
@@ -34,7 +34,7 @@
       "available": true,
       "verified": true,
       "verified_at": "2026-11-29T00:00:00Z",
-      "notes": "v0.1.2 macOS package is pending native CI runner verification; this is the last verified 0.1.1 build.",
+      "notes": "v0.1.3 macOS package is pending native CI runner verification; this is the last verified 0.1.1 build.",
       "installation": "Open the DMG and drag Keel into Applications. If Gatekeeper blocks first launch, right-click Keel and choose Open.",
       "alternatives": [
         {
@@ -60,7 +60,7 @@
       "available": true,
       "verified": true,
       "verified_at": "2026-11-29T00:00:00Z",
-      "notes": "v0.1.2 Linux packages are pending native CI runner verification; this is the last verified 0.1.1 build.",
+      "notes": "v0.1.3 Linux packages are pending native CI runner verification; this is the last verified 0.1.1 build.",
       "installation": "Debian/Ubuntu: install the .deb with your package manager.",
       "alternatives": [
         {

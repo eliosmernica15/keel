@@ -26,10 +26,10 @@ GATED_FILES = (
 
 def test_package_version_matches_all_release_sources():
     versions = load_versions()
-    assert keel.__version__ == "0.1.1"
+    assert keel.__version__ == "0.1.3"
     assert "desktop/src-tauri/Cargo.toml" in versions
-    assert set(versions.values()) == {"0.1.1"}
-    assert validate_version() == "0.1.1"
+    assert set(versions.values()) == {"0.1.3"}
+    assert validate_version() == "0.1.3"
 
 
 def test_standalone_gate_passes_and_rejects_cargo_drift(tmp_path):
@@ -42,20 +42,20 @@ def test_standalone_gate_passes_and_rejects_cargo_drift(tmp_path):
     def run_gate():
         return subprocess.run(
             [sys.executable, str(tmp_path / "scripts" / "check_version_sync.py"),
-             "--tag", "v0.1.1"],
+             "--tag", "v0.1.3"],
             cwd=tmp_path, capture_output=True, text=True, timeout=60)
 
     result = run_gate()
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "OK - all sources agree on version 0.1.1 (tag v0.1.1)"
+    assert result.stdout.strip() == "OK - all sources agree on version 0.1.3 (tag v0.1.3)"
 
     cargo = tmp_path / "desktop" / "src-tauri" / "Cargo.toml"
     cargo.write_text(cargo.read_text(encoding="utf-8").replace(
-        'version = "0.1.1"', 'version = "0.1.2"'), encoding="utf-8")
+        'version = "0.1.3"', 'version = "0.1.4"'), encoding="utf-8")
     result = run_gate()
     assert result.returncode == 1
     assert "VERSION MISMATCH" in result.stderr
-    assert "Cargo.toml" in result.stderr and "0.1.2" in result.stderr
+    assert "Cargo.toml" in result.stderr and "0.1.4" in result.stderr
 
 
 def test_secondary_version_constants_match_canonical():

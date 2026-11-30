@@ -1,3 +1,3 @@
 """Keel - local, private, multi-agent coding workspace."""
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"

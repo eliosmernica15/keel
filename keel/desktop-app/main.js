@@ -539,7 +539,7 @@ function updatePlatform() {
 }
 
 const DEFAULT_UPDATE_MANIFEST =
-  "https://github.com/eliosmernica15/keel/releases/download/v0.1.2/RELEASE-MANIFEST.json";
+  "https://github.com/eliosmernica15/keel/releases/download/v0.1.3/RELEASE-MANIFEST.json";
 const EMBEDDED_UPDATE_PUBLIC_KEY =
   "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAkkIUf3m66uqfOYAf8Kxl6fOnpVdISfcp/IVVCZewf1k=\n-----END PUBLIC KEY-----\n";
 
