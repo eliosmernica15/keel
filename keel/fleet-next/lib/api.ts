@@ -106,12 +106,11 @@ export const bridge = {
   writeFile: (id: string, path: string, content: string) =>
     api(`projects/${id}/file/write`, { method: "POST", body: JSON.stringify({ path, content }) }),
   review: (id: string) => api<ReviewData>(`projects/${id}/review`),
+  gitInit: (id: string) => api<{ ok?: boolean; message?: string; error?: string; detail?: string }>(`projects/${id}/git-init`, { method: "POST", body: "{}" }),
   terminalExec: (id: string, command: string) =>
     api<ShellHandle>(`projects/${id}/terminal/exec`, { method: "POST", body: JSON.stringify({ command }) }),
   setProjectModel: (id: string, model: string) =>
     api(`projects/${id}/model`, { method: "POST", body: JSON.stringify({ model }) }),
-  gitInit: (id: string) =>
-    api(`projects/${id}/git/init`, { method: "POST", body: "{}" }),
 
   /* shells */
   shells: () => api<ShellHandle[] | { shells?: ShellHandle[] }>("shells"),
