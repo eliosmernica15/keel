@@ -49,6 +49,10 @@ def _state_root():
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
+    if argv and argv[0] == "release":
+        from ..release.cli import main as release_main
+        return release_main(argv[1:])
+
     if argv and argv[0] in ("--version", "-V", "version"):
         from .. import __version__
         sys.stdout.write(f"keel {__version__}\n")

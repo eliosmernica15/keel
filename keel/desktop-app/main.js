@@ -532,12 +532,24 @@ function updatePlatform() {
   return "linux";
 }
 
+const DEFAULT_UPDATE_MANIFEST =
+  "https://github.com/eliosmernica15/keel/releases/download/v0.1.2/RELEASE-MANIFEST.json";
+const EMBEDDED_UPDATE_PUBLIC_KEY =
+  "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAkkIUf3m66uqfOYAf8Kxl6fOnpVdISfcp/IVVCZewf1k=\n-----END PUBLIC KEY-----\n";
+
 function checkForUpdates() {
-  const manifest = process.env.KEEL_UPDATE_MANIFEST_URL;
-  const key = process.env.KEEL_UPDATE_PUBLIC_KEY_PATH || "";
-  // Fail closed: an advisory plan is produced only from a manifest whose
-  // Ed25519 signature can be checked. No key => no plan (SEC-F-06).
-  if (!manifest || !key) return;
+  const manifest = process.env.KEEL_UPDATE_MANIFEST_URL || DEFAULT_UPDATE_MANIFEST;
+  let key = process.env.KEEL_UPDATE_PUBLIC_KEY_PATH || "";
+  if (!key) {
+    // Ship the public half of the release key in the app so the menu check
+    // works out of the box; the private half never leaves the release pipeline.
+    try {
+      key = join(app.getPath("userData"), "keel-release-public.pem");
+      writeFileSync(key, EMBEDDED_UPDATE_PUBLIC_KEY, { mode: 0o600 });
+    } catch {
+      return;
+    }
+  }
   const binary = bundledSidecar();
   const args = binary
     ? [binary, "release", "update-check"]
