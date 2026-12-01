@@ -11,6 +11,18 @@ import s from "./settings.module.css";
 import { asArray, PanelState, readRecord, useBridgeData } from "./settingsShared";
 
 type Row = Record<string, unknown>;
+type Routine = {
+  id?: string;
+  name?: string;
+  description?: string;
+  prompt?: string;
+  cron?: string;
+  timezone?: string;
+  enabled?: boolean;
+  next_run?: string;
+  last_run?: string;
+  [key: string]: unknown;
+};
 
 function label(value: unknown, fallback: string): string {
   return typeof value === "string" && value.trim() ? value : fallback;
@@ -32,7 +44,7 @@ function formatRelativeTime(dateString: string): string {
 }
 
 export function SchedulesPanel() {
-  const schedulesQ = useBridgeData(() => bridge.schedules());
+  const routinesQ = useBridgeData(() => bridge.routines());
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -44,14 +56,14 @@ export function SchedulesPanel() {
     enabled: true,
   });
 
-  async function addSchedule() {
+  async function addRoutine() {
     if (!form.name.trim() || !form.prompt.trim()) { setError("Name and prompt are required."); return; }
     setBusy("__add");
     setError(null);
     try {
-      const body = readRecord(await bridge.addSchedule({
+      const body = readRecord(await bridge.createRoutine({
         name: form.name.trim(),
-        prompt: form.prompt.trim(),
+        description: form.prompt.trim(),
         cron: form.cron.trim() || undefined,
         timezone: form.timezone || undefined,
         enabled: form.enabled,
@@ -59,7 +71,7 @@ export function SchedulesPanel() {
       if (typeof body.error === "string") { setError(body.error); return; }
       setAddOpen(false);
       setForm({ name: "", prompt: "", cron: "", timezone: form.timezone, enabled: true });
-      schedulesQ.reload();
+      routinesQ.reload();
     } catch (err) {
       setError(errMessage(err));
     } finally {
@@ -67,12 +79,12 @@ export function SchedulesPanel() {
     }
   }
 
-  async function toggleSchedule(id: string, enabled: boolean) {
+  async function toggleRoutine(id: string, enabled: boolean) {
     setBusy(id);
     try {
-      const body = readRecord(await bridge.updateSchedule({ id, enabled }));
+      const body = readRecord(await bridge.routineAction(id, enabled ? "enable" : "disable"));
       if (typeof body.error === "string") { setError(body.error); return; }
-      schedulesQ.reload();
+      routinesQ.reload();
     } catch (err) {
       setError(errMessage(err));
     } finally {
@@ -80,12 +92,12 @@ export function SchedulesPanel() {
     }
   }
 
-  async function removeSchedule(id: string) {
+  async function removeRoutine(id: string) {
     setBusy(id);
     try {
-      const body = readRecord(await bridge.removeSchedule({ id }));
+      const body = readRecord(await bridge.routineAction(id, "delete"));
       if (typeof body.error === "string") { setError(body.error); return; }
-      schedulesQ.reload();
+      routinesQ.reload();
     } catch (err) {
       setError(errMessage(err));
     } finally {
@@ -96,7 +108,7 @@ export function SchedulesPanel() {
   async function runNow(id: string) {
     setBusy(id);
     try {
-      const body = readRecord(await bridge.runSchedule({ id }));
+      const body = readRecord(await bridge.runRoutine(id));
       if (typeof body.error === "string") { setError(body.error); return; }
       // Success - run started
     } catch (err) {
@@ -113,21 +125,21 @@ export function SchedulesPanel() {
           <h2>Schedules & routines</h2>
           <p className={s.muted}>Recurring tasks, cron schedules and one-shot reminders. All times in your local timezone.</p>
         </div>
-        <Button onClick={schedulesQ.reload}><Icon name="refresh" size={14} /> Reload</Button>
+        <Button onClick={routinesQ.reload}><Icon name="refresh" size={14} /> Reload</Button>
       </div>
       {error && <p className={s.error} role="alert">{error}</p>}
 
-      <PanelState query={schedulesQ}>
+      <PanelState query={routinesQ}>
         {(data) => {
-          const schedules = asArray<Row>(data, "schedules");
+          const routines = asArray<Routine>(data, "routines");
 
-          if (schedules.length === 0) {
+          if (routines.length === 0) {
             return (
               <EmptyState
                 icon={<Icon name="calendar" />}
-                title="No schedules configured"
+                title="No routines configured"
                 description="Create a recurring task or one-shot reminder."
-                action={<Button size="sm" onClick={() => setAddOpen(true)}>Add schedule</Button>}
+                action={<Button size="sm" onClick={() => setAddOpen(true)}>Add routine</Button>}
               />
             );
           }
@@ -135,46 +147,46 @@ export function SchedulesPanel() {
           return (
             <>
               <ul className={s.list}>
-                {schedules.map((schedule, i) => {
-                  const id = String(schedule.id ?? i);
-                  const enabled = schedule.enabled !== false;
-                  const nextRun = schedule.next_run ? formatRelativeTime(String(schedule.next_run)) : "—";
-                  const cronExpr = schedule.cron ? `cron: ${schedule.cron}` : "one-shot";
+                {routines.map((routine, i) => {
+                  const id = String(routine.id ?? i);
+                  const enabled = routine.enabled !== false;
+                  const nextRun = routine.next_run ? formatRelativeTime(String(routine.next_run)) : "—";
+                  const cronExpr = routine.cron ? `cron: ${routine.cron}` : "one-shot";
                   return (
                     <li className={s.row} key={id}>
                       <div className={s.rowMain}>
                         <div className={s.rowTitleLine}>
-                          <h3 className={s.rowTitle}>{label(schedule.name, "Unnamed schedule")}</h3>
+                          <h3 className={s.rowTitle}>{label(routine.name, "Unnamed routine")}</h3>
                           <Badge tone={enabled ? "success" : "neutral"} dot>{enabled ? "Active" : "Paused"}</Badge>
                         </div>
                         <dl className={s.facts}>
                           <div><dt>Type</dt><dd>{cronExpr}</dd></div>
-                          <div><dt>Timezone</dt><dd>{schedule.timezone ?? "local"}</dd></div>
+                          <div><dt>Timezone</dt><dd>{routine.timezone ?? "local"}</dd></div>
                           <div><dt>Next run</dt><dd>{nextRun}</dd></div>
                         </dl>
-                        {schedule.prompt && <p className={s.rowMeta}>{String(schedule.prompt).slice(0, 120)}{String(schedule.prompt).length > 120 ? "…" : ""}</p>}
+                        {routine.description && <p className={s.rowMeta}>{String(routine.description).slice(0, 120)}{String(routine.description).length > 120 ? "…" : ""}</p>}
                       </div>
                       <div className={s.rowActions}>
                         <Button size="sm" variant="ghost" loading={busy === id} onClick={() => runNow(id)}>Run now</Button>
-                        <Toggle checked={enabled} disabled={busy !== null} onChange={(v) => toggleSchedule(id, v)} label={enabled ? "Pause" : "Resume"} />
-                        <Button size="sm" variant="ghost" loading={busy === id} onClick={() => removeSchedule(id)}>Remove</Button>
+                        <Toggle checked={enabled} disabled={busy !== null} onChange={(v) => toggleRoutine(id, v)} label={enabled ? "Pause" : "Resume"} />
+                        <Button size="sm" variant="ghost" loading={busy === id} onClick={() => removeRoutine(id)}>Remove</Button>
                       </div>
                     </li>
                   );
                 })}
               </ul>
               <div className={s.controls}>
-                <Button size="sm" onClick={() => setAddOpen(true)}>Add schedule</Button>
+                <Button size="sm" onClick={() => setAddOpen(true)}>Add routine</Button>
               </div>
             </>
           );
         }}
       </PanelState>
 
-      <Dialog open={addOpen} onClose={() => setAddOpen(false)} title="Add schedule"
+      <Dialog open={addOpen} onClose={() => setAddOpen(false)} title="Add routine"
         footer={<>
           <Button variant="ghost" onClick={() => setAddOpen(false)}>Cancel</Button>
-          <Button variant="primary" loading={busy === "__add"} onClick={addSchedule}>Create schedule</Button>
+          <Button variant="primary" loading={busy === "__add"} onClick={addRoutine}>Create routine</Button>
         </>}>
         <p className={s.muted}>Enter a prompt for the task. Use cron expression for recurring, or leave empty for one-shot with fireAt.</p>
         <label className={s.selectLabel}>Name
@@ -199,8 +211,10 @@ export function SchedulesPanel() {
 }
 
 export function RunHistoryPanel() {
-  const historyQ = useBridgeData(() => bridge.scheduleHistory());
+  const routinesQ = useBridgeData(() => bridge.routines());
+  const [selectedRoutineId, setSelectedRoutineId] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("");
+  const runsQ = useBridgeData(() => selectedRoutineId ? bridge.routineRuns(selectedRoutineId) : Promise.resolve({ runs: [] }));
 
   return (
     <div className={s.panel}>
@@ -209,20 +223,39 @@ export function RunHistoryPanel() {
           <h2>Run history</h2>
           <p className={s.muted}>Past executions with status, duration and output.</p>
         </div>
-        <Button onClick={historyQ.reload}><Icon name="refresh" size={14} /> Reload</Button>
+        <Button onClick={() => { routinesQ.reload(); runsQ.reload(); }}><Icon name="refresh" size={14} /> Reload</Button>
       </div>
 
       <div className={s.controls}>
+        <label className={s.selectLabel}>Routine
+          <select value={selectedRoutineId ?? ""} onChange={(e) => setSelectedRoutineId(e.target.value || null)}>
+            <option value="">Select a routine</option>
+          </select>
+        </label>
         <input
           type="search"
           className={s.searchInput}
-          placeholder="Filter by schedule name, status..."
+          placeholder="Filter by status, output..."
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
       </div>
 
-      <PanelState query={historyQ}>
+      <PanelState query={routinesQ}>
+        {(data) => {
+          const routines = asArray<Routine>(data, "routines");
+          return (
+            <select value={selectedRoutineId ?? ""} onChange={(e) => setSelectedRoutineId(e.target.value || null)}>
+              <option value="">Select a routine</option>
+              {routines.map((r) => (
+                <option key={r.id} value={r.id}>{label(r.name, "Unnamed")}</option>
+              ))}
+            </select>
+          );
+        }}
+      </PanelState>
+
+      <PanelState query={runsQ}>
         {(data) => {
           const root = readRecord(data);
           const runs = asArray<Row>(root.runs ?? root.history, "runs");
@@ -234,7 +267,7 @@ export function RunHistoryPanel() {
           });
 
           if (filtered.length === 0) {
-            return <EmptyState icon={<Icon name="list" />} title="No runs found" description={filter ? "No runs match the filter." : "No scheduled tasks have run yet."} />;
+            return <EmptyState icon={<Icon name="list" />} title="No runs found" description={filter ? "No runs match the filter." : "No runs for this routine yet."} />;
           }
 
           return (
@@ -246,7 +279,7 @@ export function RunHistoryPanel() {
                   <li className={s.row} key={String(run.id ?? i)}>
                     <div className={s.rowMain}>
                       <div className={s.rowTitleLine}>
-                        <h3 className={s.rowTitle}>{label(run.schedule_name, "Unknown schedule")}</h3>
+                        <h3 className={s.rowTitle}>{label(run.schedule_name ?? run.routine_name, "Unknown routine")}</h3>
                         <Badge tone={tone} dot>{status}</Badge>
                       </div>
                       <dl className={s.facts}>
@@ -272,7 +305,6 @@ export function RunHistoryPanel() {
 }
 
 export function AutomationSettingsPanel() {
-  const settingsQ = useBridgeData(() => bridge.automationSettings());
   const [timezone, setTimezone] = useState(Intl.DateTimeFormat().resolvedOptions().timeZone);
   const [paused, setPaused] = useState(false);
   const [defaultProject, setDefaultProject] = useState<string>("");
@@ -283,19 +315,34 @@ export function AutomationSettingsPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.setAutomationSettings({
+      // These settings are stored locally; the bridge doesn't have automation settings endpoints
+      // We just persist to localStorage
+      localStorage.setItem("keel-automation-settings", JSON.stringify({
         timezone,
         paused,
-        default_project: defaultProject || undefined,
+        default_project: defaultProject,
       }));
-      if (typeof body.error === "string") { setError(body.error); return; }
-      // Success
+      // In a real implementation, this would call a bridge endpoint
+      // For now, just show success
     } catch (err) {
       setError(errMessage(err));
     } finally {
       setBusy(false);
     }
   }
+
+  // Load saved settings on mount
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem("keel-automation-settings");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.timezone) setTimezone(parsed.timezone);
+        if (typeof parsed.paused === "boolean") setPaused(parsed.paused);
+        if (parsed.default_project) setDefaultProject(parsed.default_project);
+      }
+    } catch { /* ignore localStorage errors */ }
+  }, []);
 
   return (
     <div className={s.panel}>
@@ -304,7 +351,7 @@ export function AutomationSettingsPanel() {
           <h2>Automation settings</h2>
           <p className={s.muted}>Global automation controls: pause/resume, timezone, default project.</p>
         </div>
-        <Button onClick={settingsQ.reload}><Icon name="refresh" size={14} /> Reload</Button>
+        <Button onClick={saveSettings} loading={busy}><Icon name="save" size={14} /> Save</Button>
       </div>
 
       <Card className={s.settingCard}>
