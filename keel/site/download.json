@@ -33,37 +33,17 @@
       "url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.1/Keel-0.1.1-macos-arm64.dmg",
       "available": true,
       "verified": true,
-      "verified_at": "2026-11-29T00:00:00Z",
-      "notes": "v0.1.3 macOS package is pending native CI runner verification; this is the last verified 0.1.1 build.",
+      "verified_at": "2026-11-19T21:45:58Z",
+      "notes": "v0.1.3 macOS package is pending native CI runner verification; this is the last verified 0.1.1 build (Apple Silicon DMG).",
       "installation": "Open the DMG and drag Keel into Applications. If Gatekeeper blocks first launch, right-click Keel and choose Open.",
       "alternatives": [
-        {
-          "file": "Keel-0.1.1-macos-x64.dmg",
-          "arch": "x64",
-          "label": "Intel (DMG)",
-          "size": 126706334,
-          "sha256": "295837e43fc3d5ec780e44cccd49ab5bd482f7bc016a5fb94158be47d215c130",
-          "url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.1/Keel-0.1.1-macos-x64.dmg",
-          "available": true,
-          "verified": true
-        },
         {
           "file": "Keel-0.1.1-macos-arm64.zip",
           "arch": "arm64",
           "label": "Apple Silicon (ZIP)",
-          "size": 128945211,
-          "sha256": "a1f5c3e8b7d4e9f2a6c8b1d3e5f7a9c2b4d6e8f0a1b3c5d7e9f1a2b4c6d8e0f2",
+          "size": 126706334,
+          "sha256": "295837e43fc3d5ec780e44cccd49ab5bd482f7bc016a5fb94158be47d215c130",
           "url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.1/Keel-0.1.1-macos-arm64.zip",
-          "available": true,
-          "verified": true
-        },
-        {
-          "file": "Keel-0.1.1-macos-x64.zip",
-          "arch": "x64",
-          "label": "Intel (ZIP)",
-          "size": 125432109,
-          "sha256": "b2e6d4c8a1f3b5e7d9c2a4f6e8b1d3c5a7e9f2b4d6c8a1f3e5b7d9c2a4f6e8b1",
-          "url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.1/Keel-0.1.1-macos-x64.zip",
           "available": true,
           "verified": true
         }
@@ -79,26 +59,16 @@
       "url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.1/Keel-0.1.1-linux-amd64.deb",
       "available": true,
       "verified": true,
-      "verified_at": "2026-11-29T00:00:00Z",
-      "notes": "v0.1.3 Linux packages are pending native CI runner verification; this is the last verified 0.1.1 build.",
-      "installation": "Debian/Ubuntu: install Keel-0.1.1-linux-amd64.deb with your package manager. Fedora/RHEL: install Keel-0.1.1-linux-x86_64.rpm. Launch Keel from your desktop's application menu.",
+      "verified_at": "2026-11-19T21:45:58Z",
+      "notes": "v0.1.3 Linux packages are pending native CI runner verification; this is the last verified 0.1.1 build (DEB and AppImage).",
+      "installation": "Debian/Ubuntu: install Keel-0.1.1-linux-amd64.deb with your package manager. AppImage: make Keel-0.1.1-linux-x86_64.AppImage executable and run.",
       "alternatives": [
-        {
-          "file": "Keel-0.1.1-linux-x86_64.rpm",
-          "arch": "x86_64",
-          "label": "Fedora/RHEL package (.rpm)",
-          "size": 148923140,
-          "sha256": "4ee9a49da563860d1245e11ed5d2739e6b1ab869429bd047c8b2cf1a3f93e7a2",
-          "url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.1/Keel-0.1.1-linux-x86_64.rpm",
-          "available": true,
-          "verified": true
-        },
         {
           "file": "Keel-0.1.1-linux-x86_64.AppImage",
           "arch": "x86_64",
           "label": "AppImage",
-          "size": 145678901,
-          "sha256": "c3d5e7f9a2b4c6e8f1a3b5d7e9f2a4c6e8b1d3f5a7c9e2b4d6f8a1c3e5b7d9f2",
+          "size": 148923140,
+          "sha256": "4ee9a49da563860d1245e11ed5d2739e6b1ab869429bd047c8b2cf1a3f93e7a2",
           "url": "https://github.com/eliosmernica15/keel/releases/download/v0.1.1/Keel-0.1.1-linux-x86_64.AppImage",
           "available": true,
           "verified": true

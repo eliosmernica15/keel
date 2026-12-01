@@ -695,6 +695,19 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
 
             {/* Split editor with diff and comment gutter */}
             <div className={s.splitEditor} data-split-mode={splitMode} style={{ marginTop: 12 }}>
+              {/* Split mode controls - always visible so user can switch between all modes */}
+              <div className={s.splitModeControls}>
+                <Button size="sm" variant={splitMode === "side-by-side" ? "primary" : "secondary"} onClick={() => setSplitMode("side-by-side")} aria-pressed={splitMode === "side-by-side"}>
+                  <Icon name="panel" size={12} /> Side-by-side
+                </Button>
+                <Button size="sm" variant={splitMode === "builder-only" ? "primary" : "secondary"} onClick={() => setSplitMode("builder-only")} aria-pressed={splitMode === "builder-only"}>
+                  <Icon name="user" size={12} /> Builder only
+                </Button>
+                <Button size="sm" variant={splitMode === "reviewer-only" ? "primary" : "secondary"} onClick={() => setSplitMode("reviewer-only")} aria-pressed={splitMode === "reviewer-only"}>
+                  <Icon name="shield" size={12} /> Reviewer only
+                </Button>
+              </div>
+
               {/* Builder view (left) - shows diff with comment gutter */}
               {(splitMode === "side-by-side" || splitMode === "builder-only") && (
                 <div className={s.splitPane} data-pane="builder">
@@ -703,17 +716,6 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
                       <Icon name="user" size={12} /> Builder view
                       <span className={`${s.splitPaneLabel} driverBadge you`}>DRIVES</span>
                     </span>
-                    <div className={s.rowGap}>
-                      <Button size="sm" variant={splitMode === "side-by-side" ? "primary" : "secondary"} onClick={() => setSplitMode("side-by-side")} aria-pressed={splitMode === "side-by-side"}>
-                        <Icon name="panel" size={12} /> Side-by-side
-                      </Button>
-                      <Button size="sm" variant={splitMode === "builder-only" ? "primary" : "secondary"} onClick={() => setSplitMode("builder-only")} aria-pressed={splitMode === "builder-only"}>
-                        <Icon name="user" size={12} /> Builder only
-                      </Button>
-                      <Button size="sm" variant={splitMode === "reviewer-only" ? "primary" : "secondary"} onClick={() => setSplitMode("reviewer-only")} aria-pressed={splitMode === "reviewer-only"}>
-                        <Icon name="shield" size={12} /> Reviewer only
-                      </Button>
-                    </div>
                   </div>
                   <div className={s.pane} style={{ flex: 1, minHeight: 0, minWidth: 0 }}>
                     {diffText ? (
