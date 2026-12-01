@@ -301,7 +301,7 @@ export default function LivePairView({ projectId, notify, onReviewPair }: Props)
                   </span>
                 </span>
                 {driver === "agent" && (
-                  <Badge tone="info" size="sm">Active</Badge>
+                  <Badge tone="info">Active</Badge>
                 )}
               </div>
               <div className={s.pane} style={{ flex: 1, position: "relative" }}>

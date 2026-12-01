@@ -891,3 +891,17 @@ export function DeveloperPanel() {
     </PanelCard>
   );
 }
+
+/* ---------------------------------------------------------------- Legacy aliases (kept for backward compatibility with hash links) */
+
+export function PrivacyPanel() {
+  return <ImportExportPanel />;
+}
+
+export function UpdatesPanel() {
+  return <KeelDesktopPanel />;
+}
+
+export function DiagnosticsPanel() {
+  return <DeveloperPanel />;
+}
