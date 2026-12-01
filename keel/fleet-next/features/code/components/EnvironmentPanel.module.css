@@ -1,0 +1,142 @@
+/* EnvironmentPanel styles */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+}
+
+.header h3 {
+  margin: 0 0 2px;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+}
+
+.factList {
+  margin: 6px 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.fact {
+  display: contents;
+}
+
+.factList dt {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-medium);
+}
+
+.factList dd {
+  margin: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-primary);
+  word-break: break-all;
+}
+
+.notReported {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.lspStatus {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.simpleList {
+  margin: 6px 0 12px;
+  padding: 0 0 0 16px;
+  list-style: disc;
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.simpleList li {
+  margin: 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.simpleList code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.error {
+  margin: 6px 0 12px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.hint {
+  margin: 6px 0 12px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* Narrow/mobile styles */
+@media (max-width: 1100px) {
+  .header {
+    padding: 8px 10px;
+  }
+
+  .content {
+    padding: 8px;
+  }
+
+  .factList {
+    grid-template-columns: 100px 1fr;
+    gap: 6px 10px;
+    font-size: var(--text-xs);
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition: none;
+  }
+}

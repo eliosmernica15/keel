@@ -516,3 +516,56 @@
   .progressWrap > span { font-size: 10px; }
   .buttonRow > button { width: 100%; }
 }
+
+/* Local model detection in provider step */
+.localModelsSection {
+  margin-bottom: 14px;
+}
+
+.localModelCard {
+  margin-top: 8px;
+  border: 1px solid color-mix(in srgb, var(--info) 35%, var(--line));
+  background: color-mix(in srgb, var(--info) 5%, var(--card));
+}
+
+.localModelHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.localModelHeader > svg { color: var(--info); flex: none; }
+
+.localModelHeader span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.localModelHeader b { font-size: 13px; font-weight: 600; color: var(--text); }
+.localModelHeader small { font-size: 10.5px; color: var(--muted); }
+
+.localModelList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+}
+
+.localModelTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--cardb);
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.localModelCard .fine { margin-top: 10px; font-size: 10.5px; }
+.localModelCard .fine code {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent);
+  background: var(--code);
+  padding: 1px 5px;
+  border-radius: 4px;
+}

@@ -1,17 +1,10 @@
 "use client";
 
-// Cowork composer: autosize, multiline, per-bot draft, real File chips that
-// are uploaded into the agent's library before the message is sent, paste/drop,
-// slash-command insertion, send/stop/retry. Upload state is never optimistic.
-// Optional browser-native dictation: the microphone is only touched after an
-// explicit click, final transcripts are inserted at the caret, and nothing is
-// ever auto-sent. There is no audio upload and no backend dependency.
-
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon, IconButton } from "@/components/icons";
 import { Button } from "@/components/ui";
-import { errMessage, SLASH_COMMANDS } from "@/lib/api";
-import type { Notice } from "@/lib/types";
+import { bridge, errMessage, SLASH_COMMANDS } from "@/lib/api";
+import type { Notice, FileNode } from "@/lib/types";
 import { textOf } from "./shared";
 import s from "./cowork.module.css";
 
@@ -51,10 +44,9 @@ const STATUS_CLASS: Record<ChipStatus, string> = {
 const MAX_BODY_BYTES = 6_000_000;
 // Only zip archives are accepted as file attachments; no folders or loose text files.
 const ZIP_EXT = /\.zip$/i;
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
 
-// Structural types for the browser-native Web Speech API. lib.dom does not
-// ship these interfaces and adding a type package would be a new dependency,
-// so the small surface this composer consumes is described locally.
+// Structural types for the browser-native Web Speech API.
 interface SpeechAlternativeLike { transcript: string; }
 interface SpeechResultLike { isFinal: boolean; 0?: SpeechAlternativeLike; }
 interface SpeechResultListLike { length: number; [index: number]: SpeechResultLike | undefined; }
@@ -76,13 +68,20 @@ interface SpeechRecognitionLike {
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 type DictationState = "idle" | "listening" | "processing" | "stopped" | "error";
 
+// @file completion types
+interface FileMention {
+  path: string;
+  name: string;
+  type: "file" | "folder";
+  depth: number;
+}
+
 function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null {
   if (typeof window === "undefined") return null;
   const scope = window as unknown as {
     SpeechRecognition?: SpeechRecognitionConstructor;
     webkitSpeechRecognition?: SpeechRecognitionConstructor;
   };
-  // Standard name first, prefixed fallback for WebKit-based browsers.
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
 }
 
@@ -105,7 +104,6 @@ function dictationErrorMessage(code: string): string {
   }
 }
 
-/** Original 24px line glyph, drawn in the same style as components/icons.tsx. */
 function MicIcon({ size = 17 }: { size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
@@ -122,6 +120,15 @@ function readDataUrl(file: File): Promise<string> {
     reader.onload = () => resolve(String(reader.result ?? ""));
     reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
     reader.readAsDataURL(file);
+  });
+}
+
+function readTextFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+    reader.readAsText(file);
   });
 }
 
@@ -147,7 +154,7 @@ function postLibrary(payload: Record<string, string>, onProgress: (percent: numb
       }
       resolve(body);
     };
-    xhr.onerror = () => reject(new Error("Upload failed — the local bridge could not be reached."));
+    xhr.onerror = () => reject(new Error("Upload failed — the local backend could not be reached."));
     xhr.onabort = () => reject(new Error("Upload was cancelled."));
     xhr.send(JSON.stringify(payload));
   });
@@ -162,7 +169,7 @@ async function buildUploadPayload(file: File, botId: string): Promise<Record<str
   const comma = dataUrl.indexOf(",");
   const base64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
   if (base64.length + file.name.length + botId.length + 256 > MAX_BODY_BYTES) {
-    throw new Error("Zip file is too large for the bridge's 6 MB request limit (base64 adds about 33%).");
+    throw new Error("Zip file is too large for the local backend's 6 MB request limit (base64 adds about 33%).");
   }
   return { filename: file.name, bot_id: botId, content_base64: base64, mime: "application/zip" };
 }
@@ -177,7 +184,7 @@ export interface ComposerProps {
   onModeChange: (m: ComposerMode) => void;
   modelLabel?: string;
   providerLabel?: string;
-  /** Offline model ids reported by the bridge's provider catalog. */
+  /** Offline model ids reported by the local backend's provider catalog. */
   models?: string[];
   modelSaving?: boolean;
   onModelChange?: (model: string) => void;
@@ -188,6 +195,12 @@ export interface ComposerProps {
   large?: boolean;
   placeholder?: string;
   notify: (message: string, kind?: Notice["kind"]) => void;
+  /** Available files for @ completion */
+  availableFiles?: FileNode[];
+  /** Current project ID for file context */
+  projectId?: string | null;
+  /** Callback when @file is inserted */
+  onFileMention?: (path: string) => void;
 }
 
 const draftKey = (id: string | null) => `keel-draft:${id ?? "home"}`;
@@ -196,10 +209,34 @@ function readDraft(id: string | null): string {
   try { return localStorage.getItem(draftKey(id)) ?? ""; } catch { return ""; }
 }
 
+/** Flatten file tree for @ completion */
+function flattenFiles(nodes: FileNode[], prefix = ""): FileMention[] {
+  const result: FileMention[] = [];
+  for (const node of nodes) {
+    const path = prefix ? `${prefix}/${node.name}` : node.name;
+    const depth = prefix.split("/").filter(Boolean).length;
+    if (node.type === "file" || node.type === "dir" || node.type === "folder") {
+      result.push({
+        path,
+        name: node.name,
+        type: node.type === "file" ? "file" : "folder",
+        depth,
+      });
+    }
+    if (node.children?.length) {
+      result.push(...flattenFiles(node.children, path));
+    }
+  }
+  return result;
+}
+
 export default function Composer({
   botId, busy, onSend, ensureBot, onStop, mode, onModeChange, modelLabel, providerLabel,
   models, modelSaving, onModelChange,
   error, onRetry, seed, focusSignal, large, placeholder, notify,
+  availableFiles = [],
+  projectId,
+  onFileMention,
 }: ComposerProps) {
   // Initialise from storage during render (the Cowork parent keys this
   // component by session). An effect-based hydration raced the persist effect
@@ -216,8 +253,7 @@ export default function Composer({
   const chipsRef = useRef<Chip[]>([]);
   const sendingRef = useRef(false);
 
-  // Dictation support is detected after mount so server HTML and the first
-  // client render agree; no microphone is requested during that detection.
+  // Dictation support
   const [dictationSupported, setDictationSupported] = useState<boolean | null>(null);
   const [dictationState, setDictationState] = useState<DictationState>("idle");
   const [dictationMessage, setDictationMessage] = useState("");
@@ -229,6 +265,15 @@ export default function Composer({
   const tearingDownRef = useRef(false);
   const dictationStateRef = useRef<DictationState>("idle");
   const textRef = useRef(text);
+
+  // @file completion
+  const [fileMentions, setFileMentions] = useState<FileMention[]>([]);
+  const [showFilePicker, setShowFilePicker] = useState(false);
+  const [fileFilter, setFileFilter] = useState("");
+  const [fileActiveIndex, setFileActiveIndex] = useState(0);
+  const fileAnchorRef = useRef<{ start: number; end: number } | null>(null);
+  const fileMentionsRef = useRef<FileMention[]>([]);
+  fileMentionsRef.current = fileMentions;
 
   const setDictation = useCallback((next: DictationState, message: string) => {
     dictationStateRef.current = next;
@@ -265,10 +310,9 @@ export default function Composer({
     if (seed && seed.nonce > 0) {
       setText(seed.text);
       setSlashDismissed(false);
+      setShowFilePicker(false);
       requestAnimationFrame(() => { taRef.current?.focus(); resize(); });
     }
-    // seed.nonce is the change signal; seed.text travels with it
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed?.nonce]);
 
   useEffect(() => {
@@ -283,8 +327,6 @@ export default function Composer({
     setDictationSupported(Boolean(ctor));
   }, []);
 
-  // The parent keys this composer by session, but stop explicitly here too so
-  // a bot switch or an unmount can never leave a live microphone behind.
   useEffect(() => () => {
     tearingDownRef.current = true;
     const rec = recognitionRef.current;
@@ -298,6 +340,13 @@ export default function Composer({
     }
     cursorRef.current = null;
   }, [botId]);
+
+  // Build file mentions from available files
+  useEffect(() => {
+    if (availableFiles.length > 0) {
+      setFileMentions(flattenFiles(availableFiles));
+    }
+  }, [availableFiles]);
 
   /** Insert recognized words into the existing draft at the caret captured
    *  when dictation started. Sending is deliberately not part of this path. */
@@ -315,6 +364,7 @@ export default function Composer({
     textRef.current = next;
     setText(next);
     setSlashDismissed(false);
+    setShowFilePicker(false);
     const caret = before.length + insertion.length;
     requestAnimationFrame(() => {
       const el = taRef.current;
@@ -329,8 +379,6 @@ export default function Composer({
     const Ctor = ctorRef.current;
     if (!Ctor || recognitionRef.current) return;
 
-    // Capture the caret on the explicit click, before focus moves to the
-    // microphone button, so text on both sides of it is preserved.
     const ta = taRef.current;
     cursorRef.current = {
       start: ta?.selectionStart ?? textRef.current.length,
@@ -345,7 +393,7 @@ export default function Composer({
       recognition = new Ctor();
       recognition.lang = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-US";
       recognition.continuous = false;
-      recognition.interimResults = false; // only final, confirmed words are inserted
+      recognition.interimResults = false;
       recognition.maxAlternatives = 1;
     } catch {
       setDictation("error", "Dictation could not start in this browser.");
@@ -399,8 +447,6 @@ export default function Composer({
 
     recognitionRef.current = recognition;
     try {
-      // The microphone is requested here and nowhere else: this function is
-      // only reachable from the mic button's click handler.
       recognition.start();
     } catch (err) {
       recognitionRef.current = null;
@@ -424,7 +470,7 @@ export default function Composer({
   }, [setDictation]);
 
   const toggleDictation = useCallback(() => {
-    if (!ctorRef.current) return; // unsupported control is disabled, never a no-op start
+    if (!ctorRef.current) return;
     if (recognitionRef.current) stopDictation();
     else startDictation();
   }, [startDictation, stopDictation]);
@@ -441,16 +487,91 @@ export default function Composer({
     notify(`${files.length} file${files.length === 1 ? "" : "s"} selected — uploaded to the library when you send.`, "info");
   }, [notify, setChipsList]);
 
+  // Handle image paste - convert to base64 data URL for inline display
+  const handleImagePaste = useCallback(async (files: FileList) => {
+    const images = Array.from(files).filter((f) => IMAGE_EXT.test(f.name) || f.type.startsWith("image/"));
+    if (!images.length) return false;
+
+    for (const file of images) {
+      try {
+        const dataUrl = await readDataUrl(file);
+        // Insert as markdown image with data URL (or upload to library)
+        const markdown = `![${file.name}](${dataUrl})`;
+        const ta = taRef.current;
+        const current = ta?.value ?? textRef.current;
+        const start = ta?.selectionStart ?? current.length;
+        const end = ta?.selectionEnd ?? start;
+        const before = current.slice(0, start);
+        const after = current.slice(end);
+        const next = before + (before.length > 0 && !/\s$/.test(before) ? " " : "") + markdown + (after.length > 0 && !/^\s/.test(after) ? " " : "") + after;
+        textRef.current = next;
+        setText(next);
+        setSlashDismissed(false);
+        setShowFilePicker(false);
+        notify(`Pasted image: ${file.name}`, "info");
+      } catch {
+        notify(`Failed to paste image: ${file.name}`, "error");
+      }
+    }
+    return true;
+  }, [notify]);
+
   const slashQuery = text.startsWith("/") && !/\s/.test(text) ? text.slice(1).toLowerCase() : null;
   const slashMatches = useMemo(
     () => slashQuery === null || slashDismissed ? [] : SLASH_COMMANDS.filter((c) => c.name.toLowerCase().includes(slashQuery)).slice(0, 7),
     [slashQuery, slashDismissed],
   );
 
+  // @file completion - find @mention at cursor
+  const fileQuery = useMemo(() => {
+    const ta = taRef.current;
+    const cursorPos = ta?.selectionStart ?? textRef.current.length;
+    const beforeCursor = textRef.current.slice(0, cursorPos);
+    const atMatch = beforeCursor.match(/@([^\s@]{0,50})$/);
+    if (!atMatch) return null;
+    return atMatch[1].toLowerCase();
+  }, [text]);
+
+  const fileMatches = useMemo(() => {
+    if (!fileQuery || showFilePicker === false) return [];
+    return fileMentionsRef.current
+      .filter((f) => f.path.toLowerCase().includes(fileQuery) || f.name.toLowerCase().includes(fileQuery))
+      .slice(0, 10);
+  }, [fileQuery, showFilePicker]);
+
   const insertCommand = (usage: string) => {
     setText(`${usage} `);
     setSlashDismissed(false);
+    setShowFilePicker(false);
     taRef.current?.focus();
+  };
+
+  const insertFileMention = (mention: FileMention) => {
+    const ta = taRef.current;
+    const current = ta?.value ?? textRef.current;
+    const cursorPos = ta?.selectionStart ?? current.length;
+    const beforeCursor = current.slice(0, cursorPos);
+    const atMatch = beforeCursor.match(/@([^\s@]{0,50})$/);
+    if (!atMatch) return;
+
+    const start = cursorPos - atMatch[0].length;
+    const end = cursorPos;
+    const before = current.slice(0, start);
+    const after = current.slice(end);
+    const insertion = `@${mention.path}`;
+    const next = before + insertion + (after.length > 0 && !/^\s/.test(after) ? " " : "") + after;
+    textRef.current = next;
+    setText(next);
+    setShowFilePicker(false);
+    setFileFilter("");
+    setFileActiveIndex(0);
+    onFileMention?.(mention.path);
+    requestAnimationFrame(() => {
+      taRef.current?.focus();
+      const newPos = start + insertion.length + (after.length > 0 && !/^\s/.test(after) ? 1 : 0);
+      taRef.current?.setSelectionRange(newPos, newPos);
+      resize();
+    });
   };
 
   const resolveBot = useCallback(async (): Promise<string | null> => botId ?? await ensureBot(), [botId, ensureBot]);
@@ -495,7 +616,7 @@ export default function Composer({
       }
       const uploaded: UploadedFile[] = [];
       for (const chip of chipsRef.current) {
-        if (chip.status === "failed") continue; // failed uploads are not "will be sent"
+        if (chip.status === "failed") continue;
         if (chip.status === "done" && chip.libraryId) {
           uploaded.push({ id: chip.libraryId, name: chip.libraryName ?? chip.file.name });
           continue;
@@ -506,9 +627,9 @@ export default function Composer({
       const ok = await onSend(value, uploaded, target);
       if (ok) {
         setText("");
-        // Keep failed files visible so they can be retried; nothing vanishes silently.
         setChipsList(chipsRef.current.filter((c) => c.status === "failed"));
         setSlashDismissed(false);
+        setShowFilePicker(false);
       }
     } finally {
       sendingRef.current = false;
@@ -517,17 +638,95 @@ export default function Composer({
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Handle slash command dismissal
     if (e.key === "Escape" && slashMatches.length) {
       e.preventDefault(); e.stopPropagation(); setSlashDismissed(true); return;
     }
+    // Handle file picker dismissal
+    if (e.key === "Escape" && showFilePicker) {
+      e.preventDefault(); e.stopPropagation(); setShowFilePicker(false); setFileFilter(""); return;
+    }
+    // Handle file picker navigation
+    if (showFilePicker && fileMatches.length > 0) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setFileActiveIndex((i) => (i + 1) % fileMatches.length);
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setFileActiveIndex((i) => (i - 1 + fileMatches.length) % fileMatches.length);
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        if (fileMatches[fileActiveIndex]) insertFileMention(fileMatches[fileActiveIndex]);
+        return;
+      }
+    }
+    // Handle send
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      // Don't send if slash palette or file picker is open
+      if (slashMatches.length > 0 || showFilePicker) return;
       e.preventDefault();
       void submit();
     }
+    // Trigger @file picker
+    if (e.key === "@" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // Check if we're at a word boundary
+      const ta = taRef.current;
+      const pos = ta?.selectionStart ?? textRef.current.length;
+      const before = textRef.current.slice(0, pos);
+      if (!before.endsWith("@")) {
+        // Small delay to let the @ character be inserted
+        setTimeout(() => {
+          setShowFilePicker(true);
+          setFileFilter("");
+          setFileActiveIndex(0);
+        }, 0);
+      }
+    }
   };
+
+  const onTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    textRef.current = value;
+    setText(value);
+    setSlashDismissed(false);
+    // Check for @ trigger
+    const cursorPos = e.target.selectionStart;
+    const beforeCursor = value.slice(0, cursorPos);
+    const atMatch = beforeCursor.match(/@([^\s@]{0,50})$/);
+    if (atMatch) {
+      setShowFilePicker(true);
+      setFileFilter(atMatch[1].toLowerCase());
+      setFileActiveIndex(0);
+    } else {
+      setShowFilePicker(false);
+    }
+  };
+
+  const onPaste = useCallback(async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    // Handle image paste first
+    if (e.clipboardData.files.length) {
+      const handled = await handleImagePaste(e.clipboardData.files);
+      if (handled) {
+        e.preventDefault();
+        return;
+      }
+      // Fall back to file upload for non-images
+      e.preventDefault();
+      addFiles(e.clipboardData.files);
+    }
+  }, [addFiles, handleImagePaste]);
 
   const working = busy || sending;
   const dictating = dictationState === "listening" || dictationState === "processing";
+
+  const filteredFileMatches = fileMatches.filter((f) =>
+    f.path.toLowerCase().includes(fileFilter.toLowerCase()) ||
+    f.name.toLowerCase().includes(fileFilter.toLowerCase())
+  );
 
   return (
     <div className={`${s.composer} ${large ? s.composerLarge : ""}`}>
@@ -544,6 +743,7 @@ export default function Composer({
         </div>
       )}
 
+      {/* Slash command palette */}
       {slashMatches.length > 0 && (
         <div className={s.slashPalette} role="listbox" aria-label="Slash commands">
           {slashMatches.map((c) => (
@@ -552,6 +752,46 @@ export default function Composer({
               <span className={s.slashDesc}>{c.description ?? "Insert command"}</span>
             </button>
           ))}
+        </div>
+      )}
+
+      {/* @file completion picker */}
+      {showFilePicker && filteredFileMatches.length > 0 && (
+        <div className={s.filePicker} role="listbox" aria-label="File mentions">
+          <div className={s.filePickerSearch}>
+            <Icon name="search" size={14} />
+            <input
+              type="text"
+              placeholder="Filter files…"
+              value={fileFilter}
+              onChange={(e) => { setFileFilter(e.target.value); setFileActiveIndex(0); }}
+              aria-label="Filter files"
+            />
+          </div>
+          <div className={s.filePickerList}>
+            {filteredFileMatches.map((mention, i) => (
+              <button
+                key={mention.path}
+                type="button"
+                role="option"
+                aria-selected={i === fileActiveIndex}
+                className={`${s.filePickerItem} ${i === fileActiveIndex ? s.filePickerActive : ""}`}
+                onClick={() => insertFileMention(mention)}
+                onMouseEnter={() => setFileActiveIndex(i)}
+              >
+                <span className={s.filePickerIcon}>
+                  <Icon name={mention.type === "folder" ? "folder" : "file"} size={14} />
+                </span>
+                <span className={s.filePickerPath}>{mention.path}</span>
+                <span className={s.filePickerType}>{mention.type === "folder" ? "Folder" : "File"}</span>
+              </button>
+            ))}
+          </div>
+          {fileMentions.length > filteredFileMatches.length && (
+            <div className={s.filePickerMore}>
+              Showing {filteredFileMatches.length} of {fileMentions.length} files
+            </div>
+          )}
         </div>
       )}
 
@@ -598,7 +838,8 @@ export default function Composer({
               ))}
             </div>
             <p className={s.attachNote} role="note">
-              Only .zip files may be attached. Zip contents are uploaded to this agent&apos;s library before the message is sent and referenced by name — folders are not supported.
+              Only .zip files may be attached. Zip contents are uploaded to this agent's library before the message is sent and referenced by name — folders are not supported.
+              Images pasted directly are inserted as inline markdown.
             </p>
           </div>
         )}
@@ -608,13 +849,11 @@ export default function Composer({
           className={s.textarea}
           value={text}
           rows={1}
-          placeholder={placeholder ?? (large ? "Describe a task, ask a question, or paste something to work on…" : "Message Keel…  (/ for commands)")}
+          placeholder={placeholder ?? (large ? "Describe a task, ask a question, or paste something to work on…" : "Message Keel…  (/ for commands, @ for files)")}
           aria-label="Message Keel"
-          onChange={(e) => { textRef.current = e.target.value; setText(e.target.value); setSlashDismissed(false); }}
+          onChange={onTextChange}
           onKeyDown={onKeyDown}
-          onPaste={(e) => {
-            if (e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files); }
-          }}
+          onPaste={onPaste}
         />
 
         {dictationSupported === false && (
@@ -637,11 +876,28 @@ export default function Composer({
 
         <div className={s.toolbar}>
           <input
-            ref={fileRef} type="file" multiple hidden tabIndex={-1} accept=".zip"
+            ref={fileRef} type="file" multiple hidden tabIndex={-1} accept=".zip,image/*"
             onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }}
           />
           <IconButton label="Attach files" onClick={() => fileRef.current?.click()} title="Add files to the agent's library">
             <Icon name="attach" size={17} />
+          </IconButton>
+          <IconButton label="Paste image from clipboard" onClick={async () => {
+            try {
+              const items = await navigator.clipboard.read();
+              for (const item of items) {
+                if (item.types.includes("image/png") || item.types.includes("image/jpeg")) {
+                  const blob = await item.getType("image/png");
+                  const file = new File([blob], "pasted-image.png", { type: "image/png" });
+                  await handleImagePaste({ 0: file, length: 1, item: () => file } as unknown as FileList);
+                  break;
+                }
+              }
+            } catch {
+              notify("Could not read clipboard. Use Ctrl+V to paste images.", "warning");
+            }
+          }} title="Paste image from clipboard (Ctrl+V)">
+            <Icon name="file" size={17} />
           </IconButton>
           {dictationSupported === true && (
             <IconButton
@@ -675,7 +931,7 @@ export default function Composer({
             {COMPOSER_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
           {models && models.length > 0 && onModelChange ? (
-            <label className={s.modelSelect} title="Model saved on this task by the bridge">
+            <label className={s.modelSelect} title="Model saved on this task by the local backend">
               <Icon name="spark" size={13} />
               <select className={s.select} value={modelLabel || models[0]}
                 disabled={modelSaving} aria-label="Model for this task"
@@ -685,7 +941,7 @@ export default function Composer({
               </select>
             </label>
           ) : (modelLabel || providerLabel) ? (
-            <span className={s.infoChip} title="No model catalog was reported by the bridge; change the model in settings">
+            <span className={s.infoChip} title="No model catalog was reported by the local backend; change the model in settings">
               <Icon name="spark" size={13} />
               <span className={s.infoText}>{[providerLabel, modelLabel].filter(Boolean).join(" · ")}</span>
             </span>
@@ -716,7 +972,7 @@ export default function Composer({
       </div>
 
       <p className={s.hints}>
-        <span><b>Enter</b> send</span><span><b>Shift+Enter</b> newline</span><span><b>/</b> commands</span>
+        <span><b>Enter</b> send</span><span><b>Shift+Enter</b> newline</span><span><b>/</b> commands</span><span><b>@</b> files</span>
       </p>
     </div>
   );

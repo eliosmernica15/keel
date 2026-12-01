@@ -76,11 +76,19 @@ export default function Agents({ botsResource, events, streamError, onRetryStrea
     setDeleteBot(null);
   }
 
-  async function createAgent(name: string, role: string, engine: string, notes: string, hue: string) {
+  function toolsDisplay(tools?: string[]): string {
+    if (!tools || tools.length === 0) return "none";
+    return tools.slice(0, 3).join(", ") + (tools.length > 3 ? ` +${tools.length - 3} more` : "");
+  }
+
+  async function createAgent(name: string, role: string, engine: string, notes: string, instructions: string, tools: string, hue: string) {
     setBusy(true);
     try {
+      const toolList = tools.trim() ? tools.trim().split(",").map(t => t.trim()).filter(Boolean) : [];
       const created = unwrap<Bot>(await bridge.createBot({
         name: name.trim(), role: role.trim(), engine, notes: notes.trim(),
+        ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+        ...(toolList.length > 0 ? { tools: toolList } : {}),
         ...(hue.trim() ? { avatar_hue: number(hue, 210) } : {}),
       }), "bot");
       notify(`Agent ${created.name || name.trim()} created.`, "success");
@@ -141,6 +149,10 @@ export default function Agents({ botsResource, events, streamError, onRetryStrea
                 {filtered.map((b) => {
                   const rows = rowsResource.data?.[b.id] ?? [];
                   const act = deriveActivity(rows, events.filter((e) => !e.bot_id || e.bot_id === b.id), now, text(b.engine));
+                  const botExtra = b as Record<string, unknown>;
+                  const tools = botExtra.tools as string[] | undefined;
+                  const hasInstructions = text(botExtra.instructions).length > 0;
+                  const hasMemory = botExtra.memory && typeof botExtra.memory === "object" && Object.keys(botExtra.memory as Record<string, unknown>).length > 0;
                   return (
                     <div key={b.id} className={`${s.agentCard} ${selected?.id === b.id ? s.isSelected : ""}`}>
                       <button className={s.cardMain} onClick={() => setSelectedId(b.id)} aria-label={`Select ${b.name || b.id}`}>
@@ -157,6 +169,9 @@ export default function Agents({ botsResource, events, streamError, onRetryStrea
                           <Badge tone={text(b.engine) === "echo" ? "neutral" : "accent"}>{text(b.engine) === "echo" ? "scripted (Echo)" : "provider"}</Badge>
                           <Badge tone="neutral">{text(b.provider, "auto")}</Badge>
                           {text(b.model) && <Badge tone="neutral">{text(b.model)}</Badge>}
+                          {tools && tools.length > 0 && <Badge tone="info">{tools.length} tools</Badge>}
+                          {hasInstructions && <Badge tone="accent">instructions</Badge>}
+                          {hasMemory === true && <Badge tone="success">memory</Badge>}
                         </div>
                         <div className={s.line}><span className={s.lineLabel}>Tasks</span><span className={s.lineValue}>{taskCounts[b.id] ?? 0}</span></div>
                         <div className={s.line}><span className={s.lineLabel}>Last activity</span><span className={s.lineValue}>{fmtDate(b.last_activity)}</span></div>
@@ -222,22 +237,26 @@ export default function Agents({ botsResource, events, streamError, onRetryStrea
 
 function CreateAgentDialog({ open, busy, onClose, onCreate }: {
   open: boolean; busy: boolean; onClose: () => void;
-  onCreate: (name: string, role: string, engine: string, notes: string, hue: string) => void;
+  onCreate: (name: string, role: string, engine: string, notes: string, instructions: string, tools: string, hue: string) => void;
 }) {
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [engine, setEngine] = useState("provider");
   const [notes, setNotes] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [tools, setTools] = useState("");
   const [hue, setHue] = useState("");
   return (
     <Dialog open={open} onClose={onClose} title="New agent"
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!name.trim()} onClick={() => onCreate(name, role, engine, notes, hue)}>Create agent</Button></>}>
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!name.trim()} onClick={() => onCreate(name, role, engine, notes, instructions, tools, hue)}>Create agent</Button></>}>
       <div className={s.stack}>
         <p className={s.hintNote}>Provider agents use a configured provider at run time. Echo agents are scripted test agents and are never presented as live model runs.</p>
         <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={64} required />
         <TextField label="Role" value={role} onChange={(e) => setRole(e.target.value)} maxLength={120} placeholder="generalist" />
         <div className={s.field}><label htmlFor="new-engine">Engine</label><select id="new-engine" value={engine} onChange={(e) => setEngine(e.target.value)}><option value="provider">Provider</option><option value="echo">Echo (scripted/test)</option></select></div>
-        <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4096} />
+        <Textarea label="Instructions" value={instructions} onChange={(e) => setInstructions(e.target.value)} maxLength={4096} placeholder="Agent instructions / system prompt" />
+        <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4096} placeholder="Free-form operator notes" />
+        <TextField label="Tools (comma-separated)" value={tools} onChange={(e) => setTools(e.target.value)} placeholder="tool1, tool2, tool3" />
         <TextField label="Avatar hue (optional)" type="number" min={0} max={359} value={hue} onChange={(e) => setHue(e.target.value)} />
       </div>
     </Dialog>

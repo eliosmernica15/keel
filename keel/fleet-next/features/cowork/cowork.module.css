@@ -328,6 +328,23 @@
 .sessionEmpty svg { color: var(--accent); }
 .sessionEmpty h2 { color: var(--text); font-size: 17px; font-weight: 600; margin: 10px 0 6px; }
 .sessionEmpty p { font-size: 13px; }
+.sessionEmpty .primaryAction {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--outer);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: filter .2s, transform .15s;
+}
+.sessionEmpty .primaryAction:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.sessionEmpty .primaryAction:active { transform: translateY(0); }
 
 .jump {
   position: sticky;
@@ -1065,11 +1082,227 @@ html[data-reduced-motion="true"] .micActive svg { animation: none; }
   border: 0;
 }
 
+/* ---------------------------------------------------- folder scope picker */
+
+.scopePickerFull {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.scopeLabelFull {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.scopeTriggerFull {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.scopeTriggerFull:hover { border-color: var(--accent); background: var(--cardb); }
+.scopeValue { flex: 1 1 auto; min-width: 0; }
+.scopeName { display: block; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scopePath { display: block; font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scopeClearFull { flex: none; opacity: .6; }
+.scopeClearFull:hover { opacity: 1; }
+
+.scopePickerCompact { position: relative; }
+.scopeTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--pill);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.scopeTrigger:hover { border-color: var(--accent); color: var(--text); }
+.scopeTrigger.hasValue { color: var(--text); }
+.scopeLabel { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { transition: transform .2s var(--ease-spring); flex: none; color: var(--muted); }
+.chevOpen { transform: rotate(90deg); }
+.scopeClear { flex: none; opacity: .6; }
+.scopeClear:hover { opacity: 1; }
+
+.scopeList, .scopeListFull {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--side);
+  box-shadow: var(--shadow);
+}
+.scopeListFull { position: relative; top: auto; left: auto; right: auto; max-height: 280px; }
+.scopeSearch { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.scopeSearch input { flex: 1 1 auto; min-width: 0; padding: 6px 8px; font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--cardb); color: var(--text); }
+.scopeLoading, .scopeError, .scopeEmpty { padding: 12px 16px; font-size: 12px; color: var(--muted); text-align: center; }
+.scopeError { color: var(--danger); }
+.scopeOptions { padding: 4px; }
+.scopeOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  border: none;
+}
+.scopeOption:hover { background: var(--sel); }
+.scopeOption.selected { background: var(--sel); box-shadow: inset 2px 0 0 var(--accent); }
+.optionIcon { flex: none; color: var(--accent); }
+.optionName { flex: 1 1 auto; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.optionDesc { flex: none; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+
+/* ---------------------------------------------------- turn cards */
+
+.turnCards {
+  max-width: 960px;
+  margin: 0 auto 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 18px;
+}
+
+/* ---------------------------------------------------- deliverables card */
+
+.deliverablesCard { /* uses .card base */ }
+.fileList { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 5px; }
+.fileList li { min-width: 0; }
+.fileItem { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; transition: background .15s; cursor: pointer; }
+.fileItem:hover { background: var(--pill); }
+.fileMain { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+.fileIcon { flex: none; color: var(--accent); }
+.fileInfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fileName { font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fileMeta { display: flex; align-items: center; gap: 8px; }
+.fileSize, .fileTime { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); }
+.fileActions { display: flex; align-items: center; gap: 4px; flex: none; opacity: .5; transition: opacity .2s; }
+.fileItem:hover .fileActions { opacity: 1; }
+.previewBtn, .downloadLink { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; color: var(--muted); background: transparent; transition: color .2s, background .2s; }
+.previewBtn:hover, .downloadLink:hover { color: var(--accent); background: var(--sel); }
+.expandBtn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; font-size: 11px; font-weight: 600; color: var(--accent); background: transparent; border: none; cursor: pointer; }
+.expandBtn:hover { text-decoration: underline; }
+
+/* Preview modal */
+.previewOverlay {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--outer) 70%, transparent);
+  animation: fadeIn .2s var(--ease-out);
+}
+@keyframes fadeIn { from { opacity: 0; } }
+.previewModal {
+  width: min(90vw, 800px);
+  max-height: 85vh;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column;
+  animation: slideUp .25s var(--ease-out);
+}
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } }
+.previewHeader { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.previewHeader h4 { margin: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.previewBody { flex: 1 1 auto; overflow: auto; padding: 16px; }
+.previewImage { max-width: 100%; max-height: 60vh; border-radius: 8px; object-fit: contain; }
+.previewText { white-space: pre-wrap; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.6; color: var(--text); }
+.previewFooter { display: flex; justify-content: flex-end; padding: 10px 16px; border-top: 1px solid var(--line); }
+.previewFooter .downloadLink { padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); width: auto; height: auto; }
+.previewFooter .downloadLink:hover { background: var(--accent); color: var(--outer); }
+
+/* ---------------------------------------------------- task checklist */
+
+.taskChecklist { /* uses .card base */ }
+.checklistSummary { display: flex; gap: 6px; flex-wrap: wrap; }
+.checklist { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.checklistItem { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 8px; transition: background .15s; }
+.checklistItem:hover { background: var(--pill); }
+.stepMain { display: flex; align-items: flex-start; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.stepCheckbox { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: none; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; transition: all .15s; }
+.stepCheckbox:hover { border-color: var(--accent); color: var(--accent); }
+.stepCheckbox:has([aria-checked="true"]) { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.stepDoneIcon { color: var(--ok); }
+.stepRunningIcon { color: var(--info); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.stepFailedIcon { color: var(--danger); }
+.stepSkippedIcon { color: var(--muted); }
+.stepPendingIcon { color: var(--muted); opacity: .5; }
+.stepContent { flex: 1 1 auto; min-width: 0; }
+.stepTitle { font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+.stepDesc { font-size: 11.5px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.stepTool { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--accent); background: var(--accent-soft); padding: 1px 6px; border-radius: 4px; display: inline-block; margin-top: 4px; }
+.stepStatus { flex: none; }
+.inlineLink { background: none; border: none; color: var(--accent); font-size: inherit; cursor: pointer; padding: 0; }
+.inlineLink:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------- file picker (for @ completion) */
+
+.filePicker {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 25;
+  width: min(400px, 100%);
+  max-height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--side);
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+}
+.filePickerSearch { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.filePickerSearch input { flex: 1 1 auto; min-width: 0; padding: 6px 8px; font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--cardb); color: var(--text); }
+.filePickerList { flex: 1 1 auto; overflow-y: auto; padding: 4px; }
+.filePickerItem { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 8px; background: transparent; color: var(--text); font-size: 12.5px; text-align: left; border: none; cursor: pointer; }
+.filePickerItem:hover { background: var(--sel); }
+.filePickerItem.filePickerActive { background: var(--sel); box-shadow: inset 2px 0 0 var(--accent); }
+.filePickerIcon { flex: none; color: var(--accent); }
+.filePickerPath { flex: 1 1 auto; min-width: 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filePickerType { flex: none; font-size: 10px; color: var(--muted); background: var(--pill); padding: 1px 6px; border-radius: 4px; }
+.filePickerMore { padding: 6px 10px; font-size: 10.5px; color: var(--muted); text-align: center; border-top: 1px solid var(--line); }
+
 /* ---------------------------------------------------------- responsive */
 
 .reduceMotion *, .reduceMotion *::before, .reduceMotion *::after {
   animation: none !important;
   transition: none !important;
+}
+
+/* Minimum usable width for Cowork - never shrink below this */
+@media (max-width: 1100px) {
+  .root {
+    min-width: 320px;
+  }
+  .session {
+    min-width: 320px;
+  }
+  .scroll {
+    min-width: 320px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1096,4 +1329,114 @@ html[data-reduced-motion="true"] .micActive svg { animation: none; }
   .hints { gap: 7px; }
   .uploadName { flex-basis: 70px; }
   .answerForm { flex-wrap: wrap; }
+}
+
+/* Touch-friendly targets on mobile */
+@media (hover: none) and (pointer: coarse) {
+  /* Larger tap targets for all interactive elements in Cowork */
+  .sessionHead button,
+  .sessionHead select,
+  .searchBtn,
+  .exportLink,
+  .importButton,
+  .searchNav,
+  .searchInput,
+  .searchResult,
+  .windowEarlier,
+  .jump,
+  .composer button,
+  .micButton,
+  .send,
+  .toolbar button,
+  .select,
+  .optionBtn,
+  .answerForm input,
+  .answerForm button,
+  .approveBtn,
+  .denyBtn,
+  .downloadLink,
+  .slashRow,
+  .quick,
+  .worklogHead,
+  .activeRow,
+  .logLine,
+  .rawDetails summary,
+  .stepGroup summary,
+  .card,
+  .notice,
+  .stepGroup li,
+  .planStep {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Larger form controls - prevent zoom on iOS */
+  .searchInput,
+  .answerForm input,
+  .textarea,
+  .select,
+  .searchInput input {
+    font-size: 16px;
+  }
+
+  /* Larger composer textarea */
+  .textarea {
+    min-height: 56px;
+    font-size: 16px;
+  }
+
+  /* Larger home page buttons */
+  .quick { min-height: 56px; padding: 16px; }
+
+  /* Larger quick prompt buttons */
+  .quick b { font-size: 14px; }
+  .quickFull { font-size: 13px; }
+
+  /* Larger dialog/touch targets in worklog */
+  .worklogHead { min-height: 48px; }
+  .activeRow { min-height: 48px; }
+  .logLine { min-height: 36px; }
+}
+
+/* Landscape mobile: ensure content isn't cut off */
+@media (max-height: 500px) and (orientation: landscape) {
+  .root { height: 100vh; }
+  .sessionHead { flex-wrap: nowrap; }
+  .sessionHead h1 { max-width: 200px; }
+  .scroll { padding-top: 8px; }
+}
+
+/* Safe area insets for notched devices */
+@supports (padding: max(0px)) {
+  .root {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .sessionHead {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  .scroll {
+    padding-left: max(18px, env(safe-area-inset-left));
+    padding-right: max(18px, env(safe-area-inset-right));
+  }
+  .composerWrap {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  .homeInner {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+}
+
+/* Prevent horizontal overflow on narrow screens */
+@media (max-width: 1100px) {
+  .root, .session, .scroll {
+    overflow-x: hidden;
+  }
+  .bubble, .messageGroup, .stepGroup, .card {
+    max-width: 100%;
+    min-width: 0;
+  }
 }

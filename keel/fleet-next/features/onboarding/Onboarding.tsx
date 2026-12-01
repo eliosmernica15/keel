@@ -18,6 +18,12 @@ import {
 } from "./progress";
 import s from "./onboarding.module.css";
 
+interface LocalModel {
+  name: string;
+  source: string; // e.g., "ollama", "llamacpp", "vllm"
+  models: string[];
+}
+
 /* ------------------------------ small helpers ------------------------------ */
 
 function rows<T>(payload: unknown, key: string): T[] {
@@ -125,6 +131,86 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const stepIndex = Math.max(0, STEP_IDS.indexOf(step));
   const headingRef = useRef<HTMLHeadingElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // Local model detection
+  const [localModels, setLocalModels] = useState<LocalModel[]>([]);
+  const [localModelsLoading, setLocalModelsLoading] = useState(false);
+  const [localModelsError, setLocalModelsError] = useState<string | null>(null);
+
+  const detectLocalModels = useCallback(async () => {
+    setLocalModelsLoading(true);
+    setLocalModelsError(null);
+    const detected: LocalModel[] = [];
+
+    // Check for Ollama
+    try {
+      const response = await fetch("http://localhost:11434/api/tags", {
+        method: "GET",
+        signal: AbortSignal.timeout(3000),
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.models && Array.isArray(data.models)) {
+          detected.push({
+            name: "Ollama",
+            source: "ollama",
+            models: data.models.map((m: { name: string }) => m.name).filter(Boolean),
+          });
+        }
+      }
+    } catch {
+      // Ollama not running or not accessible - silently continue
+    }
+
+    // Check for llama.cpp server (common default ports)
+    for (const port of [8080, 8000, 8001]) {
+      try {
+        const response = await fetch(`http://localhost:${port}/health`, {
+          method: "GET",
+          signal: AbortSignal.timeout(2000),
+        });
+        if (response.ok) {
+          detected.push({
+            name: `llama.cpp (port ${port})`,
+            source: "llamacpp",
+            models: ["Detected - check server for models"],
+          });
+          break;
+        }
+      } catch {
+        // Not found on this port
+      }
+    }
+
+    // Check for vLLM
+    for (const port of [8000, 8001]) {
+      try {
+        const response = await fetch(`http://localhost:${port}/v1/models`, {
+          method: "GET",
+          signal: AbortSignal.timeout(2000),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.data && Array.isArray(data.data)) {
+            detected.push({
+              name: `vLLM (port ${port})`,
+              source: "vllm",
+              models: data.data.map((m: { id: string }) => m.id).filter(Boolean),
+            });
+            break;
+          }
+        }
+      } catch {
+        // Not found on this port
+      }
+    }
+
+    setLocalModels(detected);
+    if (detected.length === 0) {
+      setLocalModelsError("No local inference engines detected. You can still configure a cloud provider below.");
+    }
+    setLocalModelsLoading(false);
+  }, []);
 
   // provider step
   const [providers, setProviders] = useState<ProviderRow[]>([]);
@@ -264,8 +350,11 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   }, []);
 
   useEffect(() => {
-    if (current === "provider") void loadProviders();
-  }, [current, loadProviders]);
+    if (current === "provider") {
+      void loadProviders();
+      void detectLocalModels();
+    }
+  }, [current, loadProviders, detectLocalModels]);
 
   useEffect(() => {
     if (current !== "provider" || !providerName) {
@@ -552,8 +641,42 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       case "provider":
         return (
           <>
-            <p className={s.lead}>Connect a provider so Keel can answer. Verification is real: <b>Verify &amp; use for this session</b> asks the bridge to fetch the provider&apos;s live model list. Saving is a separate, optional step that stores the key on this device.</p>
+            <p className={s.lead}>Connect a provider so Keel can answer. Verification is real: <b>Verify & use for this session</b> asks the bridge to fetch the provider&apos;s live model list. Saving is a separate, optional step that stores the key on this device.</p>
             <StatusLine status={providersStatus} />
+
+            {/* Local model detection */}
+            {localModels.length > 0 && (
+              <div className={s.localModelsSection}>
+                <div className={s.subhead}>Detected local models</div>
+                <p className={s.fine}>The following local inference engines were found running on this machine. You can use them as a provider by selecting "OpenAI-compatible" with the appropriate endpoint.</p>
+                {localModels.map((lm, idx) => (
+                  <Card key={idx} className={s.localModelCard}>
+                    <div className={s.localModelHeader}>
+                      <Icon name="spark" size={16} />
+                      <span><b>{lm.name}</b> <small>({lm.source})</small></span>
+                    </div>
+                    <div className={s.localModelList}>
+                      {lm.models.slice(0, 5).map((model, mi) => (
+                        <span key={mi} className={s.localModelTag}>{model}</span>
+                      ))}
+                      {lm.models.length > 5 && <span className={s.localModelTag}>+{lm.models.length - 5} more</span>}
+                    </div>
+                    <p className={s.fine}>Endpoint: <code>http://localhost:11434/v1</code> (Ollama) or similar for other engines.</p>
+                  </Card>
+                ))}
+              </div>
+            )}
+            {localModelsLoading && (
+              <div className={s.localModelsSection}>
+                <StatusLine status={{ kind: "loading", message: "Checking for local inference engines..." }} />
+              </div>
+            )}
+            {localModelsError && !localModels.length && !localModelsLoading && (
+              <div className={s.localModelsSection}>
+                <StatusLine status={{ kind: "info", message: localModelsError }} />
+              </div>
+            )}
+
             {providers.length > 0 && (
               <div className={s.providerList} role="radiogroup" aria-label="Provider">
                 {providers.map((p: ProviderRow) => {
@@ -597,7 +720,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               />
               <div className={s.buttonRow}>
                 <Button variant="primary" onClick={() => void verifyCredential()} disabled={!providerName || !secret.trim() || credentialStatus.kind === "loading"}>
-                  Verify &amp; use for this session
+                  Verify & use for this session
                 </Button>
                 {sessionVerified && (
                   <Button onClick={() => void saveCredential()} disabled={!secret.trim() || saveStatus.kind === "loading"}>

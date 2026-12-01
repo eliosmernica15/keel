@@ -10,10 +10,22 @@ import s from "./fleet.module.css";
 import { Avatar, ResourceNotice, StreamNotice } from "./Bits";
 import {
   fmtDate, number, redact, statusTone, text, unwrap,
-  useBridgeResource, type FleetGroup, type GroupRow, type Resource,
+  useBridgeResource, type FleetGroup, type GroupRow, type GroupMember, type Resource,
 } from "./support";
 
 const ROUND_TERMINAL = new Set(["done", "failed", "denied", "busy"]);
+
+function extractMentions(text: string, members: GroupMember[]): string[] {
+  const mentions: string[] = [];
+  const mentionRegex = /@(\w+)/g;
+  let match;
+  while ((match = mentionRegex.exec(text)) !== null) {
+    const name = match[1].toLowerCase();
+    const member = members.find(m => (m.name?.toLowerCase() || "").includes(name) || m.id.toLowerCase().includes(name));
+    if (member) mentions.push(member.id);
+  }
+  return [...new Set(mentions)];
+}
 
 export default function Groups({ bots, groupsResource, events, streamError, onRetryStream }: {
   bots: Bot[];
@@ -28,6 +40,7 @@ export default function Groups({ bots, groupsResource, events, streamError, onRe
   const [deleteTarget, setDeleteTarget] = useState<FleetGroup | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mentions, setMentions] = useState<string[]>([]);
   // A round is tracked from the real `seq` returned by the 202 response until
   // every member has a terminal member_status row after that seq. This closes
   // the gap between posting a message and the first "running" row arriving.
@@ -92,12 +105,21 @@ export default function Groups({ bots, groupsResource, events, streamError, onRe
     setBusy(true);
     setRoundConflict(false);
     try {
-      const res = await bridge.groupMessage(selectedId, content) as { queued?: boolean; seq?: number; busy?: boolean };
+      // Prepend @mentions to the content for backend @mention routing
+      // The bridge API only accepts a string; mentions are parsed from the content.
+      const fullContent = mentions.length > 0
+        ? mentions.map(id => {
+            const m = selected?.members?.find(mem => mem.id === id);
+            return `@${m?.name || id}`;
+          }).join(" ") + " " + content
+        : content;
+      const res = await bridge.groupMessage(selectedId, fullContent) as { queued?: boolean; seq?: number; busy?: boolean };
       if (res && res.queued === false) throw new Error("busy");
       // The 202 body really carries the user-row seq (routes.py:1331).
       setRound({ startSeq: number(res?.seq, 0), memberCount: (selected?.members ?? []).length });
       notify("Message posted; the group round is running.", "success");
       setDraft("");
+      setMentions([]);
       detailResource.reload();
     } catch (e) {
       const msg = errMessage(e);
@@ -149,7 +171,19 @@ export default function Groups({ bots, groupsResource, events, streamError, onRe
                       <h4 className={s.panelTitle}>{selected.name || selected.id}</h4>
                       <p className={s.panelHint}>Members: {(selected.members ?? []).map((m) => m.name || m.id).join(", ") || "—"}</p>
                     </div>
-                    <IconButton label="Refresh group" onClick={detailResource.reload}><Icon name="refresh" size={16} /></IconButton>
+                    <div className={s.row} style={{ gap: 8, alignItems: "center" }}>
+                      {roundActive && (
+                        <Badge tone="warning" dot>
+                          <Icon name="shield" size={12} /> Loop guard active
+                        </Badge>
+                      )}
+                      {roundConflict && (
+                        <Badge tone="danger" dot>
+                          <Icon name="warning" size={12} /> Round conflict
+                        </Badge>
+                      )}
+                      <IconButton label="Refresh group" onClick={detailResource.reload}><Icon name="refresh" size={16} /></IconButton>
+                    </div>
                   </div>
                   {detailResource.error !== null && <div className={s.errorText}>Could not load group rows: {errMessage(detailResource.error)}</div>}
                   <div className={s.log} aria-label="Group messages">
@@ -199,7 +233,28 @@ export default function Groups({ bots, groupsResource, events, streamError, onRe
                     {roundConflict && <Button size="sm" variant="secondary" onClick={() => { setRoundConflict(false); detailResource.reload(); }}>Recheck round</Button>}
                   </div>
                   <div className={s.composer}>
-                    <textarea aria-label="Group message" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Message ${selected.name || "group"}…`} className={s.composerText} />
+                    <textarea
+                      aria-label="Group message"
+                      value={draft}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setDraft(value);
+                        if (selected?.members) {
+                          setMentions(extractMentions(value, selected.members));
+                        }
+                      }}
+                      placeholder={`Message ${selected.name || "group"}… (type @ to mention)`}
+                      className={s.composerText}
+                    />
+                    {mentions.length > 0 && (
+                      <div className={s.mentionPreview}>
+                        <Icon name="at" size={12} />
+                        <span>Will notify: {mentions.map(id => {
+                          const m = selected.members?.find(mem => mem.id === id);
+                          return m?.name || id;
+                        }).join(", ")}</span>
+                      </div>
+                    )}
                     <Button variant="primary" disabled={!draft.trim() || busy || roundActive || roundConflict} onClick={() => void send()}>
                       <Icon name="send" size={15} /> Send
                     </Button>

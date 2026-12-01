@@ -5,7 +5,7 @@
 // data never does (it always comes from the bridge).
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { CommandAction, DesktopNavVisibility, DesktopPage, Notice, Surface, Theme } from "./types";
+import type { CommandAction, DesktopNavVisibility, DesktopPage, Notice, NoticeAction, Surface, Theme } from "./types";
 
 interface AppState {
   surface: Surface;
@@ -30,8 +30,10 @@ interface AppState {
   commandOpen: boolean;
   setCommandOpen: (v: boolean) => void;
   notices: Notice[];
-  notify: (message: string, kind?: Notice["kind"]) => void;
+  notify: (message: string, kind?: Notice["kind"], options?: { title?: string; persistent?: boolean; actions?: NoticeAction[]; osNotify?: { title: string; body?: string; tag?: string } }) => void;
   dismissNotice: (id: string) => void;
+  windowFocused: boolean;
+  showOSNotification: (title: string, body: string, options?: { tag?: string; onClick?: () => void }) => void;
   commands: CommandAction[];
   registerCommands: (commands: CommandAction[]) => void;
   onboardingDone: boolean;
@@ -78,7 +80,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Do not overwrite the pre-paint values set by layout.tsx until preferences
   // have actually been hydrated, otherwise a saved light theme flashes dark.
   const [hydrated, setHydrated] = useState(false);
+  const [windowFocused, setWindowFocused] = useState(true);
   const noticeSeq = useRef(0);
+  const notificationPermissionRequested = useRef(false);
 
   // hydrate persisted preferences after mount
   useEffect(() => {
@@ -131,6 +135,62 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.dataset.reducedMotion = reduceMotion ? "true" : "false";
   }, [hydrated, resolvedTheme, reduceMotion]);
 
+  // Track window focus state for OS notifications
+  useEffect(() => {
+    const onFocus = () => setWindowFocused(true);
+    const onBlur = () => setWindowFocused(false);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
+
+  // Request notification permission on first user interaction
+  useEffect(() => {
+    const requestPermission = () => {
+      if (notificationPermissionRequested.current) return;
+      if (typeof Notification !== "undefined" && Notification.permission === "default") {
+        notificationPermissionRequested.current = true;
+        Notification.requestPermission().catch(() => { /* ignore */ });
+      }
+      window.removeEventListener("click", requestPermission);
+      window.removeEventListener("keydown", requestPermission);
+    };
+    window.addEventListener("click", requestPermission);
+    window.addEventListener("keydown", requestPermission);
+    return () => {
+      window.removeEventListener("click", requestPermission);
+      window.removeEventListener("keydown", requestPermission);
+    };
+  }, []);
+
+  // Show OS notification when window is not focused
+  const showOSNotification = useCallback((
+    title: string,
+    body: string,
+    options?: { tag?: string; onClick?: () => void }
+  ) => {
+    if (windowFocused) return;
+    if (typeof Notification === "undefined") return;
+    if (Notification.permission !== "granted") return;
+
+    const notification = new Notification(title, {
+      body,
+      tag: options?.tag,
+      icon: "/icon-192.png",
+      silent: false,
+    });
+
+    if (options?.onClick) {
+      notification.onclick = () => {
+        options.onClick?.();
+        notification.close();
+      };
+    }
+  }, [windowFocused]);
+
   const setSurface = useCallback((s: Surface) => {
     setSurfaceState(s);
     try { localStorage.setItem("keel-surface", JSON.stringify(s)); } catch { /* ignore */ }
@@ -177,11 +237,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const dismissNotice = useCallback((id: string) => setNotices((n) => n.filter((x) => x.id !== id)), []);
 
-  const notify = useCallback((message: string, kind: Notice["kind"] = "info") => {
+  const notify = useCallback((
+    message: string,
+    kind: Notice["kind"] = "info",
+    options?: { title?: string; persistent?: boolean; actions?: NoticeAction[]; osNotify?: { title: string; body?: string; tag?: string } }
+  ) => {
     const id = `n${Date.now()}-${noticeSeq.current++}`;
-    setNotices((prev) => [...prev, { id, message, kind, ts: Date.now() }].slice(-4));
-    window.setTimeout(() => setNotices((prev) => prev.filter((x) => x.id !== id)), kind === "error" ? 8000 : 4500);
-  }, []);
+    const notice: Notice = {
+      id,
+      message,
+      kind,
+      ts: Date.now(),
+      ...(options?.title && { title: options.title }),
+      ...(options?.persistent && { persistent: options.persistent }),
+      ...(options?.actions && { actions: options.actions }),
+    };
+    setNotices((prev) => [...prev, notice].slice(-4));
+    // Auto-dismiss only if not persistent and not error (errors have longer timeout but still dismiss)
+    // Persistent notices (including errors with persistent: true) never auto-dismiss
+    if (!options?.persistent) {
+      window.setTimeout(() => setNotices((prev) => prev.filter((x) => x.id !== id)), kind === "error" ? 8000 : 4500);
+    }
+    // Show OS notification if requested and window is not focused
+    if (options?.osNotify && !windowFocused) {
+      showOSNotification(options.osNotify.title, options.osNotify.body ?? message, { tag: options.osNotify.tag });
+    }
+  }, [windowFocused, showOSNotification]);
 
   const registerCommands = useCallback((next: CommandAction[]) => {
     setCommands((prev) => {
@@ -213,10 +294,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     commandOpen, setCommandOpen, notices, notify, dismissNotice,
     commands, registerCommands, onboardingDone, completeOnboarding, restartOnboarding,
     reduceMotion,
+    windowFocused,
+    showOSNotification,
   }), [surface, setSurface, desktopPage, setDesktopPage, desktopNav, setDesktopNavItem,
     zoom, setZoom, theme, setTheme, resolvedTheme, sidebarOpen, rightPanelOpen,
     sidebarWidth, rightWidth, commandOpen, notices, notify, dismissNotice, commands,
-    registerCommands, onboardingDone, completeOnboarding, restartOnboarding, reduceMotion]);
+    registerCommands, onboardingDone, completeOnboarding, restartOnboarding, reduceMotion,
+    windowFocused, showOSNotification]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

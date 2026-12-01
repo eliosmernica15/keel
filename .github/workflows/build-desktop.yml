@@ -3,9 +3,11 @@ name: Build desktop installers
 # Builds Keel Desktop installers on NATIVE runners:
 #   Windows -> Keel-Setup-<version>.exe            (NSIS, per-user, branded)
 #   macOS   -> Keel-<version>-macos-{arm64,x64}.pkg (native product archive)
+#              Keel-<version>-macos-{arm64,x64}.dmg (disk image)
+#              Keel-<version>-macos-{arm64,x64}.zip (zip archive)
 #   Linux   -> Keel-<version>-linux-amd64.deb +
 #              Keel-<version>-linux-x86_64.rpm     (native packages)
-# Archives (DMG/ZIP/AppImage) are not primary consumer artifacts.
+# macOS DMG/ZIP are ad-hoc signed alternatives for both architectures.
 #
 # Guarantees:
 # - Version sync is asserted before any build job runs (fail fast).
@@ -264,6 +266,18 @@ jobs:
           if [ -z "$PKG" ]; then echo "no .pkg produced"; exit 1; fi
           echo "MACOS_PKG=$PKG"
           pkgutil --check-signature "$PKG" || echo "MACOS_OS_SIGNATURE_STATUS=unsigned or unrecognized"
+          for dmg in dist/Keel-*.dmg; do
+            if [ -f "$dmg" ]; then
+              echo "MACOS_DMG=$(basename "$dmg")"
+              codesign -v "$dmg" 2>&1 || echo "MACOS_DMG_OS_SIGNATURE_STATUS=unsigned or unrecognized"
+            fi
+          done
+          for zip in dist/Keel-*.zip; do
+            if [ -f "$zip" ]; then
+              echo "MACOS_ZIP=$(basename "$zip")"
+              codesign -v "$zip" 2>&1 || echo "MACOS_ZIP_OS_SIGNATURE_STATUS=unsigned or unrecognized"
+            fi
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: keel-macos
@@ -391,7 +405,7 @@ jobs:
           Write-Host "WINDOWS_VERIFY_PASS"
 
   verify-macos:
-    name: Verify macOS PKG
+    name: Verify macOS artifacts (PKG, DMG, ZIP)
     needs: build-macos
     runs-on: macos-latest
     steps:
@@ -408,7 +422,7 @@ jobs:
         with:
           name: keel-macos
           path: artifacts
-      - name: Verify PKG inventory, checksums and distribution payload
+      - name: Verify PKG/DMG/ZIP inventory, checksums and payload
         working-directory: keel
         run: |
           set -euo pipefail
@@ -421,6 +435,18 @@ jobs:
             test -f /tmp/keel-pkg-expand/Distribution
             /usr/bin/xmllint --noout /tmp/keel-pkg-expand/Distribution
             rm -rf /tmp/keel-pkg-expand
+          done
+          # Verify DMG and ZIP checksums
+          for artifact in ../artifacts/Keel-*.dmg ../artifacts/Keel-*.zip; do
+            if [ -f "$artifact" ]; then
+              echo "VERIFYING=$(basename "$artifact")"
+              expected=$(grep "$(basename "$artifact")" ../artifacts/RELEASE-SHA256SUMS.txt | awk '{print $1}')
+              actual=$(shasum -a 256 "$artifact" | awk '{print $1}')
+              if [ "$expected" != "$actual" ]; then
+                echo "Checksum mismatch for $artifact"
+                exit 1
+              fi
+            fi
           done
           echo "MACOS_VERIFY_PASS"
 

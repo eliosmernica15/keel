@@ -289,3 +289,324 @@
   outline-offset: 2px;
 }
 
+/* ===================== responsive: mobile / touch ===================== */
+
+/* Minimum usable width for Fleet - never shrink below this */
+@media (max-width: 1100px) {
+  .root {
+    min-width: 320px;
+    padding: 12px 12px 20px;
+  }
+  .head {
+    gap: 8px;
+  }
+  .headTitle { font-size: clamp(18px, 4vw, 24px); }
+  .headSub { font-size: 11.5px; max-width: 45ch; }
+  .tabs { gap: 4px; padding-bottom: 6px; }
+  .tab {
+    padding: 6px 10px;
+    min-height: 36px;
+    font-size: 12px;
+  }
+}
+
+/* Touch-friendly targets on mobile */
+@media (hover: none) and (pointer: coarse) {
+  /* Larger tap targets for all interactive elements in Fleet */
+  .tab,
+  .headActions button,
+  .banner button,
+  .agentCard,
+  .cardMain,
+  .drawerTab,
+  .field input,
+  .field select,
+  .field textarea,
+  .filters select,
+  .filters input,
+  .filtersInput,
+  .chip,
+  .linkBtn,
+  .boardCard select,
+  .boardCol,
+  .boardCard,
+  .wallCard button,
+  .unavailable button,
+  .edge button,
+  .composer textarea,
+  .composer select,
+  .item,
+  .actions button,
+  .activity,
+  .logRow,
+  .treeNode {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Larger form controls - prevent zoom on iOS */
+  .field input,
+  .field select,
+  .field textarea,
+  .filters select,
+  .filters input,
+  .filtersInput,
+  .boardCard select,
+  .composer textarea,
+  .composer select,
+  .search input {
+    font-size: 16px;
+  }
+
+  /* Larger tabs */
+  .tab { min-height: 48px; padding: 10px 14px; }
+  .drawerTab { min-height: 44px; padding: 10px 12px; }
+
+  /* Larger agent cards */
+  .agentCard { min-height: 120px; }
+  .cardMain { min-height: 80px; }
+
+  /* Larger head actions */
+  .headActions button { min-height: 44px; padding: 10px 14px; }
+
+  /* Larger drawer targets */
+  .drawerPanel { padding: 18px; }
+  .drawerHead { min-height: 48px; }
+}
+
+/* Landscape mobile: ensure content isn't cut off */
+@media (max-height: 500px) and (orientation: landscape) {
+  .root { padding: 8px 12px 12px; }
+  .head { gap: 6px; }
+  .headTitle { font-size: 18px; }
+  .headSub { max-width: 35ch; }
+  .tabs { gap: 3px; padding-bottom: 4px; }
+  .tab { padding: 5px 8px; min-height: 32px; }
+}
+
+/* Safe area insets for notched devices */
+@supports (padding: max(0px)) {
+  .root {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+  .head {
+    padding-left: max(0, env(safe-area-inset-left) - 12px);
+    padding-right: max(0, env(safe-area-inset-right) - 12px);
+  }
+  .drawerPanel {
+    padding-left: max(18px, env(safe-area-inset-left));
+    padding-right: max(18px, env(safe-area-inset-right));
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Prevent horizontal overflow on narrow screens */
+@media (max-width: 1100px) {
+  .root,
+  .head,
+  .tabs,
+  .banner,
+  .panel,
+  .panelHead,
+  .row,
+  .stack,
+  .grid,
+  .split,
+  .search,
+  .agentCard,
+  .cardMain,
+  .agentTop,
+  .agentMeta,
+  .line,
+  .activity,
+  .activityDetail,
+  .log,
+  .logRow,
+  .logBody,
+  .drawerPanel,
+  .drawerHead,
+  .drawerTabs,
+  .drawerBody,
+  .fieldGrid,
+  .field,
+  .item,
+  .itemMeta,
+  .actions,
+  .filters,
+  .board,
+  .boardCol,
+  .boardColHead,
+  .boardCard,
+  .wallGrid,
+  .wallCard,
+  .wallCard .activityElapsed,
+  .unavailable,
+  .edgeList,
+  .edge,
+  .costTable,
+  .fileGrid,
+  .fileCard,
+  .fileCardHead,
+  .preview,
+  .previewText,
+  .emptyNote,
+  .composer,
+  .stat,
+  .stats {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Ensure scroll containers have smooth scrolling on mobile */
+@media (max-width: 1100px) {
+  .log,
+  .drawerPanel,
+  .boardCol,
+  .boardCard,
+  .wallCard,
+  .edgeList,
+  .tree,
+  .composer textarea,
+  .previewText {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+}
+
+/* Better drawer positioning on mobile */
+@media (max-width: 768px) {
+  .drawerPanel {
+    width: 100%;
+    min-width: 0;
+  }
+  .drawer {
+    justify-content: flex-end;
+  }
+}
+
+/* ===================== Delegation tree ===================== */
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.treeNode {
+  min-width: 0;
+}
+
+.treeNodeContent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.treeNodeContent:hover {
+  background: var(--cardb);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+.treeToggle {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.treeToggle:hover {
+  background: var(--sel);
+  color: var(--text);
+}
+
+.treeSpacer {
+  flex: none;
+  width: 24px;
+}
+
+.treeChildren {
+  border-left: 2px solid var(--line);
+  margin-left: 12px;
+  padding-left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ===================== Mention preview ===================== */
+.mentionPreview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: color-mix(in srgb, var(--info) 12%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--info) 32%, transparent);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--info);
+  margin-bottom: 8px;
+}
+
+/* ===================== Hash chain view ===================== */
+.chainEntry {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.chainLink {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 80px;
+}
+
+.chainBroken {
+  border-left: 3px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--panel));
+}
+
+.chainBroken .chainLink {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, var(--panel));
+}
+
+.chainBroken .chainLink svg {
+  color: var(--danger);
+}
+
+/* Tree view badge size */
+.treeNodeContent .keel-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+.treeNodeContent .keel-badge[dot]::before {
+  width: 5px;
+  height: 5px;
+}
+

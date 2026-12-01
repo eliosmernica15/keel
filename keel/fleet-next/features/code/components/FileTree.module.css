@@ -1,0 +1,201 @@
+/* FileTree styles */
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 8px 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px 8px;
+  border-bottom: 1px solid var(--color-border-default);
+  flex-shrink: 0;
+}
+
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-code);
+  color: var(--color-text-primary);
+}
+
+.searchRow:focus-within {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: 2px;
+}
+
+.searchRow input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.searchRow svg {
+  color: var(--color-text-muted);
+  flex: 0 0 auto;
+}
+
+.toolbarActions {
+  display: flex;
+  gap: 4px;
+}
+
+.inlineLoad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.error {
+  padding: 6px 10px;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.hint {
+  padding: 6px 10px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.treeRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.treeRow:hover,
+.treeRow:focus-visible {
+  background: var(--color-bg-card-hover);
+  outline: none;
+}
+
+.treeRowActive {
+  background: var(--color-bg-card);
+  color: var(--color-accent-primary);
+}
+
+.treeLeading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.treeName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.treeSize {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+}
+
+.renameInput {
+  width: 100%;
+  max-width: 200px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-accent-primary);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.renameInput:focus {
+  box-shadow: 0 0 0 2px var(--color-accent-primary-light);
+}
+
+/* Context menu positioning handled by Menu component */
+
+/* Narrow/mobile styles */
+@media (max-width: 1100px) {
+  .tree {
+    padding: 6px 0;
+  }
+
+  .toolbar {
+    padding: 0 6px 6px;
+  }
+
+  .searchRow {
+    padding: 5px 8px;
+  }
+
+  .treeRow {
+    min-height: 32px;
+    padding: 4px 8px;
+  }
+}
+
+/* Touch-friendly targets on mobile */
+@media (hover: none) and (pointer: coarse) {
+  .treeRow {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .searchRow input {
+    font-size: 16px;
+  }
+
+  .toolbarActions button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .treeRow,
+  .chevronOpen,
+  .renameInput {
+    transition: none;
+  }
+}

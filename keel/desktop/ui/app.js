@@ -1,7 +1,7 @@
 "use strict";
 
 /* Keel Desktop & Keel Code — one PWA, two surfaces, one settings system.
-   Both surfaces ride the same local bridge (/api/run, NDJSON). Settings and
+   Both surfaces ride the same local backend (/api/run, NDJSON). Settings and
    provider keys are saved on this machine only (~/.keel/settings.json).
    Works standalone in a browser (clearly labelled demo) or inside Tauri
    against the real keel sidecar (window.__TAURI__). */
@@ -34,6 +34,125 @@ const fsHeaders = () => ({ "X-Keel-Token": fsToken() });
 const jsonHeaders = () => ({ ...fsHeaders(), "Content-Type": "application/json" });
 const els = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+/* ============================================================ focus management */
+/** Focus trap for modals/dialogs - keeps focus within the element */
+function createFocusTrap(element) {
+  const focusableSelectors = [
+    'button:not([disabled]):not([hidden])',
+    '[href]',
+    'input:not([disabled]):not([hidden])',
+    'select:not([disabled]):not([hidden])',
+    'textarea:not([disabled]):not([hidden])',
+    '[tabindex]:not([tabindex="-1"]):not([hidden])',
+    '[role="button"]:not([disabled]):not([hidden])',
+    '[role="tab"]:not([disabled]):not([hidden])',
+    '[role="menuitem"]:not([disabled]):not([hidden])',
+    '[role="option"]:not([disabled]):not([hidden])',
+  ].join(', ');
+
+  let previousActiveElement = null;
+  let focusableElements = [];
+
+  function updateFocusableElements() {
+    focusableElements = [...element.querySelectorAll(focusableSelectors)]
+      .filter(el => el.offsetParent !== null || el === element); // visible elements
+  }
+
+  function handleKeydown(event) {
+    if (event.key !== 'Tab') return;
+    updateFocusableElements();
+    if (focusableElements.length === 0) return;
+
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+
+    if (event.shiftKey) {
+      if (document.activeElement === firstElement) {
+        event.preventDefault();
+        lastElement.focus();
+      }
+    } else {
+      if (document.activeElement === lastElement) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    }
+  }
+
+  function activate() {
+    previousActiveElement = document.activeElement;
+    updateFocusableElements();
+    element.addEventListener('keydown', handleKeydown);
+    // Focus the first focusable element
+    if (focusableElements.length > 0) {
+      focusableElements[0].focus();
+    } else {
+      element.focus();
+    }
+    document.addEventListener('focusin', handleFocusIn);
+  }
+
+  function handleFocusIn(event) {
+    if (!element.contains(event.target)) {
+      event.preventDefault();
+      updateFocusableElements();
+      if (focusableElements.length > 0) {
+        focusableElements[0].focus();
+      } else {
+        element.focus();
+      }
+    }
+  }
+
+  function deactivate() {
+    element.removeEventListener('keydown', handleKeydown);
+    document.removeEventListener('focusin', handleFocusIn);
+    if (previousActiveElement) {
+      previousActiveElement.focus();
+    }
+  }
+
+  return { activate, deactivate };
+}
+
+/** Store focus trap instances by element ID */
+const focusTraps = new Map();
+
+function openModal(element, triggerElement = null) {
+  const id = element.id || element;
+  const el = typeof element === 'string' ? document.getElementById(element) : element;
+  if (!el) return;
+
+  // Create focus trap if not exists
+  if (!focusTraps.has(id)) {
+    focusTraps.set(id, createFocusTrap(el));
+  }
+  const trap = focusTraps.get(id);
+  trap.activate();
+
+  // Store trigger element for focus restoration
+  if (triggerElement) {
+    el.dataset.triggerId = triggerElement.id || '';
+  }
+
+  el.hidden = false;
+  el.setAttribute('aria-modal', 'true');
+}
+
+function closeModal(element) {
+  const id = element.id || element;
+  const el = typeof element === 'string' ? document.getElementById(element) : element;
+  if (!el) return;
+
+  const trap = focusTraps.get(id);
+  if (trap) {
+    trap.deactivate();
+  }
+
+  el.hidden = true;
+  el.removeAttribute('aria-modal');
+}
+
 /* ============================================================ surfaces */
 
 function setSurface(name, { focus = true } = {}) {
@@ -56,8 +175,36 @@ function setSurface(name, { focus = true } = {}) {
 }
 $("seg-chat").addEventListener("click", () => setSurface("chat"));
 $("seg-code").addEventListener("click", () => setSurface("code"));
+// Arrow key navigation for tabs
+const segTabs = ["seg-chat", "seg-code"];
+segTabs.forEach((id, index) => {
+  const tab = $(id);
+  if (tab) {
+    tab.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowRight") {
+        ev.preventDefault();
+        const nextIndex = (index + 1) % segTabs.length;
+        $(segTabs[nextIndex]).focus();
+        setSurface(nextIndex === 0 ? "chat" : "code");
+      } else if (ev.key === "ArrowLeft") {
+        ev.preventDefault();
+        const prevIndex = (index - 1 + segTabs.length) % segTabs.length;
+        $(segTabs[prevIndex]).focus();
+        setSurface(prevIndex === 0 ? "chat" : "code");
+      } else if (ev.key === "Home") {
+        ev.preventDefault();
+        $(segTabs[0]).focus();
+        setSurface("chat");
+      } else if (ev.key === "End") {
+        ev.preventDefault();
+        $(segTabs[segTabs.length - 1]).focus();
+        setSurface("code");
+      }
+    });
+  }
+});
 
-/* ===================================================================== bridge */
+/* ===================================================================== local backend */
 
 function mkBridge() {
   if (window.__TAURI__) {
@@ -434,7 +581,7 @@ prompts.code.addEventListener("keydown", (ev) => handleEnter(ev, "code"));
    - Keel Chat: upload Documents / Images / Spreadsheets / Code files;
    - Keel Code:    upload ANYTHING - the agent works on what you give it.
 
-   Files are uploaded to the bridge (~/.keel/uploads/) and the agent reads /
+   Files are uploaded to the local backend (~/.keel/uploads/) and the agent reads /
    copies / unpacks them with its own tools. .zip files unpack with the
    agent's shell (Expand-Archive on Windows, tar elsewhere). The folder
    picker ("Select folder as workspace") binds the agent's cwd to that
@@ -527,10 +674,14 @@ function attachmentWireNote(uploaded) {
 function closeAttachMenu() {
   const menu = $("attach-menu");
   if (!menu) return;
-  menu.hidden = true;
-  for (const id of ["attach-chat", "attach-code"]) $(id).classList.remove("on");
+  closeModal(menu);
+  for (const id of ["attach-chat", "attach-code"]) {
+    const btn = $(id);
+    btn.classList.remove("on");
+    btn.setAttribute("aria-expanded", "false");
+  }
 }
-function openAttachMenu(surface) {
+function openAttachMenu(surface, triggerElement = null) {
   const menu = $("attach-menu");
   const btn = $(surface === "code" ? "attach-code" : "attach-chat");
   const filesItem = $("attach-menu-files");
@@ -539,23 +690,44 @@ function openAttachMenu(surface) {
     : "Attach files (docs, images, spreadsheets, code)…";
   $("attach-menu-folder").hidden = surface === "chat";
   const r = btn.getBoundingClientRect();
-  menu.hidden = false;
+  openModal(menu, triggerElement || btn);
   const h = menu.offsetHeight;
   menu.style.left = `${Math.max(8, Math.min(r.left - 4, window.innerWidth - menu.offsetWidth - 8))}px`;
   menu.style.bottom = `${window.innerHeight - r.top + 8}px`;
   menu.style.top = "";
   btn.classList.add("on");
+  btn.setAttribute("aria-expanded", "true");
+
+  // Add keyboard navigation for attach menu
+  const handleKeydown = (ev) => {
+    const items = [...menu.querySelectorAll('.ctx-item[role="menuitem"]:not([hidden])')];
+    const currentIndex = items.findIndex(item => item === document.activeElement);
+    if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      const nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
+      items[nextIndex]?.focus();
+    } else if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      const prevIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
+      items[prevIndex]?.focus();
+    } else if (ev.key === "Escape") {
+      ev.preventDefault();
+      closeAttachMenu();
+    }
+  };
+  menu.addEventListener("keydown", handleKeydown);
+  menu.dataset.hasKeydownHandler = "true";
 }
-function toggleAttachMenu(surface) {
+function toggleAttachMenu(surface, triggerElement = null) {
   const menu = $("attach-menu");
   const opening = menu.hidden;
   closeAttachMenu();
-  if (opening) openAttachMenu(surface);
+  if (opening) openAttachMenu(surface, triggerElement);
 }
 for (const surface of ["chat", "code"]) {
   $(surface === "code" ? "attach-code" : "attach-chat").addEventListener("click", (ev) => {
     ev.stopPropagation();
-    toggleAttachMenu(surface);
+    toggleAttachMenu(surface, ev.currentTarget);
   });
 }
 $("attach-menu").addEventListener("click", (ev) => ev.stopPropagation());
@@ -567,10 +739,10 @@ $("attach-menu-files").addEventListener("click", () => {
   attachInput.accept = state.surface === "code" ? "" : DESKTOP_ACCEPT;
   attachInput.click();
 });
-$("attach-menu-folder").addEventListener("click", () => {
+$("attach-menu-folder").addEventListener("click", (ev) => {
   closeAttachMenu();
   // open the real disk picker - the agent's cwd is bound to what you pick
-  openFsPicker();
+  openFsPicker(ev.currentTarget);
 });
 attachInput.addEventListener("change", async () => {
   const surface = state.surface;
@@ -626,13 +798,13 @@ function populateSectionFlyout(container, currentItem) {
   const names = [...new Set(items.map((i) => i.section).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })).slice(0, 8);
   for (const name of names) {
-    const b = el("button", { className: "fly-item", type: "button" });
+    const b = el("button", { className: "fly-item", type: "button", role: "menuitem" });
     b.textContent = name;
     if (currentItem.section === name) b.appendChild(el("span", { className: "tag", textContent: "current" }));
     b.addEventListener("click", () => { patchItem(menuItemId, { section: name }); closeRecentsMenu(); });
     container.appendChild(b);
   }
-  const fresh = el("button", { className: "fly-item fly-new", type: "button" });
+  const fresh = el("button", { className: "fly-item fly-new", type: "button", role: "menuitem" });
   fresh.textContent = "New section…";
   fresh.addEventListener("click", () => {
     const name = window.prompt("New section name:");
@@ -640,6 +812,26 @@ function populateSectionFlyout(container, currentItem) {
     closeRecentsMenu();
   });
   container.appendChild(fresh);
+
+  // Add keyboard navigation for flyout menu
+  container.addEventListener("keydown", (ev) => {
+    const flyItems = [...container.querySelectorAll('.fly-item[role="menuitem"]')];
+    const currentIndex = flyItems.findIndex(item => item === document.activeElement);
+    if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      const nextIndex = currentIndex < flyItems.length - 1 ? currentIndex + 1 : 0;
+      flyItems[nextIndex]?.focus();
+    } else if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      const prevIndex = currentIndex > 0 ? currentIndex - 1 : flyItems.length - 1;
+      flyItems[prevIndex]?.focus();
+    } else if (ev.key === "Escape") {
+      ev.preventDefault();
+      // Focus back to parent menu item
+      const parentSub = document.querySelector('.ctx-sub:hover, .ctx-sub:focus-within');
+      parentSub?.querySelector('.ctx-item')?.focus();
+    }
+  });
 }
 
 function openRecentsMenu(item, anchor) {
@@ -724,6 +916,20 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("keydown", (ev) => {
   if (!recentsMenu.hidden) {
     if (ev.key === "Escape") { closeRecentsMenu(); return; }
+    // Arrow key navigation for menu items
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      const items = [...recentsMenu.querySelectorAll('.ctx-item:not([hidden])')];
+      const currentIndex = items.findIndex(item => item === document.activeElement);
+      let nextIndex;
+      if (ev.key === "ArrowDown") {
+        nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
+      } else {
+        nextIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
+      }
+      if (items[nextIndex]) items[nextIndex].focus();
+      return;
+    }
     const k = ev.key.toLowerCase();
     if (k === "u") { ev.preventDefault(); menuAction("unread"); }
     else if (k === "p") { ev.preventDefault(); menuAction("pin"); }
@@ -739,19 +945,19 @@ function populateFlyout(kind, container, current, clearLabel) {
   const items = loadRecents();
   const names = [...new Set(items.map((i) => i[kind]).filter(Boolean))].slice(0, 6);
   for (const name of names) {
-    const b = el("button", { className: "fly-item", type: "button" });
+    const b = el("button", { className: "fly-item", type: "button", role: "menuitem" });
     b.textContent = name;
     if (name === current) b.appendChild(el("span", { className: "tag", textContent: "current" }));
     b.addEventListener("click", () => { patchItem(menuItemId, { [kind]: name }); closeRecentsMenu(); });
     container.appendChild(b);
   }
   if (current) {
-    const clear = el("button", { className: "fly-item fly-clear", type: "button" });
+    const clear = el("button", { className: "fly-item fly-clear", type: "button", role: "menuitem" });
     clear.textContent = clearLabel;
     clear.addEventListener("click", () => { patchItem(menuItemId, { [kind]: undefined }); closeRecentsMenu(); });
     container.appendChild(clear);
   }
-  const fresh = el("button", { className: "fly-item fly-new", type: "button" });
+  const fresh = el("button", { className: "fly-item fly-new", type: "button", role: "menuitem" });
   fresh.textContent = kind === "project" ? "New project…" : "New group…";
   fresh.addEventListener("click", () => {
     const name = window.prompt(kind === "project" ? "New project name:" : "New group name:");
@@ -759,6 +965,28 @@ function populateFlyout(kind, container, current, clearLabel) {
     closeRecentsMenu();
   });
   container.appendChild(fresh);
+
+  // Add keyboard navigation for flyout menu
+  container.addEventListener("keydown", (ev) => {
+    const flyItems = [...container.querySelectorAll('.fly-item[role="menuitem"]')];
+    const currentIndex = flyItems.findIndex(item => item === document.activeElement);
+    if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      const nextIndex = currentIndex < flyItems.length - 1 ? currentIndex + 1 : 0;
+      flyItems[nextIndex]?.focus();
+    } else if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      const prevIndex = currentIndex > 0 ? currentIndex - 1 : flyItems.length - 1;
+      flyItems[prevIndex]?.focus();
+    } else if (ev.key === "Escape") {
+      ev.preventDefault();
+      // Focus back to parent menu item
+      const parentSub = document.querySelector('.ctx-sub:hover, .ctx-sub:focus-within');
+      parentSub?.querySelector('.ctx-item')?.focus();
+    } else if (ev.key === "Enter" || ev.key === " ") {
+      // Let the click handler handle it
+    }
+  });
 }
 
 function refreshArchivedToggle(items) {
@@ -773,7 +1001,7 @@ $("btn-show-archived").addEventListener("click", () => { showArchived = !showArc
 const moreIconSvg = '<svg viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg>';
 
 function makeVisitRow(item) {
-  const row = el("div", { className: `item${item.pinned ? " pinned" : ""}${item.unread ? " unread" : ""}${item.archived ? " archived" : ""}`, tabindex: "0", role: "button", title: item.text });
+  const row = el("button", { className: `item${item.pinned ? " pinned" : ""}${item.unread ? " unread" : ""}${item.archived ? " archived" : ""}`, type: "button", title: item.text });
   if (item.unread) row.appendChild(el("span", { className: "dot" }));
   const icon = el("svg", { className: "ic", viewBox: "0 0 16 16" });
   icon.innerHTML = item.surface === "code"
@@ -798,7 +1026,7 @@ function makeVisitRow(item) {
     prompts[state.surface].focus();
   };
   row.addEventListener("click", launch);
-  row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); launch(); } });
+  // No need for keydown handler since button handles Enter/Space natively
   return row;
 }
 
@@ -867,17 +1095,22 @@ let uiSettings = {};
 let providerConfig = { preferred: "auto", models: {} };
 
 const settingsPanel = $("settings-panel");
-function openSettings(pane = "general") {
-  settingsPanel.hidden = false;
+function openSettings(pane = "general", triggerElement = null) {
+  openModal(settingsPanel, triggerElement);
   showPane(pane);
   refreshProviders();
+  if (triggerElement) triggerElement.setAttribute("aria-expanded", "true");
 }
 const openConfig = openSettings; // legacy alias used by legacy handlers
-function closeSettings() { settingsPanel.hidden = true; }
-$("nav-customize").addEventListener("click", () => openSettings("general"));
+function closeSettings() {
+  closeModal(settingsPanel);
+  $("nav-customize").setAttribute("aria-expanded", "false");
+  $("model-pill-chat").setAttribute("aria-expanded", "false");
+}
+$("nav-customize").addEventListener("click", (ev) => openSettings("general", ev.currentTarget));
 $("settings-close").addEventListener("click", closeSettings);
 $("settings-backdrop").addEventListener("click", closeSettings);
-$("model-pill-chat").addEventListener("click", () => openSettings("general"));
+$("model-pill-chat").addEventListener("click", (ev) => openSettings("general", ev.currentTarget));
 
 function showPane(name) {
   els(".rail-item").forEach((b) => b.classList.toggle("on", b.dataset.section === name));
@@ -978,7 +1211,7 @@ $("save-instructions").addEventListener("click", async () => {
     instructionsMeta.textContent = `${instructionsEl.value.length} characters · saved`;
     instructionsMeta.className = "hint ok";
   } catch {
-    instructionsMeta.textContent = "could not save — is the bridge running?";
+    instructionsMeta.textContent = "could not save — is the local backend running?";
     instructionsMeta.className = "hint err";
   }
 });
@@ -1249,7 +1482,7 @@ async function refreshSystem() {
   const health = await fetchJson("/api/health", { headers: fsHeaders() });
   $("sys-version").textContent = health.version ? `v${health.version}` : "unknown";
   $("sys-origin").textContent = `${location.origin} (loopback only)`;
-  $("sys-workdir").textContent = workdir || "not set — the bridge's launch folder is used";
+  $("sys-workdir").textContent = workdir || "not set — the local backend's launch folder is used";
 }
 $("goto-code").addEventListener("click", () => { setSurface("code"); closeSettings(); });
 $("goto-desktop").addEventListener("click", () => { setSurface("chat"); closeSettings(); });
@@ -1325,12 +1558,12 @@ function baseName(path) {
   const parts = String(path).split(/[\\/]+/).filter(Boolean);
   return parts.length ? parts[parts.length - 1] : path;
 }
-function openFsPicker() {
-  picker.hidden = false;
+function openFsPicker(triggerElement = null) {
+  openModal(picker, triggerElement);
   fsError("");
   loadFs(workdir || "");
 }
-function closeFsPicker() { picker.hidden = true; }
+function closeFsPicker() { closeModal(picker); }
 async function loadFs(path) {
   fsError("");
   try {
@@ -1340,10 +1573,10 @@ async function loadFs(path) {
       fsPathEl.textContent = "—";
       fsRootsEl.textContent = "";
       fsListEl.textContent = "";
-      fsError("This folder browser needs the updated bridge — quit and restart `keel serve`, then reopen this window.");
+      fsError("This folder browser needs the updated backend — quit and restart `keel serve`, then reopen this window.");
       return;
     }
-    if (!r.ok) { fsError(`bridge refused the listing (http ${r.status}).`); return; }
+    if (!r.ok) { fsError(`local backend refused the listing (http ${r.status}).`); return; }
     const doc = await r.json();
     pickerPath = doc.path || "";
     fsPathEl.textContent = pickerPath;
@@ -1395,7 +1628,7 @@ function setWorkdirUI(path) {
       : "Choose the working folder — the agent's tools run inside it";
   }
   const sysWorkdir = $("sys-workdir");
-  if (sysWorkdir) sysWorkdir.textContent = workdir || "not set — the bridge's launch folder is used";
+  if (sysWorkdir) sysWorkdir.textContent = workdir || "not set — the local backend's launch folder is used";
 }
 
 /* recent working folders — kept in THIS machine's storage, capped */
@@ -1418,29 +1651,72 @@ const anyPopOpen = () => Object.values(pops).some((p) => p && !p.hidden);
 function closePops(except) {
   for (const key of Object.keys(pops)) {
     if (key === except || !pops[key]) continue;
-    pops[key].hidden = true;
-    if (chips[key]) chips[key].classList.remove("on");
+    closeModal(pops[key]);
+    if (chips[key]) {
+      chips[key].classList.remove("on");
+      chips[key].setAttribute("aria-expanded", "false");
+    }
   }
 }
-function togglePop(key) {
+function togglePop(key, triggerElement = null) {
   const pop = pops[key];
   if (!pop) return;
   const show = pop.hidden;
   closePops();
   if (!show) return;
-  pop.hidden = false;
+  openModal(pop, triggerElement || chips[key]);
   const r = chips[key].getBoundingClientRect();
   const w = pop.offsetWidth;
   pop.style.left = `${Math.max(8, Math.min(r.left - 1, window.innerWidth - w - 8))}px`;
   pop.style.bottom = `${window.innerHeight - r.top + 6}px`;
   pop.style.top = "";
   chips[key].classList.add("on");
+  chips[key].setAttribute("aria-expanded", "true");
   if (key === "folder") {
     const search = $("pop-folder-search");
     search.value = "";
     renderPopFolder("");
     search.focus();
   }
+
+  // Add keyboard navigation for popover
+  const handleKeydown = (ev) => {
+    if (key === "folder") {
+      const items = [...pop.querySelectorAll('.pop-row[role="option"]')];
+      const currentIndex = items.findIndex(item => item === document.activeElement);
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        const nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
+        items[nextIndex]?.focus();
+      } else if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        const prevIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
+        items[prevIndex]?.focus();
+      } else if (ev.key === "Escape") {
+        ev.preventDefault();
+        closePops();
+      } else if (ev.key === "Enter" || ev.key === " ") {
+        // Let the click handler handle it
+      }
+    } else if (key === "perm" || key === "env") {
+      const items = [...pop.querySelectorAll('.pop-item, .pop-sel')];
+      const currentIndex = items.findIndex(item => item === document.activeElement);
+      if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        const nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
+        items[nextIndex]?.focus();
+      } else if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        const prevIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
+        items[prevIndex]?.focus();
+      } else if (ev.key === "Escape") {
+        ev.preventDefault();
+        closePops();
+      }
+    }
+  };
+  pop.addEventListener("keydown", handleKeydown);
+  pop.dataset.hasKeydownHandler = "true";
 }
 function renderPopFolder(filter) {
   const needle = (filter || "").trim().toLowerCase();
@@ -1473,9 +1749,9 @@ function renderPopFolder(filter) {
     list.appendChild(btn);
   }
 }
-$("chip-env").addEventListener("click", (ev) => { ev.stopPropagation(); togglePop("env"); });
-$("chip-folder").addEventListener("click", (ev) => { ev.stopPropagation(); togglePop("folder"); });
-$("chip-perm").addEventListener("click", (ev) => { ev.stopPropagation(); togglePop("perm"); });
+$("chip-env").addEventListener("click", (ev) => { ev.stopPropagation(); togglePop("env", ev.currentTarget); });
+$("chip-folder").addEventListener("click", (ev) => { ev.stopPropagation(); togglePop("folder", ev.currentTarget); });
+$("chip-perm").addEventListener("click", (ev) => { ev.stopPropagation(); togglePop("perm", ev.currentTarget); });
 for (const pop of Object.values(pops)) {
   if (pop) pop.addEventListener("click", (ev) => ev.stopPropagation());
 }
@@ -1486,7 +1762,7 @@ $("pop-folder-search").addEventListener("keydown", (ev) => {
     if (value) { closePops(); applyWorkdir(value); }
   }
 });
-$("pop-folder-open").addEventListener("click", () => { closePops(); openFsPicker(); });
+$("pop-folder-open").addEventListener("click", (ev) => { closePops(); openFsPicker(ev.currentTarget); });
 $("pop-perm").addEventListener("click", (ev) => {
   const item = ev.target.closest(".pop-item");
   if (!item) return;
@@ -1503,13 +1779,13 @@ async function applyWorkdir(path) {
       method: "POST", headers: jsonHeaders(), body: JSON.stringify({ path }),
     });
     const doc = await r.json().catch(() => ({}));
-    if (!r.ok) { fsError(doc.error || `bridge refused (http ${r.status}).`); return; }
+    if (!r.ok) { fsError(doc.error || `local backend refused (http ${r.status}).`); return; }
     recordRecentDir(doc.path);
     setWorkdirUI(doc.path);
     closeFsPicker();
     systemNote(doc.path
       ? `working folder set to ${doc.path} — the agent's tools will run there.`
-      : "working folder reset — the agent runs from the bridge's folder.", "system", state.surface);
+      : "working folder reset — the agent runs from the local backend's folder.", "system", state.surface);
   } catch {
     fsError("Bridge unreachable — is `keel serve` running?");
   }
@@ -1544,7 +1820,12 @@ document.addEventListener("keydown", (ev) => {
 });
 
 /* ---------- window chrome / sidebar ---------- */
-const toggleSidebar = () => rootEl.classList.toggle("sidebar-hidden");
+const toggleSidebar = () => {
+  const hidden = rootEl.classList.toggle("sidebar-hidden");
+  const expanded = !hidden;
+  $("tgl-menu").setAttribute("aria-expanded", String(expanded));
+  $("tgl-sidebar").setAttribute("aria-expanded", String(expanded));
+};
 $("tgl-menu").addEventListener("click", toggleSidebar);
 $("tgl-sidebar").addEventListener("click", toggleSidebar);
 $("win-min").addEventListener("click", toggleSidebar);
@@ -1552,7 +1833,7 @@ $("win-restore").addEventListener("click", () => rootEl.classList.toggle("sideba
 $("win-close").addEventListener("click", () => window.close());
 $("nav-back").addEventListener("click", () => history.back());
 $("nav-forward").addEventListener("click", () => history.forward());
-$("folder-chat").addEventListener("click", openFsPicker);
+$("folder-chat").addEventListener("click", (ev) => openFsPicker(ev.currentTarget));
 document.querySelectorAll(".idea").forEach((btn) =>
   btn.addEventListener("click", () => {
     setSurface("chat");
@@ -1614,7 +1895,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 
 /* ====================================================================
    C10.1 — Interactive tutorial. Steps and progress come from the real
-   cowork.tutorial.* capabilities on the local bridge; when the bridge is
+   cowork.tutorial.* capabilities on the local backend; when the backend is
    unavailable the shipped real step content is shown with browser-only
    progress, and the UI says so instead of claiming success.
    ==================================================================== */
@@ -1681,8 +1962,8 @@ async function tourLoad() {
     tour.backend = false;
     tour.steps = TOUR_STEPS_FALLBACK;
     tour.source = err.denied
-      ? "Permission denied by the local bridge - showing this browser's progress only"
-      : "Local bridge unavailable - progress is stored in this browser only";
+      ? "Permission denied by the local backend - showing this browser's progress only"
+      : "Local backend unavailable - progress is stored in this browser only";
   }
   if (loading) loading.hidden = true;
   tour.index = tour.steps.findIndex((s) => !tour.completed.has(s.id));
@@ -1744,7 +2025,7 @@ async function tourCompleteCurrent() {
       tour.backend = false;
       tour.source = err.denied
         ? "Could not save progress (permission denied) - kept in this browser"
-        : "Local bridge unavailable - kept in this browser";
+        : "Local backend unavailable - kept in this browser";
       const src = $("tour-source"); if (src) src.textContent = tour.source;
     } finally { tourSetBusy(false); }
   }
@@ -1768,22 +2049,22 @@ async function tourSkip() {
   tourWriteLocal([]); tour.completed = new Set();
   tourSetBusy(false); closeTour();
 }
-function openTour() {
+function openTour(triggerElement = null) {
   const overlay = $("tutorial-overlay"); if (!overlay) return;
-  overlay.hidden = false;
+  openModal(overlay, triggerElement);
   tourLoad().catch((err) => {
     const status = $("tour-status");
     if (status) { status.hidden = false; status.textContent = "Error: " + err.message; }
   });
 }
 function closeTour() {
-  const overlay = $("tutorial-overlay"); if (overlay) overlay.hidden = true;
+  const overlay = $("tutorial-overlay"); if (overlay) closeModal(overlay);
   els(".tour-highlight").forEach((n) => n.classList.remove("tour-highlight"));
   try { localStorage.setItem(TOUR_SEEN, "1"); } catch { /* private mode */ }
   showFirstTip();
 }
-$("nav-tutorial")?.addEventListener("click", openTour);
-$("btn-tutorial")?.addEventListener("click", openTour);
+$("nav-tutorial")?.addEventListener("click", (ev) => openTour(ev.currentTarget));
+$("btn-tutorial")?.addEventListener("click", (ev) => openTour(ev.currentTarget));
 $("tour-close")?.addEventListener("click", closeTour);
 $("tour-backdrop")?.addEventListener("click", closeTour);
 $("tour-next")?.addEventListener("click", tourNext);
@@ -1794,9 +2075,9 @@ const WHATSNEW_FALLBACK = [
   { version: "0.1.1", title: "Local workspace, real modules",
     text: "Notebooks, spec-driven mode, offline doc packs, repository indexing and an honest status page." },
 ];
-async function openWhatsNew() {
+async function openWhatsNew(triggerElement = null) {
   const overlay = $("whatsnew-overlay"); if (!overlay) return;
-  overlay.hidden = false;
+  openModal(overlay, triggerElement);
   let items = WHATSNEW_FALLBACK;
   try {
     const doc = await tourInvoke("cowork.tutorial.whats_new", {});
@@ -1815,7 +2096,7 @@ async function openWhatsNew() {
   }
 }
 function closeWhatsNew() {
-  const overlay = $("whatsnew-overlay"); if (overlay) overlay.hidden = true;
+  const overlay = $("whatsnew-overlay"); if (overlay) closeModal(overlay);
   if ($("whatsnew-remember")?.checked) {
     try { localStorage.setItem(WHATSNEW_SEEN, "1"); } catch { /* private mode */ }
   }
@@ -1892,7 +2173,7 @@ function loadAccessibility() {
     return settings;
   }).catch(() => {
     a11y.backend = false;
-    if (status) status.textContent = "Local bridge unavailable — using this browser's settings.";
+    if (status) status.textContent = "Local backend unavailable — using this browser's settings.";
     applyLiveRegion();
     return a11y.settings;
   });
@@ -1910,7 +2191,7 @@ function saveAccessibility(patch) {
   return a11yInvoke("cowork.accessibility.set", { settings: patch })
     .then((s) => { a11y.settings = s; return s; })
     .catch(() => { const st = $("a11y-status");
-      if (st) st.textContent = "Saved in this browser only (bridge unavailable).";
+      if (st) st.textContent = "Saved in this browser only (backend unavailable).";
       return a11y.settings; });
 }
 $("a11y-spoken")?.addEventListener("change", (ev) =>
@@ -2106,7 +2387,7 @@ async function loadAdmin() {
     if (status) {
       status.hidden = false;
       status.textContent = denied
-        ? "Permission denied — the local bridge refused this read."
+        ? "Permission denied — the local backend refused this read."
         : "Could not read local state: " + String(err.message).slice(0, 200);
     }
   } finally {
@@ -2159,7 +2440,7 @@ async function loadPolicy() {
     const offline = String(err.message).includes("<!DOCTYPE") ||
       String(err.message).includes("Unexpected token");
     policyStatus(offline
-      ? "No local bridge on this page — open the installed Keel app to manage policies."
+      ? "No local backend on this page — open the installed Keel app to manage policies."
       : "Could not read policy state: " + String(err.message).slice(0, 200), true);
     const label = $("policy-active");
     if (label) label.textContent = "Unavailable on the public mirror.";

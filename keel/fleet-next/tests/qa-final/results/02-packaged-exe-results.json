@@ -1,0 +1,35 @@
+{
+  "startedAt": "2026-12-01T04:00:23.268Z",
+  "exe": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\dist\\win-unpacked\\Keel.exe",
+  "scenarios": {
+    "s1": {
+      "url": "http://127.0.0.1:64720/",
+      "title": "Keel — Unified Workspace",
+      "running": {
+        "descendants": 8,
+        "sidecar": false,
+        "uiServer": true
+      },
+      "descendantCount": 8
+    },
+    "s1AfterClose": {
+      "aliveDescendants": 0,
+      "keelExeTotal": 0
+    },
+    "s2": {
+      "url": "http://127.0.0.1:55771/?t=UEb1FjNvtc77qpf0AwkxuFoC",
+      "title": "Keel — Desktop & Code"
+    },
+    "s3": {
+      "before": 6,
+      "after": 8,
+      "secondStillAlive": false
+    }
+  },
+  "finishedAt": "2026-12-01T04:01:26.618Z",
+  "summary": {
+    "total": 12,
+    "passed": 10,
+    "failed": 2
+  }
+}

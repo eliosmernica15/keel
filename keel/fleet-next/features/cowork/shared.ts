@@ -2,6 +2,7 @@
 // returned; nothing here invents rows, files, steps or status.
 
 import type { Bot, Usage } from "@/lib/types";
+import { formatLocaleDate, formatRelativeTime } from "@/lib/utils";
 
 export interface RowView {
   key: string;
@@ -103,18 +104,14 @@ export function formatTime(ts?: string | number): string {
   if (ts == null || ts === "") return "";
   const d = typeof ts === "number" ? new Date(ts < 1e12 ? ts * 1000 : ts) : new Date(ts);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return formatLocaleDate(d, { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
 export function formatRelative(ts?: string | number): string {
   if (ts == null || ts === "") return "";
   const d = typeof ts === "number" ? new Date(ts < 1e12 ? ts * 1000 : ts) : new Date(ts);
   if (Number.isNaN(d.getTime())) return "";
-  const secs = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000));
-  if (secs < 60) return `${secs}s ago`;
-  if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
-  if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
-  return `${Math.floor(secs / 86400)}d ago`;
+  return formatRelativeTime(d);
 }
 
 export function formatDuration(ms: number): string {

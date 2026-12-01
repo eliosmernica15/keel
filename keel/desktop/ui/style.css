@@ -84,7 +84,7 @@
   --edge-dim: rgba(46, 32, 14, .09);
   --hover-strong: rgba(46, 32, 14, .09);
   --text: #241f1a;
-  --muted: #6f685f;
+  --muted: #544f4a;
   --hover: rgba(46, 32, 14, .06);
   --accent: #8a5a07;
   --accent-2: #a5660a;
@@ -123,7 +123,7 @@
     --edge-dim: rgba(46, 32, 14, .09);
     --hover-strong: rgba(46, 32, 14, .09);
     --text: #241f1a;
-    --muted: #6f685f;
+    --muted: #544f4a;
     --hover: rgba(46, 32, 14, .06);
     --accent: #8a5a07;
     --accent-2: #a5660a;
@@ -171,6 +171,42 @@ svg { flex: none; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--hl); outline-offset: 1px; border-radius: 4px; }
 
+/* Visually hidden utility for accessible labels */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skip to main content link */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 24px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 0 0 8px 8px;
+  z-index: 10000;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: top 0.2s ease;
+}
+.skip-link:focus {
+  top: 0;
+  outline: 2px solid var(--hl);
+  outline-offset: 2px;
+}
+
 .app { height: 100%; position: relative; z-index: 1; }
 .hidden { display: none !important; }
 [hidden] { display: none !important; }
@@ -210,10 +246,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .scroll::-webkit-scrollbar { width: 8px; }
 .scroll::-webkit-scrollbar-thumb { background: #4a4441; border-radius: 6px; }
 
-.nav a { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 11px; border-radius: 8px;
-  color: var(--text); cursor: pointer; margin-bottom: 2px; user-select: none; }
-.nav a:hover, .nav a.on { background: var(--panel-2); }
-.nav a svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+.nav button { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 11px; border-radius: 8px;
+  color: var(--text); cursor: pointer; margin-bottom: 2px; user-select: none; background: transparent; border: 0; font: inherit; width: 100%; text-align: left; }
+.nav button:hover, .nav button.on { background: var(--panel-2); }
+.nav button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
 
 .lbl { display: flex; align-items: center; justify-content: space-between; height: 26px; padding: 0 8px;
   margin-top: 18px; color: var(--muted); font-family: var(--mono); font-size: 10px;
@@ -225,8 +261,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .recents { display: flex; flex-direction: column; gap: 1px; margin-top: 4px; }
 .item { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 10px; border-radius: 8px;
-  color: var(--text); cursor: pointer; font-size: 12.5px; user-select: none; overflow: hidden; }
-.item:hover, .item.on { background: var(--panel-2); }
+  color: var(--text); cursor: pointer; font-size: 12.5px; user-select: none; overflow: hidden;
+  background: transparent; border: 0; font: inherit; width: 100%; text-align: left; }
+.item:hover, .item.on, .item:focus-visible { background: var(--panel-2); }
+.item:focus-visible { outline: 2px solid var(--hl); outline-offset: -2px; }
 .item .ic { width: 14px; height: 14px; color: var(--muted); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .item .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item .pin { width: 20px; height: 20px; display: grid; place-items: center; color: var(--muted); border-radius: 5px; opacity: 0; }
@@ -419,6 +457,66 @@ main { position: fixed; top: 38px; bottom: 26px; left: var(--sidew); right: 0; z
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   body::before, body::after { display: none; }
+}
+
+/* High contrast mode support - forced colors */
+@media (forced-colors: active) {
+  :root {
+    --pagebg: Canvas;
+    --win: Canvas;
+    --frame: Canvas;
+    --pop: Canvas;
+    --pop-2: Canvas;
+    --bar: Canvas;
+    --panel: Canvas;
+    --panel-2: Canvas;
+    --panel-3: Canvas;
+    --edge: CanvasText;
+    --edge-dim: CanvasText;
+    --hover-strong: Highlight;
+    --text: CanvasText;
+    --muted: GrayText;
+    --hover: Highlight;
+    --accent: Highlight;
+    --accent-2: Highlight;
+    --accent-dim: Highlight;
+    --hl: Highlight;
+    --ok: CanvasText;
+    --warn: CanvasText;
+    --danger: CanvasText;
+    --on-accent: Canvas;
+    --user-bg: Highlight;
+    --assistant-bg: Canvas;
+    --tool-bg: Canvas;
+    --code-bg: Canvas;
+    --code-text: CanvasText;
+    --o1: none;
+    --o2: none;
+    --shadow: none;
+  }
+  body::before, body::after { display: none; }
+  .skip-link { background: Highlight; color: Canvas; }
+  button:focus-visible, a:focus-visible, [role="button"]:focus-visible,
+  [role="tab"]:focus-visible, [role="menuitem"]:focus-visible,
+  input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .seg button.on { background: Highlight; color: Canvas; }
+  .item:hover, .item.on { background: Highlight; color: Canvas; }
+  .nav button:hover, .nav button.on { background: Highlight; color: Canvas; }
+  .ctx-item:hover, .ctx-item:focus-visible { background: Highlight; color: Canvas; }
+  .fly-item:hover { background: Highlight; color: Canvas; }
+  .pop-row:hover { background: Highlight; color: Canvas; }
+  .picker-row:hover { background: Highlight; color: Canvas; }
+  .comp:focus-within, .composer:focus-within { border-color: Highlight; }
+  .switch-row input[role="switch"]:checked { background: Highlight; border-color: Highlight; }
+  .switch-row input[role="switch"]:checked::after { background: Canvas; }
+  .btn-primary { border-color: Highlight; background: Highlight; color: Canvas; }
+  .btn-ghost { border-color: CanvasText; color: CanvasText; }
+  .btn-ghost:hover { background: Highlight; color: Canvas; }
+  .card { border-color: CanvasText; }
+  .provider-row.is-linked { border-color: CanvasText; }
 }
 
 @media (max-width: 900px) {

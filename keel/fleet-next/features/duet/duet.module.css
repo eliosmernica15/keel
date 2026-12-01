@@ -86,7 +86,7 @@
 .hint { margin: 8px 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .muted { color: var(--muted); font-size: 12px; }
 .mono { font-family: var(--font-mono, "JetBrains Mono", monospace); font-size: 12px; }
-.note { margin: 8px 12px; padding: 8px 10px; border-left: 2px solid var(--info); background: var(--panel); color: var(--muted); font-size: 12px; line-height: 1.5; }
+.note { margin: 8px 12px; padding: 8px 10px; border-left: 2px solid var(--info); background: var(--panel); color: var(--muted); font-size: 12px; line-height: 1.55; }
 .rowGap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .errorBox { margin: 10px 12px; padding: 9px 11px; border: 1px solid var(--danger); border-radius: 8px; background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 
@@ -109,7 +109,8 @@
 .contextTabs { padding: 6px 8px 0; border-bottom: 1px solid var(--line); }
 .contextBody { display: flex; flex: 1; min-height: 0; min-width: 0; flex-direction: column; }
 
-/* Duet pair — two modes in one workspace. Layout only; existing tokens. */
+/* ===================== Duet Pair — Split Editor Layout ===================== */
+
 .pairWorkbench { display: flex; flex: 1; min-height: 0; min-width: 0; flex-direction: column; }
 .pairModeBar { display: flex; align-items: center; gap: 4px; padding: 7px 12px; border-bottom: 1px solid var(--line); }
 .pairModeButton {
@@ -141,6 +142,35 @@
 .commentSuggestion { margin: 0; padding: 0 9px 9px; color: var(--body); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
 .commentActions { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 9px 9px; }
 
+/* Split editor — agent view / your view */
+.splitEditor { display: flex; flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
+.splitPane { display: flex; flex: 1; min-height: 0; min-width: 0; flex-direction: column; overflow: hidden; position: relative; }
+.splitPane:first-child { border-right: 1px solid var(--line); }
+.splitResizeHandle { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 10; }
+.splitResizeHandle:hover { background: var(--accent); opacity: 0.3; }
+.splitResizeHandle:active { background: var(--accent); opacity: 0.6; }
+.splitPaneHead {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted); border-bottom: 1px solid var(--line); background: var(--win);
+}
+.splitPaneLabel { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.splitPaneLabel .driverBadge { font-size: 10px; padding: 1px 5px; border-radius: 4px; }
+.splitPaneLabel .driverBadge.you { background: var(--success-soft); color: var(--success); }
+.splitPaneLabel .driverBadge.agent { background: var(--accent-soft); color: var(--accent); }
+
+/* Ghost text completions overlay */
+.ghostOverlay { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+.ghostLine { position: absolute; left: 12px; right: 12px; pointer-events: none; font-family: var(--font-mono, "JetBrains Mono", monospace); font-size: 12px; line-height: 1.6; color: var(--ghost-text, #888); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.ghostCursor { position: absolute; width: 2px; height: 1.2em; background: var(--accent); animation: ghostBlink 1s ease-in-out infinite; }
+@keyframes ghostBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* Cursor indicator in Live Pair */
+.cursorIndicator { position: fixed; bottom: 80px; right: 20px; z-index: 50; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: var(--card); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font-size: 12px; }
+.cursorIndicator.visible { animation: slideIn 0.2s ease-out; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.cursorIndicator.hidden { display: none; }
+
 /* Review pair — identity and review state from real bridge bots/rows. */
 .pair { display: flex; flex: 1; min-height: 0; min-width: 0; flex-direction: column; overflow: auto; }
 .pairCards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
@@ -166,8 +196,48 @@
 .centered { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 12px; }
 .centered p { margin: 0; }
 
+/* Inline diff comment gutter */
+.diffView { flex: 1; min-height: 0; min-width: 0; overflow: auto; position: relative; }
+.diffLine { display: flex; min-height: 24px; line-height: 1.6; font-family: var(--font-mono, "JetBrains Mono", monospace); font-size: 12px; }
+.diffGutter { width: 48px; flex: none; display: flex; align-items: flex-start; justify-content: center; padding: 2px 4px; border-right: 1px solid var(--line); background: var(--side); position: relative; }
+.diffLineNumber { color: var(--muted); font-size: 11px; user-select: none; }
+.diffCommentAnchor { position: absolute; right: -8px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; border-radius: 50%; background: var(--info); border: 2px solid var(--card); cursor: pointer; opacity: 0; transition: opacity 0.15s ease; display: flex; align-items: center; justify-content: center; }
+.diffCommentAnchor:hover, .diffCommentAnchor.visible { opacity: 1; background: var(--accent); }
+.diffCommentAnchor::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--card); }
+.diffContent { flex: 1; min-width: 0; padding: 2px 8px; overflow-wrap: anywhere; }
+.diffContent.added { background: color-mix(in srgb, var(--success) 10%, transparent); }
+.diffContent.removed { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.diffContent.context { background: transparent; }
+.diffCommentPopover { position: absolute; left: calc(100% + 8px); top: 0; z-index: 30; min-width: 280px; max-width: 400px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); box-shadow: var(--shadow); animation: popoverIn 0.15s ease-out; }
+@keyframes popoverIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+.diffCommentPopover .commentHead { margin: 0 -12px 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.diffCommentPopover .commentBody { margin: 0; font-size: 12px; line-height: 1.5; white-space: pre-wrap; }
+.diffCommentPopover .commentActions { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); display: flex; gap: 6px; }
+
+/* Hand-off toggle */
+.handoffToggle { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; cursor: pointer; transition: all 0.15s ease; }
+.handoffToggle:hover { background: var(--win); border-color: var(--line-strong); }
+.handoffToggle.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.handoffToggle .icon { display: inline-flex; }
+.handoffToggle kbd { padding: 1px 5px; border-radius: 3px; border: 1px solid var(--line); background: var(--code); font-size: 10px; font-family: var(--font-mono, "JetBrains Mono", monospace); }
+
+/* Browser tab - Playwright-backed */
+.browserTab { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.browserTabHead { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--win); }
+.browserTabUrl { flex: 1; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--code); font-family: var(--font-mono, "JetBrains Mono", monospace); font-size: 12px; color: var(--text); }
+.browserTabUrl input { flex: 1; border: 0; background: transparent; color: inherit; font: inherit; outline: none; }
+.browserTabActions { display: flex; gap: 4px; }
+.browserViewport { flex: 1; position: relative; background: var(--editor); overflow: hidden; }
+.browserViewport iframe { width: 100%; height: 100%; border: 0; }
+.browserLoading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--editor); z-index: 5; }
+.browserError { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: var(--editor); color: var(--muted); text-align: center; z-index: 5; }
+.browserError button { margin-top: 12px; }
+
 @media (max-width: 900px) {
   .pairCards { grid-template-columns: minmax(0, 1fr); }
+  .splitEditor { flex-direction: column; }
+  .splitPane:first-child { border-right: none; border-bottom: 1px solid var(--line); }
+  .splitResizeHandle { top: auto; bottom: -4px; right: 0; width: 100%; height: 8px; cursor: row-resize; }
 }
 
 @media (max-width: 900px) {
@@ -178,4 +248,149 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :global(html[data-reduced-motion="false"]) .tab { transition: background .12s var(--ease-out), color .12s var(--ease-out); }
+}
+
+/* ===================== responsive: mobile / touch ===================== */
+
+/* Minimum usable width for Duet - never shrink below this */
+@media (max-width: 1100px) {
+  .duet {
+    min-width: 320px;
+  }
+  .main {
+    min-width: 320px;
+  }
+  .pane {
+    min-width: 320px;
+  }
+  .filePane {
+    min-width: 320px;
+  }
+  .tabbar {
+    padding: 5px 8px;
+    min-height: 44px;
+  }
+  .projectSelect {
+    min-width: 120px;
+    max-width: 200px;
+  }
+  .tabText { max-width: 140px; }
+}
+
+/* Touch-friendly targets on mobile */
+@media (hover: none) and (pointer: coarse) {
+  /* Larger tap targets for all interactive elements in Duet */
+  .tab,
+  .tabClose,
+  .projectSelect,
+  .IconButton,
+  .tabsStrip button,
+  .tabActions button,
+  .menu button,
+  .paneHead button,
+  .panelHead button,
+  .searchRow input,
+  .fileItem,
+  .pairModeButton,
+  .pairSelect,
+  .pairActionRow button,
+  .gate button,
+  .contextTabs button,
+  .dialog .keel-btn,
+  .tabs button,
+  .tabClose,
+  .closeButton,
+  .quickItem,
+  .handoffToggle,
+  .diffCommentAnchor,
+  .browserTabActions button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Larger form controls - prevent zoom on iOS */
+  .projectSelect,
+  .searchRow input,
+  .fileItem,
+  .pairSelect,
+  .pairActionRow input,
+  .pairActionRow select,
+  .contextTabs select,
+  .tabs input,
+  .browserTabUrl input {
+    font-size: 16px;
+  }
+
+  /* Larger tab close buttons */
+  .tabClose { width: 28px; height: 28px; }
+
+  /* Larger tab bar items */
+  .tab { padding: 8px 10px; min-height: 44px; }
+  .tabText { max-width: 160px; }
+
+  /* Larger dialog buttons */
+  .gateActions .keel-btn { min-height: 44px; }
+  .formActions .keel-btn { min-height: 44px; }
+
+  /* Larger handoff toggle */
+  .handoffToggle { padding: 10px 16px; min-height: 44px; }
+}
+
+/* Better drawer positioning on mobile - ensure content doesn't get cut off */
+@media (max-width: 1100px) {
+  .drawer {
+    box-shadow: var(--k-shadow-md);
+    background: var(--k-side);
+  }
+  [data-narrow="true"] .drawer.explorer {
+    left: 0;
+    right: auto;
+    width: min(320px, 86vw) !important;
+  }
+  [data-narrow="true"] .drawer.context {
+    right: 0;
+    left: auto;
+    width: min(340px, 86vw) !important;
+  }
+}
+
+/* Landscape mobile: ensure content isn't cut off */
+@media (max-height: 500px) and (orientation: landscape) {
+  .duet {
+    height: 100vh;
+  }
+  .tabbar { flex-wrap: nowrap; }
+  .projectSelect { max-width: 160px; }
+  .tabsStrip { flex-basis: auto; order: 0; }
+}
+
+/* Safe area insets for notched devices */
+@supports (padding: max(0px)) {
+  .duet {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .tabbar {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+  .drawer.explorer {
+    left: env(safe-area-inset-left);
+  }
+  .drawer.context {
+    right: env(safe-area-inset-right);
+  }
+}
+
+/* Prevent horizontal overflow on narrow screens */
+@media (max-width: 1100px) {
+  .body {
+    overflow-x: hidden;
+  }
+  .tabsStrip {
+    -webkit-overflow-scrolling: touch;
+  }
+  .pane, .filePane {
+    min-width: 320px;
+  }
 }

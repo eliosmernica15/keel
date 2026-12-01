@@ -11,6 +11,7 @@ import { useApp } from "@/lib/state";
 import type { DesktopPage, Surface } from "@/lib/types";
 import { Icon, KeelMark, type IconName } from "@/components/icons";
 import { Button, Dialog } from "@/components/ui";
+import { formatShortcut } from "@/lib/utils";
 import s from "./desktop.module.css";
 
 export type DesktopMode = "chat" | "code";
@@ -187,23 +188,23 @@ export default function DesktopSidebar(props: DesktopSidebarProps) {
   const menuItems = (group: MenuGroup): Array<{ label: string; icon?: IconName; hint?: string; run: () => void; disabled?: boolean }> => {
     switch (group) {
       case "File": return [
-        { label: "New task", icon: "plus", hint: "Ctrl+N", run: props.onNewTask },
+        { label: "New task", icon: "plus", hint: formatShortcut("cmd+n"), run: props.onNewTask },
         { label: "New project", icon: "folder", run: props.onNewProject },
-        { label: "Open folder…", icon: "folder", hint: "Ctrl+Shift+O", run: props.onOpenFolder },
-        { label: "Command palette…", icon: "command", hint: "Ctrl+K", run: props.onCommandPalette },
+        { label: "Open folder…", icon: "folder", hint: formatShortcut("cmd+shift+o"), run: props.onOpenFolder },
+        { label: "Command palette…", icon: "command", hint: formatShortcut("cmd+k"), run: props.onCommandPalette },
       ];
       case "Edit": return [
-        { label: "Undo", hint: "Ctrl+Z", run: () => props.onEditCommand("undo") },
-        { label: "Redo", hint: "Ctrl+Y", run: () => props.onEditCommand("redo") },
-        { label: "Cut", hint: "Ctrl+X", run: () => props.onEditCommand("cut") },
-        { label: "Copy", hint: "Ctrl+C", run: () => props.onEditCommand("copy") },
-        { label: "Paste", hint: "Ctrl+V", run: () => props.onEditCommand("paste") },
+        { label: "Undo", hint: formatShortcut("cmd+z"), run: () => props.onEditCommand("undo") },
+        { label: "Redo", hint: formatShortcut("cmd+y"), run: () => props.onEditCommand("redo") },
+        { label: "Cut", hint: formatShortcut("cmd+x"), run: () => props.onEditCommand("cut") },
+        { label: "Copy", hint: formatShortcut("cmd+c"), run: () => props.onEditCommand("copy") },
+        { label: "Paste", hint: formatShortcut("cmd+v"), run: () => props.onEditCommand("paste") },
         { label: "Delete", run: () => props.onEditCommand("delete") },
-        { label: "Select all", hint: "Ctrl+A", run: () => props.onEditCommand("selectAll") },
-        { label: "Find…", hint: "Ctrl+F", run: props.onCommandPalette },
+        { label: "Select all", hint: formatShortcut("cmd+a"), run: () => props.onEditCommand("selectAll") },
+        { label: "Find…", hint: formatShortcut("cmd+f"), run: props.onCommandPalette },
       ];
       case "View": return [
-        { label: "Command palette…", hint: "Ctrl+K", run: props.onCommandPalette },
+        { label: "Command palette…", hint: formatShortcut("cmd+k"), run: props.onCommandPalette },
         { label: "Toggle sidebar", icon: "panel", hint: "[", run: props.onToggleSidebar },
         { label: "Toggle context panel", icon: "panel", hint: "\\", run: props.onToggleContext },
         { label: "Toggle terminal", icon: "terminal", run: props.onToggleTerminal },

@@ -392,6 +392,33 @@ function Shell() {
             </button>
           ))}
         </div>
+
+        {/* Mobile tab bar for narrow views - shows Nav and Context panel toggles */}
+        <div className="keel-mobile-tabs" role="tablist" aria-label="Panel navigation">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={app.sidebarOpen}
+            aria-controls="keel-sidebar"
+            className={app.sidebarOpen ? "is-active" : ""}
+            onClick={() => app.setSidebarOpen(!app.sidebarOpen)}
+            title="Navigation"
+          >
+            <Icon name="menu" size={18} />
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={app.rightPanelOpen}
+            aria-controls="keel-right"
+            className={app.rightPanelOpen ? "is-active" : ""}
+            onClick={() => app.setRightPanelOpen(!app.rightPanelOpen)}
+            title="Context panel"
+          >
+            <Icon name="panel" size={18} />
+          </button>
+        </div>
+
         <div className="keel-topbar__spacer" />
         <div className="keel-context-chip" title="Local-first workspace"><Icon name="shield" size={14} /> Local workspace</div>
         <IconButton label={`Command palette (${cmdKey()})`} onClick={() => app.setCommandOpen(true)}><Icon name="command" /></IconButton>
@@ -536,7 +563,27 @@ function Shell() {
         {app.notices.map((n) => (
           <div key={n.id} className={`keel-notice keel-notice--${n.kind}`} role={n.kind === "error" ? "alert" : "status"}>
             <Icon name={n.kind === "success" ? "check" : n.kind === "error" ? "error" : n.kind === "warning" ? "warning" : "info"} size={16} />
-            <span className="keel-notice__text">{n.message}</span>
+            <div className="keel-notice__content">
+              {n.title && <span className="keel-notice__title">{n.title}</span>}
+              <span className="keel-notice__text">{n.message}</span>
+              {n.actions && n.actions.length > 0 && (
+                <div className="keel-notice__actions">
+                  {n.actions.map((action, index) => (
+                    <Button
+                      key={index}
+                      variant={action.variant === "secondary" ? "ghost" : "primary"}
+                      size="sm"
+                      onClick={() => {
+                        action.onClick();
+                        app.dismissNotice(n.id);
+                      }}
+                    >
+                      {action.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
             <IconButton label="Dismiss notification" onClick={() => app.dismissNotice(n.id)}><Icon name="close" size={13} /></IconButton>
           </div>
         ))}

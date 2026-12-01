@@ -25,7 +25,15 @@ def test_package_config_builds_native_installers_on_every_os():
                for target in mac_targets)
     assert any(target["target"] == "pkg" and "x64" in target["arch"]
                for target in mac_targets)
-    assert not any(target["target"] in {"dmg", "zip"} for target in mac_targets)
+    # macOS now ships DMG and ZIP as alternatives (not primary)
+    assert any(target["target"] == "dmg" and "arm64" in target["arch"]
+               for target in mac_targets)
+    assert any(target["target"] == "dmg" and "x64" in target["arch"]
+               for target in mac_targets)
+    assert any(target["target"] == "zip" and "arm64" in target["arch"]
+               for target in mac_targets)
+    assert any(target["target"] == "zip" and "x64" in target["arch"]
+               for target in mac_targets)
     linux_targets = package["build"]["linux"]["target"]
     assert "deb" in linux_targets and "rpm" in linux_targets
     assert "AppImage" not in linux_targets
@@ -38,11 +46,15 @@ def test_release_manifest_expects_all_native_platform_artifacts():
         "Keel-Setup-0.1.1.exe",
         "Keel-0.1.1-macos-arm64.pkg",
         "Keel-0.1.1-macos-x64.pkg",
+        "Keel-0.1.1-macos-arm64.dmg",
+        "Keel-0.1.1-macos-x64.dmg",
+        "Keel-0.1.1-macos-arm64.zip",
+        "Keel-0.1.1-macos-x64.zip",
         "Keel-0.1.1-linux-amd64.deb",
         "Keel-0.1.1-linux-x86_64.rpm",
     ):
         assert expected in names
-    assert not any("AppImage" in n or ".dmg" in n or ".zip" in n for n in names)
+    assert not any("AppImage" in n for n in names)
 
 
 def test_generated_fallback_exposes_intel_pkg_and_rpm_alternatives():

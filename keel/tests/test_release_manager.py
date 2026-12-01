@@ -41,6 +41,10 @@ ARTIFACTS = {
     "Keel-Setup-0.1.3.exe": b"windows-installer-bytes",
     "Keel-0.1.3-macos-arm64.pkg": b"macos-arm64-pkg-bytes",
     "Keel-0.1.3-macos-x64.pkg": b"macos-intel-pkg-bytes",
+    "Keel-0.1.3-macos-arm64.dmg": b"macos-arm64-dmg-bytes",
+    "Keel-0.1.3-macos-x64.dmg": b"macos-x64-dmg-bytes",
+    "Keel-0.1.3-macos-arm64.zip": b"macos-arm64-zip-bytes",
+    "Keel-0.1.3-macos-x64.zip": b"macos-x64-zip-bytes",
     "Keel-0.1.3-linux-amd64.deb": b"linux-deb-bytes",
     "Keel-0.1.3-linux-x86_64.rpm": b"linux-rpm-bytes",
 }
@@ -62,7 +66,7 @@ def test_version_sync_ok() -> None:
 def test_expected_filenames() -> None:
     names = common.expected_filenames(VERSION)
     assert set(names) == set(ARTIFACTS)
-    assert len(names) == 5
+    assert len(names) == 9
 
 
 def test_find_and_validate_artifacts(artifacts: Path) -> None:
@@ -112,8 +116,12 @@ def test_build_download_manifest(artifacts: Path) -> None:
     macos_alts = manifest["channels"]["macos"]["alternatives"]
     assert [a["file"] for a in macos_alts] == [
         "Keel-0.1.3-macos-x64.pkg",
+        "Keel-0.1.3-macos-arm64.dmg",
+        "Keel-0.1.3-macos-x64.dmg",
+        "Keel-0.1.3-macos-arm64.zip",
+        "Keel-0.1.3-macos-x64.zip",
     ]
-    assert macos_alts[0]["arch"] == "x64"
+    assert manifest["channels"]["macos"]["alternatives"][0]["arch"] == "x64"
     assert manifest["channels"]["linux"]["file"] == "Keel-0.1.3-linux-amd64.deb"
     linux_alts = manifest["channels"]["linux"]["alternatives"]
     assert [a["file"] for a in linux_alts] == [
@@ -125,7 +133,7 @@ def test_build_release_manifest(artifacts: Path) -> None:
     validated = common.validate_artifacts(artifacts, VERSION)
     base = "https://github.com/eliosmernica15/keel/releases/download"
     manifest = common.build_release_manifest(validated, VERSION, TAG, base)
-    assert len(manifest["files"]) == 5
+    assert len(manifest["files"]) == 9
     assert all(f["url"].startswith("https://github.com/") for f in manifest["files"])
     assert manifest["checksums_file"] == "RELEASE-SHA256SUMS.txt"
 

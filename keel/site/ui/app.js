@@ -12,23 +12,82 @@
 const $ = (id) => document.getElementById(id);
 const rootEl = document.querySelector(".app");
 
-const threads = { chat: $("thread-chat"), code: $("thread-code") };
-const views = { chat: $("view-chat"), code: $("view-code") };
-const prompts = { chat: $("prompt-chat"), code: $("prompt-code") };
-const sendBtns = { chat: $("btn-send-chat"), code: $("btn-send-code") };
+/* ========================================================================
+   UNIFIED APPLICATION SHELL - New Components
+   ======================================================================== */
+
+// Shell state
+const shellState = {
+  railCollapsed: false,
+  contextOpen: false,
+  contextWidth: 360,
+  railWidth: 240,
+  activeContextTab: "files",
+  notifications: [],
+  commandPaletteOpen: false,
+  projectSelectorOpen: false,
+  notificationsOpen: false,
+  userMenuOpen: false,
+  surface: "cowork", // cowork, code, duet, fleet
+  project: null,
+  connectionStatus: "connecting", // connecting, connected, disconnected
+};
+
+// Surface configuration
+const surfaces = {
+  cowork: { id: "cowork", name: "Cowork", icon: "chat", viewId: "view-cowork", threadId: "thread-cowork", promptId: "prompt-cowork", formId: "form-cowork", sendBtnId: "btn-send-cowork", attachBtnId: "attach-cowork", heroId: "hero-cowork" },
+  code: { id: "code", name: "Code", icon: "code", viewId: "view-code", threadId: "thread-code", promptId: "prompt-code", formId: "form-code", sendBtnId: "btn-send-code", attachBtnId: "attach-code", heroId: "start-code" },
+  duet: { id: "duet", name: "Duet", icon: "duet", viewId: "view-duet", threadId: "thread-duet", promptId: "prompt-duet", formId: "form-duet", sendBtnId: "btn-send-duet", attachBtnId: "attach-duet", heroId: "hero-duet" },
+  fleet: { id: "fleet", name: "Fleet", icon: "fleet", viewId: "view-fleet", threadId: "thread-fleet", promptId: null, formId: null, sendBtnId: null, attachBtnId: null, heroId: "hero-fleet" },
+};
+
+const surfaceIds = Object.keys(surfaces);
+let currentSurface = "cowork";
+
+// Threads and views for all surfaces
+const threads = {
+  cowork: $("thread-cowork"),
+  code: $("thread-code"),
+  duet: $("thread-duet"),
+  fleet: $("thread-fleet"),
+};
+
+const views = {
+  cowork: $("view-cowork"),
+  code: $("view-code"),
+  duet: $("view-duet"),
+  fleet: $("view-fleet"),
+};
+
+const prompts = {
+  cowork: $("prompt-cowork"),
+  code: $("prompt-code"),
+  duet: $("prompt-duet"),
+  fleet: null,
+};
+
+const sendBtns = {
+  cowork: $("btn-send-cowork"),
+  code: $("btn-send-code"),
+  duet: $("btn-send-duet"),
+  fleet: null,
+};
 
 const state = {
   running: false,
   runSurface: null,
-  surface: "chat",
+  surface: "cowork",
   sessionId: null,
   turns: 0,
   tokens: 0,
 };
-// Product surfaces: chat = Keel Cowork (knowledge work), code = Keel Code.
-// Surface IDs stay `chat`/`code` for persisted-session compatibility; the
-// labels now match the actual products and the backend surface registry.
-const surfaceName = { chat: "Keel Cowork", code: "Keel Code" };
+
+const surfaceName = {
+  cowork: "Keel Cowork",
+  code: "Keel Code",
+  duet: "Keel Duet",
+  fleet: "Keel Fleet"
+};
 
 /* ====================================================================
    mirror build — client-side provider engine (no local bridge exists).
@@ -225,8 +284,7 @@ async function loadSurfaceConfig() {
     applySurfaceBadge();
   } catch { /* the mirror works without the bridge */ }
 }
-$("seg-chat").addEventListener("click", () => setSurface("chat"));
-$("seg-code").addEventListener("click", () => setSurface("code"));
+// Surface switcher event listeners are now handled in initSurfaceSwitcher()
 
 /* ===================================================================== bridge */
 /* mirror build - no local bridge exists. Chat streams client-side to the
@@ -255,7 +313,7 @@ async function mirrorSend(payload) {
     ? payload.provider : null;
   const picked = named || configured;
   if (!picked) {
-    appendMessage("assistant", surface === "code" ? "keel code" : "keel", (body) => {
+    appendMessage("assistant", surface === "code" ? "keel code" : surface === "cowork" ? "keel" : "keel", (body) => {
       body.textContent = mirrorNote;
     }, surface);
     bumpUsage("replies");
@@ -282,7 +340,7 @@ async function mirrorSend(payload) {
     messages[messages.length - 1] = { role: "user", content: parts };
   }
   const holder = { body: null };
-  appendMessage("assistant", surface === "code" ? "keel code" : "keel", (body) => {
+  appendMessage("assistant", surface === "code" ? "keel code" : surface === "cowork" ? "keel" : "keel", (body) => {
     holder.body = body;
     body.textContent = "";
   }, surface);
@@ -424,7 +482,7 @@ async function restoreAgentSession(surface) {
                           { headers: fsHeaders() });
     if (!r.ok) return;
     const doc = await r.json();
-    const label = surface === "code" ? "keel code" : "keel";
+    const label = surface === "code" ? "keel code" : surface === "cowork" ? "keel" : "keel";
     for (const m of doc.messages || []) {
       const isUser = m.role === "user";
       appendMessage(isUser ? "user" : "assistant", isUser ? "you" : label,
@@ -439,7 +497,7 @@ async function restoreAgentSession(surface) {
 
 function streamAppend(text, surface) {
   if (!agent.streamEl) {
-    const label = surface === "code" ? "keel code" : "keel";
+    const label = surface === "code" ? "keel code" : surface === "cowork" ? "keel" : "keel";
     agent.streamEl = appendMessage("assistant", label, (body) => { body.textContent = ""; }, surface)
       .querySelector(".body");
   }
@@ -597,7 +655,7 @@ function agentEvent(evt, surface) {
     case "assistant":
       if (agent.streamEl) streamCommit();
       else if (evt.text) {
-        const label = surface === "code" ? "keel code" : "keel";
+        const label = surface === "code" ? "keel code" : surface === "cowork" ? "keel" : "keel";
         appendMessage("assistant", label, (body) => { body.textContent = evt.text; }, surface);
       }
       return;
@@ -727,13 +785,23 @@ function el(tag, props, ...children) {
 const threadOf = (surface) => threads[surface] || threads[state.surface];
 
 function hideEmptyState(surface) {
-  const id = surface === "chat" ? "hero-chat" : "start-code";
-  const target = $(id);
+  const heroIds = {
+    cowork: "hero-cowork",
+    code: "start-code",
+    duet: "hero-duet",
+    fleet: "hero-fleet"
+  };
+  const target = $(heroIds[surface]);
   if (target) target.classList.add("hidden");
 }
 function showEmptyState(surface) {
-  const id = surface === "chat" ? "hero-chat" : "start-code";
-  const target = $(id);
+  const heroIds = {
+    cowork: "hero-cowork",
+    code: "start-code",
+    duet: "hero-duet",
+    fleet: "hero-fleet"
+  };
+  const target = $(heroIds[surface]);
   if (target) target.classList.remove("hidden");
 }
 
@@ -999,10 +1067,12 @@ async function send(surface) {
 function handleEnter(ev, surface) {
   if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); send(surface); }
 }
-$("form-chat").addEventListener("submit", (ev) => { ev.preventDefault(); send("chat"); });
+$("form-cowork").addEventListener("submit", (ev) => { ev.preventDefault(); send("cowork"); });
 $("form-code").addEventListener("submit", (ev) => { ev.preventDefault(); send("code"); });
-prompts.chat.addEventListener("keydown", (ev) => handleEnter(ev, "chat"));
+$("form-duet").addEventListener("submit", (ev) => { ev.preventDefault(); send("duet"); });
+prompts.cowork.addEventListener("keydown", (ev) => handleEnter(ev, "cowork"));
 prompts.code.addEventListener("keydown", (ev) => handleEnter(ev, "code"));
+prompts.duet.addEventListener("keydown", (ev) => handleEnter(ev, "duet"));
 /* ================================================================ attachments
    The + (Add) button opens a per-surface attach menu:
 
@@ -1014,7 +1084,7 @@ prompts.code.addEventListener("keydown", (ev) => handleEnter(ev, "code"));
    .zip archives are unpacked in the browser (stored + deflate entries) —
    text files come along as inline context. Attachments are inlined into
    the next message. Caps: 8 files, 4 MB each, 12 MB total. */
-const attachments = { chat: [], code: [] };
+const attachments = { cowork: [], code: [], duet: [] };
 const ATTACH_MAX_FILES = 8;
 const ATTACH_MAX_FILE = 4 * 1024 * 1024;
 const ATTACH_MAX_TOTAL = 12 * 1024 * 1024;
@@ -1212,11 +1282,11 @@ function closeAttachMenu() {
   const menu = $("attach-menu");
   if (!menu) return;
   menu.hidden = true;
-  for (const id of ["attach-chat", "attach-code"]) $(id).classList.remove("on");
+  for (const id of ["attach-cowork", "attach-code", "attach-duet"]) $(id).classList.remove("on");
 }
 function openAttachMenu(surface) {
   const menu = $("attach-menu");
-  const btn = $(surface === "code" ? "attach-code" : "attach-chat");
+  const btn = $(surface === "code" ? "attach-code" : surface === "duet" ? "attach-duet" : "attach-cowork");
   $("attach-menu-files").querySelector(".ctx-label").textContent = surface === "code"
     ? "Attach files (any type)…"
     : "Attach files (docs, images, spreadsheets, code)…";
@@ -1236,8 +1306,8 @@ function toggleAttachMenu(surface) {
   closeAttachMenu();
   if (opening) openAttachMenu(surface);
 }
-for (const surface of ["chat", "code"]) {
-  $(surface === "code" ? "attach-code" : "attach-chat").addEventListener("click", (ev) => {
+for (const surface of ["cowork", "code", "duet"]) {
+  $(surface === "code" ? "attach-code" : surface === "duet" ? "attach-duet" : "attach-cowork").addEventListener("click", (ev) => {
     ev.stopPropagation();
     toggleAttachMenu(surface);
   });
@@ -1343,7 +1413,7 @@ function insertAtFile(surface, path) {
   input.focus();
   closeAtMenu();
 }
-for (const surface of ["chat", "code"]) {
+for (const surface of ["cowork", "code", "duet"]) {
   const input = prompts[surface];
   if (!input) continue;
   const zone = input.closest(".composer") || input.parentElement;
@@ -1495,7 +1565,7 @@ function menuAction(action) {
       items.unshift(fork);
       saveRecents(items.slice(0, RECENT_CAP));
       renderRecents();
-      setSurface(item.surface === "code" ? "code" : "chat");
+      setSurface(item.surface === "code" ? "code" : "cowork");
       prompts[state.surface].value = item.text;
       updateRing();
       prompts[state.surface].focus();
@@ -1601,7 +1671,7 @@ function makeVisitRow(item) {
   });
   row.appendChild(more);
   const launch = () => {
-    setSurface(item.surface === "code" ? "code" : "chat");
+    setSurface(item.surface === "code" ? "code" : "cowork");
     prompts[state.surface].value = item.text;
     patchItem(item.id, { unread: false });
     prompts[state.surface].focus();
@@ -2076,7 +2146,7 @@ async function refreshSystem() {
   $("sys-workdir").textContent = agent.ready && workdir ? workdir : "not available — the mirror cannot see your disk";
 }
 $("goto-code").addEventListener("click", () => { setSurface("code"); closeSettings(); });
-$("goto-desktop").addEventListener("click", () => { setSurface("chat"); closeSettings(); });
+$("goto-desktop").addEventListener("click", () => { setSurface("cowork"); closeSettings(); });
 $("goto-connectors").addEventListener("click", () => showPane("connectors"));
 
 /* ---------- Skills / Connectors ---------- */
@@ -2376,9 +2446,9 @@ syncNavButtons();
 $("folder-chat").addEventListener("click", openFsPicker);
 document.querySelectorAll(".idea").forEach((btn) =>
   btn.addEventListener("click", () => {
-    setSurface("chat");
-    prompts.chat.value = btn.dataset.prompt || "";
-    prompts.chat.focus();
+    setSurface("cowork");
+    prompts.cowork.value = btn.dataset.prompt || "";
+    prompts.cowork.focus();
   }));
 $("start-new").addEventListener("click", () => { prompts.code.focus(); });
 $("start-auto").addEventListener("click", () => {
@@ -2410,7 +2480,7 @@ $("clear-transcript").addEventListener("click", () => {
 
 syncModeUI();
 renderRecents();
-setSurface(localStorage.getItem("keel_surface") === "code" ? "code" : "chat", { focus: false });
+setSurface(localStorage.getItem("keel_surface") === "code" ? "code" : "cowork", { focus: false });
 if (window.innerWidth <= 900) rootEl.classList.add("sidebar-hidden");
 loadSettings().then(() => { refreshProviders(); hydrateGeneral(); refreshUsage(); }).catch(() => {});
 
@@ -2855,7 +2925,7 @@ function showVoiceStatus(surface, text) {
   node.textContent = text;
 }
 function hideVoiceStatus() {
-  for (const surface of ["chat", "code"]) {
+  for (const surface of ["cowork", "code", "duet"]) {
     const node = $(`voice-status-${surface}`);
     if (node) node.hidden = true;
   }
@@ -2929,7 +2999,7 @@ function stopVoice() {
     try { voiceState.recognition.stop(); } catch { /* already stopped */ }
   }
 }
-for (const surface of ["chat", "code"]) {
+for (const surface of ["cowork", "code", "duet"]) {
   const button = $(`mic-${surface}`);
   if (!button) continue;
   if (!SpeechRecognitionCtor) {
@@ -3000,7 +3070,7 @@ agentProbe().then(() => {
   refreshBridgeStatus();
   refreshSystem();
   loadSurfaceConfig().catch(() => {});
-  restoreAgentSession("chat").catch(() => {});
+  restoreAgentSession("cowork").catch(() => {});
   restoreAgentSession("code").catch(() => {});
 
   if (agent.ready) {
@@ -3350,7 +3420,7 @@ $("btn-artifacts-view-all")?.addEventListener("click", (ev) => {
 });
 function prefillArtifact(button) {
   if (!button) return;
-  setSurface("chat");
+  setSurface("cowork");
   const input = prompts.chat;
   if (!input) return;
   input.value = button.dataset.prompt || "";
@@ -3370,7 +3440,1284 @@ function syncVoiceWave() {
 }
 voiceWaveBtn?.addEventListener("click", () => {
   if (voiceState.recognition) stopVoice();
-  else startVoice("chat", false);
+  else startVoice("cowork", false);
   if (!wavePoll) wavePoll = setInterval(syncVoiceWave, 300);
   syncVoiceWave();
 });
+
+/* ========================================================================
+   UNIFIED APPLICATION SHELL - Initialization & Functionality
+   ======================================================================== */
+
+// Shell initialization
+function initShell() {
+  // Load persisted shell state
+  try {
+    const saved = JSON.parse(localStorage.getItem("keel_shell_v1") || "{}");
+    if (saved.railCollapsed !== undefined) shellState.railCollapsed = saved.railCollapsed;
+    if (saved.contextWidth) shellState.contextWidth = saved.contextWidth;
+    if (saved.railWidth) shellState.railWidth = saved.railWidth;
+    if (saved.surface) shellState.surface = saved.surface;
+    if (saved.project) shellState.project = saved.project;
+  } catch {}
+
+  // Apply rail collapsed state
+  if (shellState.railCollapsed) {
+    rootEl.classList.add("rail-collapsed");
+  }
+
+  // Apply context panel width
+  document.documentElement.style.setProperty("--context-width", `${shellState.contextWidth}px`);
+  document.documentElement.style.setProperty("--rail-width", `${shellState.railWidth}px`);
+
+  // Initialize surface switcher
+  initSurfaceSwitcher();
+
+  // Initialize project selector
+  initProjectSelector();
+
+  // Initialize command palette
+  initCommandPalette();
+
+  // Initialize notifications
+  initNotifications();
+
+  // Initialize user menu
+  initUserMenu();
+
+  // Initialize left rail
+  initLeftRail();
+
+  // Initialize right context panel
+  initContextPanel();
+
+  // Initialize connection status
+  initConnectionStatus();
+
+  // Initialize global status strip
+  initStatusStrip();
+
+  // Initialize keyboard shortcuts
+  initKeyboardShortcuts();
+
+  // Initialize resize handles
+  initResizeHandles();
+
+  // Set initial surface
+  setSurface(shellState.surface, { focus: false });
+
+  // Update status strip surface indicator
+  updateSurfaceIndicator(shellState.surface);
+}
+
+function saveShellState() {
+  try {
+    localStorage.setItem("keel_shell_v1", JSON.stringify({
+      railCollapsed: shellState.railCollapsed,
+      contextWidth: shellState.contextWidth,
+      railWidth: shellState.railWidth,
+      surface: shellState.surface,
+      project: shellState.project,
+    }));
+  } catch {}
+}
+
+/* -------------------- Surface Switcher -------------------- */
+function initSurfaceSwitcher() {
+  for (const surfaceId of surfaceIds) {
+    const btn = $(`seg-${surfaceId}`);
+    if (btn) {
+      btn.addEventListener("click", () => {
+        setSurface(surfaceId);
+        shellState.surface = surfaceId;
+        saveShellState();
+      });
+    }
+  }
+}
+
+/* -------------------- Project Selector -------------------- */
+const mockProjects = [
+  { id: "1", name: "Keel Core", path: "~/code/keel", icon: "folder" },
+  { id: "2", name: "Keel Site", path: "~/code/keel/site", icon: "folder" },
+  { id: "3", name: "Personal", path: "~/personal", icon: "folder" },
+];
+
+function initProjectSelector() {
+  const btn = $("project-btn");
+  const popover = $("project-popover");
+  const search = $("project-search");
+  const list = $("project-list");
+  const newBtn = $("project-new");
+  const manageBtn = $("project-manage");
+
+  if (!btn || !popover) return;
+
+  // Toggle popover
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const isOpen = popover.hidden;
+    closeAllPopovers();
+    if (isOpen) {
+      popover.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      shellState.projectSelectorOpen = true;
+      renderProjectList("");
+      search.focus();
+    } else {
+      popover.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      shellState.projectSelectorOpen = false;
+    }
+  });
+
+  // Search
+  search.addEventListener("input", (ev) => {
+    renderProjectList(ev.target.value);
+  });
+
+  // New project
+  newBtn?.addEventListener("click", () => {
+    const name = prompt("New project name:");
+    if (name) {
+      const project = { id: Date.now().toString(), name, path: `~/${name.toLowerCase().replace(/\s+/g, "-")}`, icon: "folder" };
+      mockProjects.unshift(project);
+      selectProject(project);
+    }
+  });
+
+  // Manage projects
+  manageBtn?.addEventListener("click", () => {
+    openSettings("projects");
+    closeAllPopovers();
+  });
+
+  // Close on outside click
+  document.addEventListener("click", (ev) => {
+    if (shellState.projectSelectorOpen && !popover.contains(ev.target) && ev.target !== btn) {
+      popover.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      shellState.projectSelectorOpen = false;
+    }
+  });
+}
+
+function renderProjectList(filter) {
+  const list = $("project-list");
+  if (!list) return;
+
+  const filtered = mockProjects.filter(p =>
+    p.name.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  list.innerHTML = "";
+  for (const project of filtered) {
+    const item = document.createElement("button");
+    item.className = "popover-item" + (shellState.project?.id === project.id ? " active" : "");
+    item.setAttribute("role", "option");
+    item.innerHTML = `
+      <svg viewBox="0 0 16 16"><use href="#${project.icon}"/></svg>
+      <span>${project.name}</span>
+      <small style="margin-left:auto;color:var(--muted);font-size:10px;font-family:var(--mono);">${project.path}</small>
+    `;
+    item.addEventListener("click", () => {
+      selectProject(project);
+    });
+    list.appendChild(item);
+  }
+
+  if (filtered.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "popover-item";
+    empty.style.color = "var(--muted)";
+    empty.style.cursor = "default";
+    empty.textContent = filter ? "No projects match" : "No projects yet";
+    list.appendChild(empty);
+  }
+}
+
+function selectProject(project) {
+  shellState.project = project;
+  $("project-name").textContent = project.name;
+  $("project-btn").setAttribute("aria-expanded", "false");
+  $("project-popover").hidden = true;
+  shellState.projectSelectorOpen = false;
+  saveShellState();
+  setStatus(`Project: ${project.name}`, "ok");
+}
+
+/* -------------------- Command Palette -------------------- */
+const commandPaletteCommands = [
+  // Navigation
+  { id: "cmd-new-task", title: "New Task", description: "Create a new task", shortcut: "⌘N", section: "Navigation", action: () => handleNewTask() },
+  { id: "cmd-toggle-rail", title: "Toggle Navigation Rail", description: "Show/hide the left navigation rail", shortcut: "⌘B", section: "Navigation", action: () => toggleRail() },
+  { id: "cmd-toggle-context", title: "Toggle Context Panel", description: "Show/hide the right context panel", shortcut: "⌘⇧E", section: "Navigation", action: () => toggleContextPanel() },
+  { id: "cmd-focus-editor", title: "Focus Editor", description: "Focus the main editor/composer", shortcut: "⌘1", section: "Navigation", action: () => focusComposer() },
+
+  // Surfaces
+  { id: "cmd-surface-cowork", title: "Switch to Cowork", description: "Open Keel Cowork surface", shortcut: "⌘2", section: "Surfaces", action: () => setSurface("cowork") },
+  { id: "cmd-surface-code", title: "Switch to Code", description: "Open Keel Code surface", shortcut: "⌘3", section: "Surfaces", action: () => setSurface("code") },
+  { id: "cmd-surface-duet", title: "Switch to Duet", description: "Open Keel Duet surface", shortcut: "⌘4", section: "Surfaces", action: () => setSurface("duet") },
+  { id: "cmd-surface-fleet", title: "Switch to Fleet", description: "Open Keel Fleet surface", shortcut: "⌘5", section: "Surfaces", action: () => setSurface("fleet") },
+
+  // Actions
+  { id: "cmd-quick-ask", title: "Quick Ask", description: "Open quick ask overlay", shortcut: "⌘⇧K", section: "Actions", action: () => openQuickAsk() },
+  { id: "cmd-command-palette", title: "Command Palette", description: "Open command palette", shortcut: "⌘K", section: "Actions", action: () => openCommandPalette() },
+  { id: "cmd-settings", title: "Settings", description: "Open settings", shortcut: "⌘,", section: "Actions", action: () => openSettings("general") },
+  { id: "cmd-shortcuts", title: "Keyboard Shortcuts", description: "Show keyboard shortcuts", shortcut: "⌘/", section: "Actions", action: () => showShortcuts() },
+
+  // Tools
+  { id: "cmd-capabilities", title: "Capabilities Browser", description: "Browse available capabilities", shortcut: "⌘⇧M", section: "Tools", action: () => openCaps() },
+  { id: "cmd-tutorial", title: "Guided Tour", description: "Start guided tour", shortcut: "⌘⇧T", section: "Tools", action: () => openTour() },
+  { id: "cmd-stop", title: "Stop Current Run", description: "Stop the running agent turn", shortcut: "⌘.", section: "Tools", action: () => agentStopRun() },
+  { id: "cmd-kill", title: "Stop All Agents", description: "Stop all agents and revoke tokens", shortcut: null, section: "Tools", action: () => killAllAgents() },
+
+  // View
+  { id: "cmd-toggle-theme", title: "Toggle Theme", description: "Switch between light/dark theme", shortcut: "⌘⇧L", section: "View", action: () => toggleTheme() },
+  { id: "cmd-zen-mode", title: "Zen Mode", description: "Toggle zen mode (hide UI chrome)", shortcut: "⌘⇧Z", section: "View", action: () => toggleZenMode() },
+];
+
+let paletteSelectedIndex = 0;
+let paletteFilteredCommands = [];
+
+function initCommandPalette() {
+  const btn = $("cmd-palette-btn");
+  const palette = $("command-palette");
+  const input = $("palette-input");
+  const backdrop = $("palette-backdrop");
+  const sections = $("palette-sections");
+
+  if (!btn || !palette || !input) return;
+
+  // Open palette
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    openCommandPalette();
+  });
+
+  // Close on backdrop click
+  backdrop?.addEventListener("click", closeCommandPalette);
+
+  // Input handling
+  input.addEventListener("input", (ev) => {
+    filterCommands(ev.target.value);
+  });
+
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      closeCommandPalette();
+    } else if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      paletteSelectedIndex = Math.min(paletteSelectedIndex + 1, paletteFilteredCommands.length - 1);
+      renderPalette();
+    } else if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      paletteSelectedIndex = Math.max(paletteSelectedIndex - 1, 0);
+      renderPalette();
+    } else if (ev.key === "Enter") {
+      ev.preventDefault();
+      if (paletteFilteredCommands[paletteSelectedIndex]) {
+        paletteFilteredCommands[paletteSelectedIndex].action();
+        closeCommandPalette();
+      }
+    }
+  });
+
+  // Keyboard shortcut to open (Cmd+K)
+  document.addEventListener("keydown", (ev) => {
+    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
+      // Don't interfere with input focus
+      if (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.isContentEditable) return;
+      ev.preventDefault();
+      if (shellState.commandPaletteOpen) {
+        closeCommandPalette();
+      } else {
+        openCommandPalette();
+      }
+    }
+  });
+}
+
+function openCommandPalette() {
+  const palette = $("command-palette");
+  const input = $("palette-input");
+  if (!palette || !input) return;
+
+  palette.hidden = false;
+  shellState.commandPaletteOpen = true;
+  rootEl.classList.add("palette-open");
+  paletteSelectedIndex = 0;
+  filterCommands("");
+  input.focus();
+  renderPalette();
+}
+
+function closeCommandPalette() {
+  const palette = $("command-palette");
+  const input = $("palette-input");
+  if (!palette) return;
+
+  palette.hidden = true;
+  shellState.commandPaletteOpen = false;
+  rootEl.classList.remove("palette-open");
+  input.value = "";
+}
+
+function filterCommands(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) {
+    paletteFilteredCommands = [...commandPaletteCommands];
+  } else {
+    paletteFilteredCommands = commandPaletteCommands.filter(cmd =>
+      cmd.title.toLowerCase().includes(q) ||
+      cmd.description.toLowerCase().includes(q) ||
+      (cmd.shortcut && cmd.shortcut.toLowerCase().includes(q))
+    );
+  }
+  paletteSelectedIndex = 0;
+  renderPalette();
+}
+
+function renderPalette() {
+  const sections = $("palette-sections");
+  if (!sections) return;
+
+  // Group by section
+  const grouped = {};
+  for (const cmd of paletteFilteredCommands) {
+    if (!grouped[cmd.section]) grouped[cmd.section] = [];
+    grouped[cmd.section].push(cmd);
+  }
+
+  sections.innerHTML = "";
+  for (const [sectionName, cmds] of Object.entries(grouped)) {
+    const sectionEl = document.createElement("div");
+    sectionEl.className = "palette-section";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "palette-section-title";
+    titleEl.textContent = sectionName;
+    sectionEl.appendChild(titleEl);
+
+    for (let i = 0; i < cmds.length; i++) {
+      const cmd = cmds[i];
+      const isSelected = paletteFilteredCommands.indexOf(cmd) === paletteSelectedIndex;
+
+      const itemEl = document.createElement("button");
+      itemEl.className = "palette-item" + (isSelected ? " selected" : "");
+      itemEl.setAttribute("role", "option");
+      itemEl.setAttribute("aria-selected", isSelected);
+      itemEl.innerHTML = `
+        <span class="icon"><svg viewBox="0 0 16 16"><path d="M4 4h8v8H4z"/></svg></span>
+        <span class="label">${cmd.title}</span>
+        <span class="description" style="flex:1;color:var(--muted);font-size:11px;margin:0 12px;">${cmd.description}</span>
+        ${cmd.shortcut ? `<kbd class="shortcut">${cmd.shortcut}</kbd>` : ""}
+      `;
+      itemEl.addEventListener("click", () => {
+        cmd.action();
+        closeCommandPalette();
+      });
+      itemEl.addEventListener("mouseenter", () => {
+        paletteSelectedIndex = paletteFilteredCommands.indexOf(cmd);
+        renderPalette();
+      });
+      sectionEl.appendChild(itemEl);
+    }
+
+    sections.appendChild(sectionEl);
+  }
+
+  if (paletteFilteredCommands.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "palette-section";
+    empty.innerHTML = '<div class="palette-section-title">No matches</div><div class="palette-item" style="color:var(--muted);justify-content:center;">No commands found</div>';
+    sections.appendChild(empty);
+  }
+}
+
+/* -------------------- Notifications -------------------- */
+function initNotifications() {
+  const btn = $("notifications-btn");
+  const popover = $("notifications-popover");
+  const list = $("notifications-list");
+  const clearBtn = $("notif-clear-all");
+  const settingsBtn = $("notif-settings");
+
+  if (!btn || !popover) return;
+
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const isOpen = popover.hidden;
+    closeAllPopovers();
+    if (isOpen) {
+      popover.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      shellState.notificationsOpen = true;
+      renderNotifications();
+    } else {
+      popover.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      shellState.notificationsOpen = false;
+    }
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    shellState.notifications = [];
+    renderNotifications();
+    updateNotificationBadge();
+    saveShellState();
+  });
+
+  settingsBtn?.addEventListener("click", () => {
+    openSettings("general");
+    closeAllPopovers();
+  });
+
+  document.addEventListener("click", (ev) => {
+    if (shellState.notificationsOpen && !popover.contains(ev.target) && ev.target !== btn) {
+      popover.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      shellState.notificationsOpen = false;
+    }
+  });
+}
+
+function addNotification(notification) {
+  shellState.notifications.unshift({
+    id: Date.now().toString(),
+    timestamp: Date.now(),
+    read: false,
+    ...notification
+  });
+  // Keep only last 50
+  if (shellState.notifications.length > 50) {
+    shellState.notifications = shellState.notifications.slice(0, 50);
+  }
+  updateNotificationBadge();
+  if (shellState.notificationsOpen) renderNotifications();
+  saveShellState();
+}
+
+function updateNotificationBadge() {
+  const badge = $("notification-badge");
+  const unreadCount = shellState.notifications.filter(n => !n.read).length;
+  if (badge) {
+    badge.hidden = unreadCount === 0;
+    badge.textContent = unreadCount > 99 ? "99+" : unreadCount;
+  }
+}
+
+function renderNotifications() {
+  const list = $("notifications-list");
+  if (!list) return;
+
+  list.innerHTML = "";
+
+  if (shellState.notifications.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "notif-empty";
+    empty.textContent = "No notifications";
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const notif of shellState.notifications) {
+    const item = document.createElement("div");
+    item.className = `notif-item${notif.read ? "" : " unread"}`;
+    item.innerHTML = `
+      <div class="icon">
+        <svg viewBox="0 0 16 16">
+          <path d="M8 3a3 3 0 0 1 3 3v2h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1V6a3 3 0 0 1 3-3zM6 12h4"/>
+        </svg>
+      </div>
+      <div class="content">
+        <div class="title">${notif.title}</div>
+        <div class="meta">${notif.body || ""} · ${formatTime(notif.timestamp)}</div>
+      </div>
+    `;
+    item.addEventListener("click", () => {
+      notif.read = true;
+      if (notif.action) notif.action();
+      renderNotifications();
+      updateNotificationBadge();
+      saveShellState();
+    });
+    list.appendChild(item);
+  }
+}
+
+function formatTime(timestamp) {
+  const diff = Date.now() - timestamp;
+  if (diff < 60000) return "just now";
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+  return `${Math.floor(diff / 86400000)}d ago`;
+}
+
+/* -------------------- User Menu -------------------- */
+function initUserMenu() {
+  const btn = $("user-btn");
+  const popover = $("user-popover");
+
+  if (!btn || !popover) return;
+
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const isOpen = popover.hidden;
+    closeAllPopovers();
+    if (isOpen) {
+      popover.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      shellState.userMenuOpen = true;
+    } else {
+      popover.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      shellState.userMenuOpen = false;
+    }
+  });
+
+  // Menu items
+  $("user-settings")?.addEventListener("click", () => { openSettings("general"); closeAllPopovers(); });
+  $("user-shortcuts")?.addEventListener("click", () => { showShortcuts(); closeAllPopovers(); });
+  $("user-plans")?.addEventListener("click", () => { openPlans(); closeAllPopovers(); });
+  $("user-docs")?.addEventListener("click", () => { window.open("/docs", "_blank"); closeAllPopovers(); });
+  $("user-signout")?.addEventListener("click", () => { signOut(); closeAllPopovers(); });
+
+  document.addEventListener("click", (ev) => {
+    if (shellState.userMenuOpen && !popover.contains(ev.target) && ev.target !== btn) {
+      popover.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      shellState.userMenuOpen = false;
+    }
+  });
+}
+
+function signOut() {
+  // Clear localStorage (except shell state)
+  const shellStateSaved = localStorage.getItem("keel_shell_v1");
+  localStorage.clear();
+  if (shellStateSaved) localStorage.setItem("keel_shell_v1", shellStateSaved);
+  sessionStorage.clear();
+  location.reload();
+}
+
+/* -------------------- Left Rail -------------------- */
+function initLeftRail() {
+  // New task button
+  $("rail-new-task")?.addEventListener("click", handleNewTask);
+
+  // Navigation items
+  const navItems = document.querySelectorAll(".rail-nav-item");
+  navItems.forEach(item => {
+    item.addEventListener("click", () => {
+      const section = item.dataset.section;
+      handleRailNavigation(section);
+      // Update active state
+      navItems.forEach(i => i.classList.toggle("on", i === item));
+    });
+  });
+
+  // Collapse buttons
+  $("rail-collapse-nav")?.addEventListener("click", toggleRailSectionNav);
+  $("rail-collapse-res")?.addEventListener("click", toggleRailSectionRes);
+
+  // Toggle rail button (in topbar)
+  $("tgl-sidebar")?.addEventListener("click", toggleRail);
+
+  // Settings from rail
+  document.querySelector('[data-section="settings"]')?.addEventListener("click", () => openSettings("general"));
+}
+
+function handleRailNavigation(section) {
+  switch (section) {
+    case "recents":
+      // Already visible in rail - could expand/focus
+      break;
+    case "projects":
+      openSettings("projects");
+      break;
+    case "agents":
+      openSettings("skills"); // Agents are managed in skills
+      break;
+    case "tasks":
+      // Focus context panel tasks tab
+      toggleContextPanel(true);
+      switchContextTab("tasks");
+      break;
+    case "library":
+      openSettings("plugins");
+      break;
+    case "routines":
+      openSettings("workflows");
+      break;
+    case "capabilities":
+      openCaps();
+      break;
+    case "settings":
+      openSettings("general");
+      break;
+  }
+}
+
+function handleNewTask() {
+  // Focus the current surface's composer
+  focusComposer();
+  setStatus("New task — start typing", "ok");
+}
+
+function toggleRail() {
+  shellState.railCollapsed = !shellState.railCollapsed;
+  rootEl.classList.toggle("rail-collapsed", shellState.railCollapsed);
+  saveShellState();
+}
+
+function toggleRailSectionNav() {
+  const nav = document.getElementById("rail-nav");
+  const btn = $("rail-collapse-nav");
+  const isExpanded = btn.getAttribute("aria-expanded") === "true";
+  btn.setAttribute("aria-expanded", !isExpanded);
+  nav.style.display = isExpanded ? "none" : "flex";
+}
+
+function toggleRailSectionRes() {
+  const nav = document.getElementById("rail-nav-resources");
+  const btn = $("rail-collapse-res");
+  const isExpanded = btn.getAttribute("aria-expanded") === "true";
+  btn.setAttribute("aria-expanded", !isExpanded);
+  nav.style.display = isExpanded ? "none" : "flex";
+}
+
+/* -------------------- Right Context Panel -------------------- */
+function initContextPanel() {
+  // Tab switching
+  const tabs = document.querySelectorAll(".context-tabs button");
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      switchContextTab(tab.dataset.tab);
+    });
+  });
+
+  // Pin button
+  $("context-pin")?.addEventListener("click", () => {
+    const btn = $("context-pin");
+    const isPinned = btn.classList.toggle("on");
+    btn.setAttribute("aria-pressed", isPinned);
+    // Pinning keeps panel open even when clicking outside
+  });
+
+  // Close button
+  $("context-close")?.addEventListener("click", () => {
+    toggleContextPanel(false);
+  });
+
+  // Files search
+  $("ctx-files-search")?.addEventListener("input", (ev) => {
+    filterFileTree(ev.target.value);
+  });
+
+  // Files refresh
+  $("ctx-files-refresh")?.addEventListener("click", loadFileTree);
+
+  // Git refresh
+  $("ctx-git-refresh")?.addEventListener("click", loadGitStatus);
+
+  // Git commit
+  $("ctx-git-commit")?.addEventListener("click", () => {
+    // Open git commit UI
+    setStatus("Git commit - not implemented in mirror", "ok");
+  });
+
+  // Tasks new
+  $("ctx-tasks-new")?.addEventListener("click", () => {
+    const title = prompt("New task title:");
+    if (title) addContextTask({ title, completed: false });
+  });
+
+  // Notes new
+  $("ctx-notes-new")?.addEventListener("click", () => {
+    const title = prompt("New note title:");
+    if (title) addContextNote({ title, body: "" });
+  });
+
+  // Output filter
+  $("ctx-output-filter")?.addEventListener("change", (ev) => {
+    filterOutput(ev.target.value);
+  });
+
+  // Output clear
+  $("ctx-output-clear")?.addEventListener("click", () => {
+    $("ctx-output-content").textContent = "";
+  });
+
+  // Load initial data
+  loadFileTree();
+  loadGitStatus();
+  loadContextTasks();
+  loadContextNotes();
+}
+
+function toggleContextPanel(forceOpen) {
+  const isOpen = rootEl.classList.contains("context-open");
+  const shouldOpen = forceOpen !== undefined ? forceOpen : !isOpen;
+
+  if (shouldOpen) {
+    rootEl.classList.add("context-open");
+    shellState.contextOpen = true;
+    // Focus the active tab's content
+    const activeTab = document.querySelector(".context-tabs button.on");
+    if (activeTab) {
+      const panelId = `ctx-panel-${activeTab.dataset.tab}`;
+      const panel = $(panelId);
+      if (panel) panel.querySelector("input, button, select, textarea")?.focus();
+    }
+  } else {
+    // Don't close if pinned
+    const pinBtn = $("context-pin");
+    if (pinBtn && pinBtn.classList.contains("on")) return;
+    rootEl.classList.remove("context-open");
+    shellState.contextOpen = false;
+  }
+}
+
+function switchContextTab(tabId) {
+  // Update tabs
+  document.querySelectorAll(".context-tabs button").forEach(btn => {
+    btn.classList.toggle("on", btn.dataset.tab === tabId);
+    btn.setAttribute("aria-selected", btn.dataset.tab === tabId);
+  });
+
+  // Update panels
+  document.querySelectorAll(".context-tab-panel").forEach(panel => {
+    panel.classList.toggle("on", panel.id === `ctx-panel-${tabId}`);
+  });
+
+  shellState.activeContextTab = tabId;
+
+  // Load data for tab if needed
+  switch (tabId) {
+    case "files":
+      loadFileTree();
+      break;
+    case "git":
+      loadGitStatus();
+      break;
+    case "tasks":
+      loadContextTasks();
+      break;
+    case "notes":
+      loadContextNotes();
+      break;
+    case "output":
+      // Output is loaded dynamically
+      break;
+  }
+}
+
+function loadFileTree() {
+  const tree = $("ctx-files-tree");
+  if (!tree) return;
+
+  // Mock file tree for mirror
+  const mockTree = [
+    { name: "src", type: "folder", children: [
+      { name: "keel", type: "folder", children: [
+        { name: "fleet", type: "folder", children: [] },
+        { name: "providers", type: "folder", children: [] },
+        { name: "release", type: "folder", children: [] },
+      ]},
+      { name: "main.py", type: "file" },
+    ]},
+    { name: "site", type: "folder", children: [
+      { name: "ui", type: "folder", children: [
+        { name: "app.js", type: "file" },
+        { name: "style.css", type: "file" },
+      ]},
+      { name: "app.html", type: "file" },
+    ]},
+    { name: "README.md", type: "file" },
+    { name: "pyproject.toml", type: "file" },
+  ];
+
+  tree.innerHTML = "";
+  renderTreeNodes(tree, mockTree);
+}
+
+function renderTreeNodes(container, nodes, depth = 0) {
+  for (const node of nodes) {
+    const item = document.createElement("div");
+    item.className = "tree-item" + (node.type === "folder" ? " folder" : " file");
+    item.style.paddingLeft = `${8 + depth * 16}px`;
+
+    if (node.type === "folder") {
+      item.innerHTML = `
+        <button class="tree-toggle" aria-expanded="false"><svg viewBox="0 0 16 16"><path d="M5 6l3 3 3-3"/></svg></button>
+        <svg viewBox="0 0 16 16"><path d="M2.5 6.5h11v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM4 4.5h8M5 2.5h6"/></svg>
+        <span>${node.name}</span>
+      `;
+      const toggle = item.querySelector(".tree-toggle");
+      const childrenContainer = document.createElement("div");
+      childrenContainer.className = "tree-children";
+      childrenContainer.hidden = true;
+      item.appendChild(childrenContainer);
+      toggle.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const isOpen = toggle.getAttribute("aria-expanded") === "true";
+        toggle.setAttribute("aria-expanded", !isOpen);
+        childrenContainer.hidden = isOpen;
+        toggle.querySelector("svg").style.transform = isOpen ? "" : "rotate(90deg)";
+        if (!isOpen && childrenContainer.children.length === 0 && node.children) {
+          renderTreeNodes(childrenContainer, node.children, depth + 1);
+        }
+      });
+    } else {
+      item.innerHTML = `
+        <svg viewBox="0 0 16 16"><path d="M3 3.5a1.5 1.5 0 0 1 1.5-1.5h4.2L13 6.3V12.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 12.5z"/><path d="M9 2v4.5h4.5"/></svg>
+        <span>${node.name}</span>
+      `;
+      item.addEventListener("click", () => {
+        // Open file in editor (not implemented in mirror)
+        setStatus(`Opening ${node.name} - not available in mirror`, "ok");
+      });
+    }
+    container.appendChild(item);
+  }
+}
+
+function filterFileTree(query) {
+  const items = document.querySelectorAll(".tree-item");
+  const q = query.toLowerCase();
+  items.forEach(item => {
+    const text = item.textContent.toLowerCase();
+    item.style.display = text.includes(q) ? "flex" : "none";
+  });
+}
+
+function loadGitStatus() {
+  const content = $("ctx-git-content");
+  if (!content) return;
+
+  // Mock git status
+  content.innerHTML = `
+    <div class="git-section">
+      <div class="git-section-title">Changes</div>
+      <div class="git-file">
+        <span class="status modified">M</span>
+        <span>site/app.html</span>
+      </div>
+      <div class="git-file">
+        <span class="status modified">M</span>
+        <span>site/ui/style.css</span>
+      </div>
+      <div class="git-file">
+        <span class="status modified">M</span>
+        <span>site/ui/app.js</span>
+      </div>
+    </div>
+    <div class="git-section">
+      <div class="git-section-title">Staged</div>
+      <div class="git-file">
+        <span class="status added">A</span>
+        <span>site/ui/new-component.js</span>
+      </div>
+    </div>
+    <div class="git-section">
+      <div class="git-section-title">Branch</div>
+      <div style="color:var(--muted);font-size:12px;padding:4px 8px;">main (up to date with origin/main)</div>
+    </div>
+  `;
+}
+
+function loadContextTasks() {
+  const list = $("ctx-tasks-list");
+  if (!list) return;
+
+  // Mock tasks
+  const tasks = [
+    { id: 1, title: "Implement unified application shell", completed: true },
+    { id: 2, title: "Add command palette", completed: true },
+    { id: 3, title: "Add context panel", completed: true },
+    { id: 4, title: "Test and verify", completed: false },
+  ];
+
+  list.innerHTML = "";
+  for (const task of tasks) {
+    const item = document.createElement("div");
+    item.className = "task-item";
+    item.innerHTML = `
+      <input type="checkbox" class="task-checkbox" ${task.completed ? "checked" : ""}>
+      <div class="task-content">
+        <div class="task-title">${task.title}</div>
+        <div class="task-meta">${task.completed ? "Completed" : "Pending"}</div>
+      </div>
+    `;
+    const checkbox = item.querySelector(".task-checkbox");
+    checkbox.addEventListener("change", () => {
+      task.completed = checkbox.checked;
+      item.querySelector(".task-meta").textContent = task.completed ? "Completed" : "Pending";
+      saveShellState();
+    });
+    list.appendChild(item);
+  }
+}
+
+function addContextTask(task) {
+  // In a real app, this would persist to storage
+  loadContextTasks(); // Reload to show new task
+  setStatus("Task added", "ok");
+}
+
+function loadContextNotes() {
+  const list = $("ctx-notes-list");
+  if (!list) return;
+
+  // Mock notes
+  const notes = [
+    { title: "Shell Implementation Notes", body: "- Top bar with project selector, surface switcher\n- Left rail with navigation\n- Right context panel with tabs\n- Command palette\n- Notifications\n- Global status strip" },
+    { title: "TODO", body: "- Test on mobile\n- Verify keyboard shortcuts\n- Add more context panel tabs" },
+  ];
+
+  list.innerHTML = "";
+  for (const note of notes) {
+    const item = document.createElement("div");
+    item.className = "note-item";
+    item.innerHTML = `
+      <div class="note-title">${note.title}</div>
+      <div class="note-body">${note.body}</div>
+    `;
+    list.appendChild(item);
+  }
+}
+
+function addContextNote(note) {
+  // In a real app, this would persist to storage
+  loadContextNotes(); // Reload to show new note
+  setStatus("Note added", "ok");
+}
+
+function filterOutput(filter) {
+  const content = $("ctx-output-content");
+  if (!content) return;
+  // In a real app, this would filter the output
+  setStatus(`Output filter: ${filter}`, "ok");
+}
+
+/* -------------------- Connection Status -------------------- */
+function initConnectionStatus() {
+  // Simulate connection status for mirror
+  const dot = $("conn-dot");
+  const text = $("conn-text");
+
+  if (!dot || !text) return;
+
+  // For mirror, we're always "connected" to the browser
+  shellState.connectionStatus = "connected";
+  updateConnectionStatus();
+
+  // If agent bridge becomes ready, update
+  agentProbe().then(ready => {
+    if (ready) {
+      shellState.connectionStatus = "connected";
+    } else {
+      shellState.connectionStatus = "disconnected";
+    }
+    updateConnectionStatus();
+  });
+}
+
+function updateConnectionStatus() {
+  const dot = $("conn-dot");
+  const text = $("conn-text");
+  if (!dot || !text) return;
+
+  dot.className = "status-dot";
+  switch (shellState.connectionStatus) {
+    case "connected":
+      dot.classList.add("connected");
+      text.textContent = "Connected";
+      break;
+    case "connecting":
+      dot.classList.add("connecting");
+      text.textContent = "Connecting…";
+      break;
+    case "disconnected":
+      dot.classList.add("disconnected");
+      text.textContent = "Disconnected";
+      break;
+  }
+}
+
+/* -------------------- Global Status Strip -------------------- */
+function initStatusStrip() {
+  // Initialize status strip elements
+  updateStatusStrip();
+}
+
+function updateStatusStrip() {
+  // Update token/turn counts are handled by existing code
+  // Update surface indicator
+  updateSurfaceIndicator(shellState.surface);
+}
+
+function updateSurfaceIndicator(surfaceId) {
+  const indicator = $("surface-indicator");
+  if (indicator && surfaces[surfaceId]) {
+    indicator.textContent = surfaces[surfaceId].name;
+  }
+}
+
+/* -------------------- Keyboard Shortcuts -------------------- */
+function initKeyboardShortcuts() {
+  document.addEventListener("keydown", (ev) => {
+    // Don't trigger shortcuts when typing in inputs
+    if (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.isContentEditable) {
+      // Allow some shortcuts even in inputs
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === "k") {
+        // Cmd+K for command palette - allow
+      } else if (ev.key === "Escape") {
+        // Escape to close popovers - allow
+        closeAllPopovers();
+      }
+      return;
+    }
+
+    const isMac = navigator.platform.includes("Mac");
+    const mod = isMac ? ev.metaKey : ev.ctrlKey;
+    const shift = ev.shiftKey;
+
+    // Navigation
+    if (mod && ev.key === "b") { ev.preventDefault(); toggleRail(); }
+    if (mod && shift && ev.key === "e") { ev.preventDefault(); toggleContextPanel(); }
+    if (mod && ev.key === "1") { ev.preventDefault(); focusComposer(); }
+    if (mod && ev.key === "2") { ev.preventDefault(); setSurface("cowork"); }
+    if (mod && ev.key === "3") { ev.preventDefault(); setSurface("code"); }
+    if (mod && ev.key === "4") { ev.preventDefault(); setSurface("duet"); }
+    if (mod && ev.key === "5") { ev.preventDefault(); setSurface("fleet"); }
+
+    // Actions
+    if (mod && shift && ev.key === "k") { ev.preventDefault(); openQuickAsk(); }
+    if (mod && ev.key === "k") { ev.preventDefault(); openCommandPalette(); }
+    if (mod && ev.key === ",") { ev.preventDefault(); openSettings("general"); }
+    if (mod && ev.key === "/") { ev.preventDefault(); showShortcuts(); }
+
+    // Tools
+    if (mod && shift && ev.key === "m") { ev.preventDefault(); openCaps(); }
+    if (mod && shift && ev.key === "t") { ev.preventDefault(); openTour(); }
+    if (mod && ev.key === ".") { ev.preventDefault(); agentStopRun(); }
+
+    // View
+    if (mod && shift && ev.key === "l") { ev.preventDefault(); toggleTheme(); }
+    if (mod && shift && ev.key === "z") { ev.preventDefault(); toggleZenMode(); }
+  });
+}
+
+function closeAllPopovers() {
+  // Close project selector
+  if (shellState.projectSelectorOpen) {
+    const projPopover = $("project-popover");
+    const projBtn = $("project-btn");
+    if (projPopover) projPopover.hidden = true;
+    if (projBtn) projBtn.setAttribute("aria-expanded", "false");
+    shellState.projectSelectorOpen = false;
+  }
+  // Close notifications
+  if (shellState.notificationsOpen) {
+    const notifPopover = $("notifications-popover");
+    const notifBtn = $("notifications-btn");
+    if (notifPopover) notifPopover.hidden = true;
+    if (notifBtn) notifBtn.setAttribute("aria-expanded", "false");
+    shellState.notificationsOpen = false;
+  }
+  // Close user menu
+  if (shellState.userMenuOpen) {
+    const userPopover = $("user-popover");
+    const userBtn = $("user-btn");
+    if (userPopover) userPopover.hidden = true;
+    if (userBtn) userBtn.setAttribute("aria-expanded", "false");
+    shellState.userMenuOpen = false;
+  }
+  // Close command palette
+  if (shellState.commandPaletteOpen) {
+    closeCommandPalette();
+  }
+  // Close attach menu
+  closeAttachMenu();
+  // Close footer popovers
+  closePops();
+}
+
+/* -------------------- Resize Handles -------------------- */
+let railResizeState = { dragging: false, startX: 0, startWidth: 0 };
+let contextResizeState = { dragging: false, startX: 0, startWidth: 0 };
+
+function initResizeHandles() {
+  const railResize = $("rail-resize");
+  const contextResize = $("context-resize");
+
+  if (railResize) {
+    railResize.addEventListener("mousedown", (ev) => {
+      railResizeState.dragging = true;
+      railResizeState.startX = ev.clientX;
+      railResizeState.startWidth = shellState.railWidth;
+      railResize.classList.add("dragging");
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+      ev.preventDefault();
+    });
+  }
+
+  if (contextResize) {
+    contextResize.addEventListener("mousedown", (ev) => {
+      contextResizeState.dragging = true;
+      contextResizeState.startX = ev.clientX;
+      contextResizeState.startWidth = shellState.contextWidth;
+      contextResize.classList.add("dragging");
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+      ev.preventDefault();
+    });
+  }
+
+  document.addEventListener("mousemove", (ev) => {
+    if (railResizeState.dragging) {
+      const delta = ev.clientX - railResizeState.startX;
+      const newWidth = Math.max(200, Math.min(480, railResizeState.startWidth + delta));
+      shellState.railWidth = newWidth;
+      document.documentElement.style.setProperty("--rail-width", `${newWidth}px`);
+      document.documentElement.style.setProperty("--rail-width-px", `${newWidth}px`);
+      // Update CSS variable for canvas left position
+      if (!rootEl.classList.contains("rail-collapsed")) {
+        document.querySelector(".canvas")?.style.setProperty("left", `${newWidth}px`);
+      }
+    }
+
+    if (contextResizeState.dragging) {
+      const delta = contextResizeState.startX - ev.clientX; // Right panel resizes from right
+      const newWidth = Math.max(280, Math.min(600, contextResizeState.startWidth + delta));
+      shellState.contextWidth = newWidth;
+      document.documentElement.style.setProperty("--context-width", `${newWidth}px`);
+      if (rootEl.classList.contains("context-open")) {
+        document.querySelector(".canvas")?.style.setProperty("right", `${newWidth}px`);
+        document.querySelector(".context-panel")?.style.setProperty("width", `${newWidth}px`);
+        document.querySelector(".context-resize")?.style.setProperty("right", `${newWidth}px`);
+      }
+    }
+  });
+
+  document.addEventListener("mouseup", () => {
+    if (railResizeState.dragging) {
+      railResizeState.dragging = false;
+      $("rail-resize")?.classList.remove("dragging");
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      saveShellState();
+    }
+    if (contextResizeState.dragging) {
+      contextResizeState.dragging = false;
+      $("context-resize")?.classList.remove("dragging");
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      saveShellState();
+    }
+  });
+}
+
+/* -------------------- Helper Functions -------------------- */
+function focusComposer() {
+  const surface = surfaces[shellState.surface];
+  if (surface && prompts[surface.id]) {
+    prompts[surface.id].focus();
+  }
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute("data-theme") || "dark";
+  const next = current === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  try { localStorage.setItem("keel_theme", next); } catch {}
+  setStatus(`Theme: ${next}`, "ok");
+}
+
+function toggleZenMode() {
+  rootEl.classList.toggle("zen-mode");
+  setStatus(rootEl.classList.contains("zen-mode") ? "Zen mode on" : "Zen mode off", "ok");
+}
+
+function showShortcuts() {
+  // Show keyboard shortcuts modal
+  const shortcuts = [
+    { keys: "⌘K", action: "Command Palette" },
+    { keys: "⌘N", action: "New Task" },
+    { keys: "⌘B", action: "Toggle Navigation Rail" },
+    { keys: "⌘⇧E", action: "Toggle Context Panel" },
+    { keys: "⌘1-5", action: "Switch Surface (1=Cowork, 2=Code, 3=Duet, 4=Fleet)" },
+    { keys: "⌘,", action: "Settings" },
+    { keys: "⌘/", action: "Keyboard Shortcuts" },
+    { keys: "⌘⇧K", action: "Quick Ask" },
+    { keys: "⌘⇧M", action: "Capabilities Browser" },
+    { keys: "⌘⇧T", action: "Guided Tour" },
+    { keys: "⌘.", action: "Stop Current Run" },
+    { keys: "⌘⇧L", action: "Toggle Theme" },
+    { keys: "⌘⇧Z", action: "Zen Mode" },
+    { keys: "Esc", action: "Close Popovers/Dialogs" },
+  ];
+
+  let html = '<div style="max-height:60vh;overflow:auto;">';
+  for (const s of shortcuts) {
+    html += `<div style="display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--edge-dim);"><kbd style="font-family:var(--mono);padding:2px 8px;background:var(--panel-2);border:1px solid var(--edge-dim);border-radius:4px;">${s.keys}</kbd><span style="color:var(--muted);margin-left:16px;">${s.action}</span></div>`;
+  }
+  html += '</div>';
+
+  // Create a simple modal
+  const modal = document.createElement("div");
+  modal.className = "quick-overlay";
+  modal.style.zIndex = "9500";
+  modal.innerHTML = `
+    <div class="quick-panel" style="width:min(500px,90vw);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 style="margin:0;">Keyboard Shortcuts</h3>
+        <button onclick="this.closest('.quick-overlay').remove()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--muted);">×</button>
+      </div>
+      ${html}
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.hidden = false;
+
+  modal.addEventListener("click", (ev) => {
+    if (ev.target === modal) modal.remove();
+  });
+}
+
+function killAllAgents() {
+  const killBtn = $("btn-kill");
+  if (killBtn) killBtn.click();
+}
+
+/* -------------------- Initialize Shell on Startup -------------------- */
+// Add shell initialization to the existing startup sequence
+const originalAgentProbe = agentProbe;
+agentProbe = async function() {
+  const result = await originalAgentProbe();
+  // Initialize shell after agent probe
+  setTimeout(initShell, 0);
+  return result;
+};
+
+// Also initialize shell if agentProbe already completed
+if (document.readyState === "complete" || document.readyState === "interactive") {
+  setTimeout(initShell, 0);
+} else {
+  document.addEventListener("DOMContentLoaded", () => setTimeout(initShell, 0));
+}
+
+// Expose shell functions globally for debugging
+window.__keelShell = {
+  state: shellState,
+  setSurface,
+  toggleRail,
+  toggleContextPanel,
+  openCommandPalette,
+  addNotification,
+  updateConnectionStatus,
+};

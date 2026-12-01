@@ -490,6 +490,205 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
             self.end_headers()
             self.wfile.write(body)
 
+        # ---------------- WebSocket helpers
+        def _is_websocket_upgrade(self) -> bool:
+            """Check if this is a WebSocket upgrade request."""
+            connection = self.headers.get("Connection", "").lower()
+            upgrade = self.headers.get("Upgrade", "").lower()
+            return "upgrade" in connection and upgrade == "websocket"
+
+        def _handle_websocket_upgrade(self) -> bool:
+            """Handle WebSocket upgrade request. Returns True if handled."""
+            path = self.path.split("?", 1)[0]
+
+            # Terminal WebSocket: /terminals/{id}
+            if path.startswith("/terminals/"):
+                term_id = path[len("/terminals/"):]
+                if not term_id:
+                    self._send_json({"error": "terminal id required"}, HTTPStatus.BAD_REQUEST)
+                    return True
+                return self._handle_terminal_websocket(term_id)
+
+            return False
+
+        def _handle_terminal_websocket(self, term_id: str) -> bool:
+            """Handle terminal WebSocket connection."""
+            from . import terminal as _terminal
+
+            terminal = _terminal.get_terminal_manager().get(term_id)
+            if not terminal:
+                self._send_json({"error": "terminal_not_found"}, HTTPStatus.NOT_FOUND)
+                return True
+
+            if terminal.closed:
+                self._send_json({"error": "terminal_closed"}, HTTPStatus.GONE)
+                return True
+
+            # Verify WebSocket key
+            ws_key = self.headers.get("Sec-WebSocket-Key")
+            if not ws_key:
+                self._send_json({"error": "Sec-WebSocket-Key required"}, HTTPStatus.BAD_REQUEST)
+                return True
+
+            import hashlib
+            import base64
+            accept_key = base64.b64encode(
+                hashlib.sha1((ws_key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()
+            ).decode()
+
+            # Send 101 Switching Protocols
+            try:
+                self.send_response(HTTPStatus.SWITCHING_PROTOCOLS)
+                self.send_header("Upgrade", "websocket")
+                self.send_header("Connection", "Upgrade")
+                self.send_header("Sec-WebSocket-Accept", accept_key)
+                self.end_headers()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                return True
+
+            # Get the raw socket
+            sock = self.connection
+
+            # WebSocket frame handling
+            return self._websocket_terminal_loop(sock, terminal)
+
+        def _websocket_send_frame(self, sock, data: bytes, opcode: int = 0x2) -> bool:
+            """Send a WebSocket frame (binary by default)."""
+            try:
+                # Frame format: FIN(1) + RSV(3) + OPCODE(4) + MASK(1) + PAYLOAD_LEN(7/16/64) + PAYLOAD
+                frame = bytearray()
+                frame.append(0x80 | opcode)  # FIN=1, opcode
+                length = len(data)
+                if length < 126:
+                    frame.append(length)  # No mask bit since server->client
+                elif length < 65536:
+                    frame.append(126)
+                    frame.extend(length.to_bytes(2, 'big'))
+                else:
+                    frame.append(127)
+                    frame.extend(length.to_bytes(8, 'big'))
+                frame.extend(data)
+                sock.sendall(frame)
+                return True
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                return False
+
+        def _websocket_recv_frame(self, sock) -> tuple[bool, bytes]:
+            """Receive a WebSocket frame. Returns (is_binary, data)."""
+            try:
+                # Read first 2 bytes
+                header = sock.recv(2)
+                if len(header) < 2:
+                    return False, b""
+
+                fin = header[0] & 0x80
+                opcode = header[0] & 0x0F
+                masked = header[1] & 0x80
+                payload_len = header[1] & 0x7F
+
+                # Read extended payload length
+                if payload_len == 126:
+                    ext = sock.recv(2)
+                    if len(ext) < 2:
+                        return False, b""
+                    payload_len = int.from_bytes(ext, 'big')
+                elif payload_len == 127:
+                    ext = sock.recv(8)
+                    if len(ext) < 8:
+                        return False, b""
+                    payload_len = int.from_bytes(ext, 'big')
+
+                # Read mask key if masked (client->server should be masked)
+                mask_key = b""
+                if masked:
+                    mask_key = sock.recv(4)
+                    if len(mask_key) < 4:
+                        return False, b""
+
+                # Read payload
+                payload = bytearray()
+                remaining = payload_len
+                while remaining > 0:
+                    chunk = sock.recv(min(remaining, 8192))
+                    if not chunk:
+                        return False, b""
+                    payload.extend(chunk)
+                    remaining -= len(chunk)
+
+                # Unmask if needed
+                if masked:
+                    payload = bytes(b ^ mask_key[i % 4] for i, b in enumerate(payload))
+
+                # Handle control frames
+                if opcode == 0x8:  # Close
+                    return False, b"CLOSE"
+                elif opcode == 0x9:  # Ping
+                    # Send pong
+                    self._websocket_send_frame(sock, payload, 0xA)
+                    return self._websocket_recv_frame(sock)  # Read next frame
+                elif opcode == 0xA:  # Pong
+                    return self._websocket_recv_frame(sock)  # Read next frame
+                elif opcode == 0x1:  # Text
+                    return False, payload
+                elif opcode == 0x2:  # Binary
+                    return True, payload
+                else:
+                    # Unknown opcode, continue
+                    return self._websocket_recv_frame(sock)
+
+            except (BrokenPipeError, ConnectionResetError, OSError, ConnectionAbortedError):
+                return False, b""
+
+        def _websocket_terminal_loop(self, sock, terminal) -> bool:
+            """Main WebSocket loop for terminal I/O."""
+            import select
+            import time
+
+            # Set socket to non-blocking for select
+            sock.setblocking(False)
+
+            # Send initial terminal size
+            size_msg = json.dumps({
+                "type": "size",
+                "cols": terminal.size.cols,
+                "rows": terminal.size.rows
+            }).encode()
+            self._websocket_send_frame(sock, size_msg, 0x1)  # Text frame
+
+            try:
+                while not terminal.closed:
+                    # Check for data from terminal (PTY -> WebSocket)
+                    try:
+                        output = terminal.output_queue.get_nowait()
+                        if output:
+                            self._websocket_send_frame(sock, output, 0x2)  # Binary frame
+                    except:
+                        pass
+
+                    # Check for WebSocket data (WebSocket -> PTY)
+                    ready, _, _ = select.select([sock], [], [], 0.05)
+                    if ready:
+                        is_binary, data = self._websocket_recv_frame(sock)
+                        if data == b"CLOSE" or not data:
+                            break
+                        if is_binary or not is_binary:
+                            # Write to terminal
+                            terminal.write(data)
+
+                    # Small sleep to prevent busy loop
+                    time.sleep(0.01)
+
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
+            finally:
+                terminal.closed = True
+                try:
+                    self._websocket_send_frame(sock, b"", 0x8)  # Close frame
+                except:
+                    pass
+
+            return True
+
         def _origin_ok(self) -> bool:
             origin = self.headers.get("Origin")
             if origin is None:
@@ -586,6 +785,11 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
 
         # ---------------- static UI
         def do_GET(self):
+            # Check for WebSocket upgrade first
+            if self._is_websocket_upgrade():
+                self._handle_websocket_upgrade()
+                return
+
             if _fleet_routes.dispatch_get(self,
                                           _authorized=self._authorized,
                                           _origin_ok=self._origin_ok,
@@ -644,7 +848,7 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
                 self._serve_file(PWA_DIR / "sw.js",
                                  content_type="application/javascript")
                 return
-            if path == "/api/health":
+            if path in ("/health", "/api/health"):
                 if not self._authorized():
                     self._refuse()
                     return
@@ -796,6 +1000,23 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
                 self._send_json({"capabilities": list_capabilities(
                     surface=surface)})
                 return
+            if path == "/capabilities":
+                if not self._authorized():
+                    self._refuse()
+                    return
+                from . import capability_registry  # noqa: F401 - registers all
+                from .backend_hub import sync_capability_schemas
+                from .capabilities import list_capabilities
+
+                sync_capability_schemas()
+                # Return capabilities grouped by surface (feature flags per surface)
+                all_caps = list_capabilities()
+                by_surface: dict[str, list[dict]] = {}
+                for cap in all_caps:
+                    surface = cap.get("surface", "core")
+                    by_surface.setdefault(surface, []).append(cap)
+                self._send_json({"surfaces": by_surface})
+                return
             if path == "/api/profiles":
                 if not self._authorized():
                     self._refuse()
@@ -854,7 +1075,142 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
                 from . import settings_store
                 self._send_json(settings_store.export_view())
                 return
+            if path == "/api/egress/log":
+                if not self._authorized():
+                    self._refuse()
+                    return
+                from . import egress
+                allowlist = egress.load_allowlist()
+                self._send_json({
+                    "allowlist": allowlist,
+                    "enabled": bool(allowlist),
+                    "note": "Empty allowlist means egress is unrestricted"
+                })
+                return
+            if path == "/api/diagnostics":
+                if not self._authorized():
+                    self._refuse()
+                    return
+                from . import backend_observability
+                state_root = _state_root()
+                try:
+                    report = backend_observability.diagnostic_report(state_root)
+                except Exception as exc:
+                    self._send_json({"error": f"diagnostics failed: {exc}"},
+                                    HTTPStatus.INTERNAL_SERVER_ERROR)
+                    return
+                self._send_json(report)
+                return
+            if path == "/api/permissions/mode":
+                if not self._authorized():
+                    self._refuse()
+                    return
+                from . import settings_store
+                doc = settings_store.load()
+                mode = doc.get("permissionMode", "default")
+                self._send_json({"mode": mode})
+                return
+            if path == "/api/permissions/rules":
+                if not self._authorized():
+                    self._refuse()
+                    return
+                from . import settings_store
+                doc = settings_store.load()
+                perms = doc.get("permissions", {})
+                self._send_json({
+                    "allow": perms.get("allow", []),
+                    "ask": perms.get("ask", []),
+                    "deny": perms.get("deny", []),
+                })
+                return
             self._send_json({"error": "not_found"}, HTTPStatus.NOT_FOUND)
+
+        def _handle_session_get(self, path: str) -> bool:
+            """Handle GET /api/sessions/{id}/events (SSE with Last-Event-ID resume)."""
+            if not self._authorized():
+                self._refuse()
+                return True
+            parts = path.split("/")
+            if len(parts) < 5 or parts[3] != "sessions":
+                return False
+            session_id = parts[4]
+            if len(parts) > 5 and parts[5] == "events":
+                return self._stream_session_events(session_id)
+            return False
+
+        def _stream_session_events(self, session_id: str) -> bool:
+            """Stream events for a session via SSE with Last-Event-ID resume."""
+            from .fleet import routes as _fleet_routes
+            from .compat import _bot_or_raise, SessionNotFound
+
+            try:
+                _bot_or_raise(session_id)
+            except SessionNotFound:
+                self._send_json({"error": "session not found"}, HTTPStatus.NOT_FOUND)
+                return True
+
+            # Parse Last-Event-ID header for resume
+            last_event_id = self.headers.get("Last-Event-ID", "0")
+            try:
+                cursor = max(0, int(last_event_id))
+            except ValueError:
+                cursor = 0
+
+            store = _fleet_routes.store()
+            q = store.subscribe()
+            try:
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("X-Accel-Buffering", "no")
+                self.send_header("Connection", "keep-alive")
+                self.end_headers()
+            except (BrokenPipeError, ConnectionResetError):
+                store.unsubscribe(q)
+                return True
+
+            try:
+                # Replay historical rows from cursor
+                from .compat import live_event_to_v2
+                rows = store.list_rows(session_id, cursor, 10_000)
+                last_seq = cursor
+                for row in rows:
+                    mapped = live_event_to_v2({
+                        "type": "row",
+                        "seq": row["seq"],
+                        "bot_id": row["bot_id"],
+                        "kind": row["kind"],
+                        "body": row["body"],
+                        "created_at": row["created_at"],
+                    })
+                    if mapped is not None:
+                        if mapped.get("seq") is not None:
+                            last_seq = max(last_seq, mapped["seq"])
+                        self._sse_write(mapped)
+
+                # Stream live events
+                while True:
+                    event = store.poll_subscribed(q, timeout=15)
+                    if event is None:
+                        self._sse_raw(b": ping\n\n")
+                        continue
+                    if event.get("bot_id") != session_id:
+                        continue
+                    if event.get("type") == "row":
+                        seq = event.get("seq") or 0
+                        if seq <= last_seq:
+                            continue  # already replayed
+                        last_seq = seq
+                    mapped = live_event_to_v2(event)
+                    if mapped is None:
+                        continue
+                    self._sse_write(mapped)
+            except (BrokenPipeError, ConnectionResetError,
+                    ConnectionAbortedError, ValueError, OSError, ConnectionError):
+                pass
+            finally:
+                store.unsubscribe(q)
+            return True
 
         def do_POST(self):
             global _WORKDIR
@@ -1069,6 +1425,10 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
                     return
                 self._send_json(result)
                 return
+
+            # ---------------- new session endpoints (chat/streaming)
+            if path.startswith("/api/sessions/") and path != "/api/sessions/import" and path != "/api/sessions/stats":
+                return self._handle_session_endpoint(path)
             if path in ("/api/backups/create", "/api/backups/restore"):
                 request = self._json_body(64_000)
                 if request is None:
@@ -1171,6 +1531,138 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
                     return
                 self._send_json({"ok": True, **view})
                 return
+            if path == "/api/diagnostics/bundle":
+                from . import backend_observability
+                payload = self._json_body(64_000)
+                if payload is None:
+                    return
+                target_path = payload.get("path")
+                if not isinstance(target_path, str) or not target_path.strip():
+                    self._send_json({"error": "path is required"},
+                                    HTTPStatus.BAD_REQUEST)
+                    return
+                state_root = str(_state_root())
+                try:
+                    target = Path(target_path).expanduser().resolve()
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    result_path = backend_observability.export_diagnostics(
+                        state_root, target)
+                except Exception as exc:
+                    self._send_json({"error": f"diagnostics export failed: {exc}"},
+                                    HTTPStatus.INTERNAL_SERVER_ERROR)
+                    return
+                self._send_json({"ok": True, "path": str(result_path)})
+                return
+            if path == "/api/data/export":
+                from . import settings_store
+                from .fleet import routes as fleet_routes
+                from .session_export import export_bundle, write_bundle
+                import zipfile
+                import tempfile
+                payload = self._json_body(64_000)
+                if payload is None:
+                    return
+                target_path = payload.get("path")
+                if not isinstance(target_path, str) or not target_path.strip():
+                    self._send_json({"error": "path is required"},
+                                    HTTPStatus.BAD_REQUEST)
+                    return
+                state_root = _state_root()
+                try:
+                    target = Path(target_path).expanduser().resolve()
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    # Create a comprehensive export bundle
+                    with tempfile.TemporaryDirectory() as tmpdir:
+                        tmp = Path(tmpdir)
+                        # Export settings
+                        settings_bundle = {
+                            "format": "keel-data-export-v1",
+                            "exportedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                            "settings": settings_store.export_view(),
+                        }
+                        settings_path = tmp / "settings.json"
+                        settings_path.write_text(json.dumps(settings_bundle, indent=2),
+                                                encoding="utf-8")
+                        # Export fleet data (bots, tasks, etc.)
+                        store = fleet_routes.store()
+                        bots = store.list_bots()
+                        fleet_data = {"bots": []}
+                        for bot in bots:
+                            bot_id = bot["id"]
+                            rows = store.list_rows(bot_id, after_seq=0, limit=100000)
+                            fleet_data["bots"].append({
+                                "bot": bot,
+                                "rows": [{"kind": r.get("kind"), "body": r.get("body")}
+                                         for r in rows],
+                            })
+                        fleet_path = tmp / "fleet.json"
+                        fleet_path.write_text(json.dumps(fleet_data, indent=2),
+                                             encoding="utf-8")
+                        # Create zip
+                        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
+                            zf.write(settings_path, "settings.json")
+                            zf.write(fleet_path, "fleet.json")
+                except Exception as exc:
+                    self._send_json({"error": f"data export failed: {exc}"},
+                                    HTTPStatus.INTERNAL_SERVER_ERROR)
+                    return
+                self._send_json({"ok": True, "path": str(target)})
+                return
+            if path == "/api/data/erase":
+                from . import settings_store
+                from .fleet import routes as fleet_routes
+                from . import secret_store
+                payload = self._json_body(64_000)
+                if payload is None:
+                    return
+                confirm = payload.get("confirm")
+                if confirm is not True:
+                    self._send_json({"error": "confirmation required: set confirm=true"},
+                                    HTTPStatus.CONFLICT)
+                    return
+                state_root = _state_root()
+                try:
+                    # Erase settings
+                    settings_store.save({})
+                    # Erase fleet DB
+                    store = fleet_routes.store()
+                    store.close()
+                    fleet_routes._store = None
+                    db_path = state_root / "fleet.db"
+                    if db_path.is_file():
+                        db_path.unlink()
+                    # Erase observability log
+                    obs_log = state_root / "observability.jsonl"
+                    if obs_log.is_file():
+                        obs_log.unlink()
+                    obs_state = state_root / "observability.state.json"
+                    if obs_state.is_file():
+                        obs_state.unlink()
+                    # Erase forensic archives
+                    forensic_dir = state_root / "observability.jsonl.forensic"
+                    if forensic_dir.is_dir():
+                        import shutil
+                        shutil.rmtree(forensic_dir)
+                    # Erase uploads
+                    uploads = state_root / "uploads"
+                    if uploads.is_dir():
+                        import shutil
+                        shutil.rmtree(uploads)
+                    # Erase secrets
+                    secret_path = state_root / "secrets.enc"
+                    if secret_path.is_file():
+                        secret_path.unlink()
+                    secret_key = state_root / "secret.key"
+                    if secret_key.is_file():
+                        secret_key.unlink()
+                    # Restart fleet store
+                    fleet_routes.reset_store_for_tests(db_path)
+                except Exception as exc:
+                    self._send_json({"error": f"data erase failed: {exc}"},
+                                    HTTPStatus.INTERNAL_SERVER_ERROR)
+                    return
+                self._send_json({"ok": True, "erased": True})
+                return
             if path == "/api/workdir":
                 request = self._json_body(8_000)
                 if request is None:
@@ -1235,6 +1727,99 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
                 self._send_json(self._run_sync(
                     prompt, str(request.get("provider", "auto"))))
                 return
+            if path == "/api/permissions/simulate":
+                if not self._origin_ok() or not self._authorized():
+                    self._refuse()
+                    return
+                request = self._json_body(16_000)
+                if request is None:
+                    return
+                tool_name = str(request.get("tool", "")).strip()
+                tool_input = request.get("input", {})
+                if not tool_name:
+                    self._send_json({"error": "tool is required"},
+                                    HTTPStatus.BAD_REQUEST)
+                    return
+                if not isinstance(tool_input, dict):
+                    self._send_json({"error": "input must be an object"},
+                                    HTTPStatus.BAD_REQUEST)
+                    return
+                # Use current settings for simulation
+                from . import settings
+                from . import settings_store
+                from . import permissions
+                from .runner import RealTools
+                from .tools import create_native_registry
+
+                # Map LLM-facing tool names to internal tool names for registry lookup.
+                # The rule format uses LLM-facing names (Read, Bash, etc.) but the
+                # tool registry uses internal names (read_file, run_shell, etc.).
+                _TOOL_NAME_MAP = {
+                    "read": "read_file", "Read": "read_file",
+                    "write": "write_file", "Write": "write_file",
+                    "edit": "edit_file", "Edit": "edit_file",
+                    "bash": "run_shell", "Bash": "run_shell",
+                    "glob": "glob", "Glob": "glob",
+                    "grep": "grep", "Grep": "grep",
+                    "task": "Task", "Task": "Task",
+                    "rag_index": "rag_index", "RagIndex": "rag_index",
+                    "rag_search": "rag_search", "RagSearch": "rag_search",
+                    "duet": "Duet", "Duet": "Duet",
+                    "send_to_bot": "send_to_bot", "SendToBot": "send_to_bot",
+                    "create_task": "create_task", "CreateTask": "create_task",
+                    "update_task": "update_task", "UpdateTask": "update_task",
+                    "list_tasks": "list_tasks", "ListTasks": "list_tasks",
+                    "ask_user": "ask_user", "AskUser": "ask_user",
+                }
+                internal_tool_name = _TOOL_NAME_MAP.get(tool_name, tool_name)
+
+                resolved = settings.resolve(
+                    state_root=settings.default_state_root(),
+                    cwd=Path(_WORKDIR) if _WORKDIR else Path.cwd())
+                deny_list, ask_list, allow_list = settings.as_rule_lists(resolved)
+
+                # Also map rule tool names to internal names so rule matching works
+                def _map_rule_tools(rules_list):
+                    mapped = []
+                    for rule in rules_list:
+                        mapped_tool = _TOOL_NAME_MAP.get(rule.tool, rule.tool)
+                        if mapped_tool != rule.tool:
+                            mapped.append(permissions.Rule(
+                                category=rule.category,
+                                tool=mapped_tool,
+                                specifier=rule.specifier,
+                                raw=rule.raw
+                            ))
+                        else:
+                            mapped.append(rule)
+                    return mapped
+
+                deny_rules, _ = permissions.parse_rules("deny", deny_list)
+                ask_rules, _ = permissions.parse_rules("ask", ask_list)
+                allow_rules, _ = permissions.parse_rules("allow", allow_list)
+                deny_rules = _map_rule_tools(deny_rules)
+                ask_rules = _map_rule_tools(ask_rules)
+                allow_rules = _map_rule_tools(allow_rules)
+                rules = (deny_rules, ask_rules, allow_rules)
+                mode = str(resolved.value.get("permissionMode", "default"))
+                registry = create_native_registry(RealTools())
+                decision = permissions.evaluate(
+                    tool_name=internal_tool_name,
+                    tool_input=tool_input,
+                    rules=rules,
+                    mode=mode,
+                    interactive=True,
+                    tool_registry=registry)
+                self._send_json({
+                    "decision": decision.decision,
+                    "reason_type": decision.reason_type,
+                    "reason": decision.reason,
+                    "source": decision.source,
+                    "matched_rule": decision.matched_rule,
+                    "operation_class": decision.operation_class,
+                    "indeterminate": decision.indeterminate,
+                })
+                return
             if path != "/api/run":
                 self._send_json({"error": "not_found"}, HTTPStatus.NOT_FOUND)
                 return
@@ -1284,6 +1869,57 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
 
         # ---------------- internals
 
+        def do_PUT(self):
+            if not self._origin_ok() or not self._authorized():
+                self._refuse()
+                return
+            path = self.path.split("?", 1)[0]
+            if path == "/api/permissions/mode":
+                request = self._json_body(8_000)
+                if request is None:
+                    return
+                mode = str(request.get("mode", "")).strip()
+                if mode not in ("default", "acceptEdits", "dontAsk", "bypassPermissions"):
+                    self._send_json({"error": "invalid mode; must be one of: default, acceptEdits, dontAsk, bypassPermissions"},
+                                    HTTPStatus.BAD_REQUEST)
+                    return
+                from . import settings_store
+                doc = settings_store.load()
+                doc["permissionMode"] = mode
+                settings_store.save(doc)
+                self._send_json({"ok": True, "mode": mode})
+                return
+            if path == "/api/permissions/rules":
+                request = self._json_body(16_000)
+                if request is None:
+                    return
+                allow = request.get("allow")
+                ask = request.get("ask")
+                deny = request.get("deny")
+                if not isinstance(allow, list) or not all(isinstance(x, str) for x in allow):
+                    self._send_json({"error": "allow must be a list of strings"},
+                                    HTTPStatus.BAD_REQUEST)
+                    return
+                if not isinstance(ask, list) or not all(isinstance(x, str) for x in ask):
+                    self._send_json({"error": "ask must be a list of strings"},
+                                    HTTPStatus.BAD_REQUEST)
+                    return
+                if not isinstance(deny, list) or not all(isinstance(x, str) for x in deny):
+                    self._send_json({"error": "deny must be a list of strings"},
+                                    HTTPStatus.BAD_REQUEST)
+                    return
+                from . import settings_store
+                doc = settings_store.load()
+                perms = doc.get("permissions", {})
+                perms["allow"] = allow
+                perms["ask"] = ask
+                perms["deny"] = deny
+                doc["permissions"] = perms
+                settings_store.save(doc)
+                self._send_json({"ok": True, "allow": allow, "ask": ask, "deny": deny})
+                return
+            self._send_json({"error": "not_found"}, HTTPStatus.NOT_FOUND)
+
         def do_DELETE(self):
             if not self._origin_ok() or not self._authorized():
                 self._refuse()
@@ -1321,6 +1957,202 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
                 return {"session": bot}
             sid = str(request.get("session_id", ""))
             return statistics(store, sid)
+
+        def _handle_session_endpoint(self, path: str) -> bool:
+            """Handle POST /api/sessions/{id}/messages, /cancel, /steer."""
+            from .fleet import routes as _fleet_routes
+            from .compat import _bot_or_raise, SessionNotFound, run_message, cancel_session
+            from .steering import SteeringController, SteeringMode
+
+            parts = path.split("/")
+            if len(parts) < 5 or parts[3] != "sessions":
+                return False
+            session_id = parts[4]
+            if len(parts) < 6:
+                return False
+            action = parts[5]
+
+            if action == "messages":
+                return self._post_session_message(session_id)
+            elif action == "cancel":
+                return self._post_session_cancel(session_id)
+            elif action == "steer":
+                return self._post_session_steer(session_id)
+            return False
+
+        def _post_session_message(self, session_id: str) -> bool:
+            """POST /api/sessions/{id}/messages - Send a message to a session."""
+            from .fleet import routes as _fleet_routes
+            from .compat import _bot_or_raise, SessionNotFound, run_message
+
+            if not self._origin_ok() or not self._authorized():
+                self._refuse()
+                return True
+
+            try:
+                _bot_or_raise(session_id)
+            except SessionNotFound:
+                self._send_json({"error": "session not found"}, HTTPStatus.NOT_FOUND)
+                return True
+
+            request = self._json_body(32 * 1024 * 1024)  # 32 MB cap
+            if request is None:
+                return True
+
+            text = str(request.get("text", "")).strip()
+            workdir = str(request.get("workdir", "")).strip() or None
+            if not workdir and _WORKDIR and Path(_WORKDIR).is_dir():
+                workdir = _WORKDIR
+            if not text:
+                self._send_json({"error": "text must not be empty"},
+                                HTTPStatus.BAD_REQUEST)
+                return True
+
+            # Parse images (same as v2)
+            images = []
+            raw_images = request.get("images")
+            if isinstance(raw_images, list):
+                if len(raw_images) > 8:
+                    self._send_json({"error": "at most 8 images per message"},
+                                    HTTPStatus.BAD_REQUEST)
+                    return True
+                for i, img in enumerate(raw_images):
+                    if not isinstance(img, dict):
+                        self._send_json({"error": f"images[{i}]: object expected"},
+                                        HTTPStatus.BAD_REQUEST)
+                        return True
+                    mime = str(img.get("mime") or "").strip().lower()
+                    if mime not in ("image/png", "image/jpeg", "image/gif", "image/webp"):
+                        self._send_json({"error": f"images[{i}]: mime {mime!r} not allowed (png|jpeg|gif|webp)"},
+                                        HTTPStatus.BAD_REQUEST)
+                        return True
+                    data = img.get("data")
+                    if not isinstance(data, str) or not data:
+                        self._send_json({"error": f"images[{i}]: base64 data required"},
+                                        HTTPStatus.BAD_REQUEST)
+                        return True
+                    if len(data) > 4 * 1024 * 1024 * 4 // 3 + 8:
+                        self._send_json({"error": f"images[{i}]: exceeds 4 MB"},
+                                        HTTPStatus.BAD_REQUEST)
+                        return True
+                    try:
+                        import base64 as _b64
+                        _b64.b64decode(data, validate=True)
+                    except Exception:
+                        self._send_json({"error": f"images[{i}]: invalid base64"},
+                                        HTTPStatus.BAD_REQUEST)
+                        return True
+                    images.append({"mime": mime, "data": data,
+                                   "name": str(img.get("name") or f"image-{i}")[:120]})
+
+            permission_mode = str(request.get("permission_mode", "")).strip() or None
+            steering_mode = str(request.get("steering_mode", "")).strip().lower() or None
+            if steering_mode and steering_mode not in ("queue", "steer_at_boundary", "abort_resume"):
+                self._send_json({"error": "steering_mode must be queue | steer_at_boundary | abort_resume"},
+                                HTTPStatus.BAD_REQUEST)
+                return True
+
+            try:
+                result = run_message(session_id, text, workdir=workdir,
+                                     permission_mode=permission_mode, images=images,
+                                     steering_mode=steering_mode)
+            except ValueError:
+                self._send_json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+                return True
+
+            if not result.get("ok") and result.get("terminal_reason") == "busy":
+                self._send_json(result, HTTPStatus.CONFLICT)
+                return True
+            self._send_json(result, HTTPStatus.ACCEPTED)
+            return True
+
+        def _post_session_cancel(self, session_id: str) -> bool:
+            """POST /api/sessions/{id}/cancel - Cancel an active turn."""
+            from .compat import _bot_or_raise, SessionNotFound, cancel_session
+
+            if not self._origin_ok() or not self._authorized():
+                self._refuse()
+                return True
+
+            try:
+                _bot_or_raise(session_id)
+            except SessionNotFound:
+                self._send_json({"error": "session not found"}, HTTPStatus.NOT_FOUND)
+                return True
+
+            cancelled = cancel_session(session_id)
+            if cancelled:
+                self._send_json({"ok": True, "cancelled": True})
+            else:
+                self._send_json({"ok": False,
+                                 "error": "no active turn for this session"},
+                                HTTPStatus.CONFLICT)
+            return True
+
+        def _post_session_steer(self, session_id: str) -> bool:
+            """POST /api/sessions/{id}/steer - Inject a steering message into a running turn."""
+            from .fleet import routes as _fleet_routes
+            from .compat import _bot_or_raise, SessionNotFound
+            from .steering import SteeringMode, SteeringError
+
+            if not self._origin_ok() or not self._authorized():
+                self._refuse()
+                return True
+
+            try:
+                _bot_or_raise(session_id)
+            except SessionNotFound:
+                self._send_json({"error": "session not found"}, HTTPStatus.NOT_FOUND)
+                return True
+
+            request = self._json_body(64_000)
+            if request is None:
+                return True
+
+            text = str(request.get("text", "")).strip()
+            if not text:
+                self._send_json({"error": "text must not be empty"},
+                                HTTPStatus.BAD_REQUEST)
+                return True
+
+            mode_str = str(request.get("mode", "queue")).strip().lower()
+            if mode_str not in ("queue", "steer_at_boundary", "abort_resume"):
+                self._send_json({"error": "mode must be queue | steer_at_boundary | abort_resume"},
+                                HTTPStatus.BAD_REQUEST)
+                return True
+            mode = SteeringMode(mode_str)
+
+            tags = request.get("tags")
+            if tags is not None:
+                try:
+                    tagset = frozenset(str(t).strip().lower() for t in (tags if isinstance(tags, list) else [tags]) if str(t).strip())
+                except Exception:
+                    self._send_json({"error": "tags must be strings"},
+                                    HTTPStatus.BAD_REQUEST)
+                    return True
+            else:
+                tagset = frozenset()
+
+            # Get the steering controller from the active turn
+            from .fleet import turn_core
+            bot_id = session_id
+            steering = turn_core._get_steering(bot_id)
+            if steering is None:
+                self._send_json({"ok": False,
+                                 "error": "no active turn with steering to steer"},
+                                HTTPStatus.CONFLICT)
+                return True
+
+            # Submit the steering message
+            try:
+                steering.submit_message(text, mode=mode, tags=tagset)
+            except SteeringError as exc:
+                self._send_json({"ok": False, "error": str(exc)},
+                                HTTPStatus.BAD_REQUEST)
+                return True
+
+            self._send_json({"ok": True, "submitted": True})
+            return True
 
         def _backup_action(self, path: str, request: dict) -> dict:
             from .backups import create_backup, restore_backup
@@ -1583,6 +2415,21 @@ def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
                     self._send_json({"ok": False,
                                      "error": "no active turn for this session"},
                                     HTTPStatus.CONFLICT)
+                return
+
+            if rest == "context":
+                if self.command != "GET":
+                    self._send_json({"error": "method not allowed"},
+                                   HTTPStatus.METHOD_NOT_ALLOWED)
+                    return
+                if not compat.get_session(base):
+                    self._send_json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+                    return
+                context = compat.get_session_context(base)
+                if context is None:
+                    self._send_json({"error": "not found"}, HTTPStatus.NOT_FOUND)
+                    return
+                self._send_json({"context": context})
                 return
 
             self._send_json({"error": "bad v2 path"}, HTTPStatus.NOT_FOUND)

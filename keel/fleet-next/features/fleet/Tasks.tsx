@@ -29,6 +29,19 @@ function assigneeOf(t: FleetTask): string {
 function dueOf(t: FleetTask): string {
   return text(t.due) || text((t as Record<string, unknown>).due_at) || text((t as Record<string, unknown>).due_date);
 }
+function startedOf(t: FleetTask): string {
+  return text((t as Record<string, unknown>).started_at) || text((t as Record<string, unknown>).started);
+}
+function finishedOf(t: FleetTask): string {
+  return text((t as Record<string, unknown>).finished_at) || text((t as Record<string, unknown>).finished);
+}
+function costOf(t: FleetTask): number | null {
+  const cost = (t as Record<string, unknown>).cost_usd;
+  return typeof cost === "number" && Number.isFinite(cost) ? cost : null;
+}
+function costBasisOf(t: FleetTask): string {
+  return text((t as Record<string, unknown>).cost_basis);
+}
 
 export default function Tasks({ tasksResource, bots, onOpenBot }: {
   tasksResource: Resource<FleetTask[]>;
@@ -178,6 +191,8 @@ export default function Tasks({ tasksResource, bots, onOpenBot }: {
                 ) : visible.map((t, i) => {
                   const st = text(t.status);
                   const overdue = Boolean(dueOf(t)) && st !== "completed" && st !== "cancelled" && new Date(dueOf(t)).getTime() < Date.now();
+                  const cost = costOf(t);
+                  const costBasis = costBasisOf(t);
                   return (
                     <div className={`${s.item} ${selected?.id === t.id ? s.isSelected : ""}`} key={t.id}>
                       <button className={s.linkBtn} onClick={() => setSelectedId(t.id)} aria-label={`Open task ${text(t.title) || t.id}`}>
@@ -188,6 +203,11 @@ export default function Tasks({ tasksResource, bots, onOpenBot }: {
                           {st || "unknown"} · {text(t.priority, "normal")} · {number(t.progress, 0)}%
                           {assigneeOf(t) ? ` · ${bots.find((b) => b.id === assigneeOf(t))?.name || assigneeOf(t)}` : " · unassigned"}
                           {overdue && " · OVERDUE"}
+                        </div>
+                        <div className={s.itemMeta}>
+                          {startedOf(t) && `started ${fmtDate(startedOf(t))}`}
+                          {finishedOf(t) && ` · finished ${fmtDate(finishedOf(t))}`}
+                          {cost !== null && ` · cost $${cost.toFixed(4)}${costBasis && ` (${costBasis})`}`}
                         </div>
                         <div className={s.progress}><span style={{ width: `${Math.max(0, Math.min(100, number(t.progress, 0)))}%` }} /></div>
                       </div>
@@ -255,6 +275,8 @@ function TaskDetail({ task, bots, busy, events, onPatch, onAssign, onCancel, onU
   const [note, setNote] = useState("");
   const sourceId = text((task as Record<string, unknown>).source_task_id);
   const sourceAgent = assigneeOf(task) || text((task as Record<string, unknown>).created_by);
+  const cost = costOf(task);
+  const costBasis = costBasisOf(task);
   return (
     <div className={s.stack}>
       <div className={s.panelHead}>
@@ -284,6 +306,9 @@ function TaskDetail({ task, bots, busy, events, onPatch, onAssign, onCancel, onU
         Source: {text((task as Record<string, unknown>).source, "user")} · created by {sourceAgent || "unknown"} · created {fmtDate(task.created)}
         {dueOf(task) && ` · due ${fmtDate(dueOf(task))}`}
         {sourceId && ` · source task ${sourceId}`}
+        {startedOf(task) && ` · started ${fmtDate(startedOf(task))}`}
+        {finishedOf(task) && ` · finished ${fmtDate(finishedOf(task))}`}
+        {cost !== null && ` · cost $${cost.toFixed(4)}${costBasis && ` (${costBasis})`}`}
       </div>
       <div className={s.row}>
         {sourceAgent && bots.some((b) => b.id === sourceAgent) && <Button size="sm" variant="ghost" onClick={() => onOpenBot(sourceAgent)}><Icon name="link" size={14} /> Open source agent</Button>}

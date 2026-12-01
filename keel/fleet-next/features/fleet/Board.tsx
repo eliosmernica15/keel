@@ -15,14 +15,19 @@ import s from "./fleet.module.css";
 import { ResourceNotice } from "./Bits";
 import { fmtDate, number, statusTone, text, type Resource } from "./support";
 
-/** Exact status values from `fleet_tasks.status` (keel/src/keel/fleet/db.py). */
-const COLUMNS = [
-  { id: "pending", label: "Pending" },
-  { id: "in_progress", label: "In progress" },
-  { id: "completed", label: "Completed" },
-  { id: "failed", label: "Failed" },
-  { id: "cancelled", label: "Cancelled" },
-] as const;
+/** Kanban columns mapping to the real `fleet_tasks.status` values.
+ *  Backlog = pending, In progress = in_progress, Review = completed/failed, Done = cancelled. */
+interface KanbanColumn {
+  id: string;
+  label: string;
+  statuses: string[];
+}
+const COLUMNS: KanbanColumn[] = [
+  { id: "backlog", label: "Backlog", statuses: ["pending"] },
+  { id: "in_progress", label: "In progress", statuses: ["in_progress"] },
+  { id: "review", label: "Review", statuses: ["completed", "failed"] },
+  { id: "done", label: "Done", statuses: ["cancelled"] },
+];
 const PRIORITIES = ["all", "low", "normal", "high"] as const;
 
 function assigneeOf(t: FleetTask): string {
@@ -30,6 +35,17 @@ function assigneeOf(t: FleetTask): string {
 }
 function dueOf(t: FleetTask): string {
   return text(t.due) || text((t as Record<string, unknown>).due_at) || text((t as Record<string, unknown>).due_date);
+}
+function columnForStatus(status: string): string {
+  const s = status.toLowerCase();
+  for (const col of COLUMNS) {
+    if (col.statuses.includes(s as any)) return col.id;
+  }
+  return "backlog";
+}
+function defaultStatusForColumn(columnId: string): string {
+  const col = COLUMNS.find(c => c.id === columnId);
+  return col?.statuses[0] || "pending";
 }
 
 export default function Board({ tasksResource, bots, onOpenBot }: {
@@ -48,21 +64,25 @@ export default function Board({ tasksResource, bots, onOpenBot }: {
     for (const t of tasks) {
       if (priority !== "all" && text(t.priority, "normal") !== priority) continue;
       const status = text(t.status).toLowerCase();
-      const bucket = map.get(status);
+      const columnId = columnForStatus(status);
+      const bucket = map.get(columnId);
       if (bucket) bucket.push(t);
       else other.push(t);
     }
     return { buckets: map, unclassified: other };
   }, [tasks, priority]);
 
-  async function move(id: string, status: string) {
+  async function move(id: string, columnId: string) {
     const task = tasks.find((t) => t.id === id);
-    if (!task || text(task.status) === status) return;
+    if (!task) return;
+    const currentColumn = columnForStatus(text(task.status));
+    if (currentColumn === columnId) return;
+    const newStatus = defaultStatusForColumn(columnId);
     setBusyId(id);
     try {
       // Verified real mutation route: routes.py `tasks/<id>/update` accepts status.
-      await bridge.updateTask(id, { status });
-      notify(`Task moved to ${status}.`, "success");
+      await bridge.updateTask(id, { status: newStatus });
+      notify(`Task moved to ${newStatus}.`, "success");
       tasksResource.reload();
     } catch (e) { notify(errMessage(e), "error"); }
     finally { setBusyId(null); }
@@ -121,12 +141,13 @@ export default function Board({ tasksResource, bots, onOpenBot }: {
                       <Badge tone="neutral">{items.length}</Badge>
                     </div>
                     {items.length === 0 ? (
-                      <p className={s.emptyNote}>No tasks reported in this status.</p>
+                      <p className={s.emptyNote}>No tasks reported in this column.</p>
                     ) : items.map((t) => {
                       const title = text(t.title) || t.id;
                       const assignee = assigneeOf(t);
                       const due = dueOf(t);
                       const overdue = Boolean(due) && text(t.status) !== "completed" && text(t.status) !== "cancelled" && new Date(due).getTime() < Date.now();
+                      const currentColumn = columnForStatus(text(t.status));
                       return (
                         <article
                           key={t.id}
@@ -147,10 +168,10 @@ export default function Board({ tasksResource, bots, onOpenBot }: {
                           </div>
                           <div className={s.progress}><span style={{ width: `${Math.max(0, Math.min(100, number(t.progress, 0)))}%` }} /></div>
                           <label className={s.field}>
-                            <span>Move “{title}” to status</span>
+                            <span>Move “{title}” to column</span>
                             <select
-                              aria-label={`Move ${title} to status`}
-                              value={text(t.status)}
+                              aria-label={`Move ${title} to column`}
+                              value={currentColumn}
                               disabled={busyId === t.id}
                               onChange={(e) => void move(t.id, e.target.value)}
                             >

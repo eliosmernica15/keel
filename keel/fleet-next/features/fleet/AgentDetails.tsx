@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { bridge, errMessage } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import type { Bot, BotRow, FleetEvent, FleetTask } from "@/lib/types";
+import { errMessage as errMsg } from "@/lib/api";
 import s from "./fleet.module.css";
 import { Drawer } from "./Bits";
 import {
@@ -13,13 +14,16 @@ import {
   useBridgeResource, type AuditEntry, type Policy,
 } from "./support";
 
-type Section = "profile" | "engine" | "notes" | "tasks" | "permissions" | "history";
+type Section = "profile" | "engine" | "instructions" | "tools" | "notes" | "tasks" | "permissions" | "memory" | "history";
 const SECTIONS: Array<{ value: Section; label: string }> = [
   { value: "profile", label: "Studio / Profile" },
   { value: "engine", label: "Engine" },
+  { value: "instructions", label: "Instructions" },
+  { value: "tools", label: "Tools" },
   { value: "notes", label: "Notes" },
   { value: "tasks", label: "Tasks" },
   { value: "permissions", label: "Permissions" },
+  { value: "memory", label: "Memory" },
   { value: "history", label: "Activity / History" },
 ];
 
@@ -50,6 +54,7 @@ export default function AgentDetails({ bot, onClose, onChanged }: {
   onChanged: () => void;
 }) {
   const { notify } = useApp();
+  const errMessage = errMsg;
   const [section, setSection] = useState<Section>("profile");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
@@ -63,6 +68,9 @@ export default function AgentDetails({ bot, onClose, onChanged }: {
   const [engine, setEngine] = useState(text(bot.engine, "provider"));
   const [reasoning, setReasoning] = useState(text((bot as Record<string, unknown>).reasoning_effort));
   const [notes, setNotes] = useState(text(bot.notes));
+  const [instructions, setInstructions] = useState(text((bot as Record<string, unknown>).instructions));
+  const [tools, setTools] = useState(((bot as Record<string, unknown>).tools as string[] | undefined)?.join(", ") || "");
+  const [memory, setMemory] = useState(JSON.stringify((bot as Record<string, unknown>).memory ?? {}, null, 2));
 
   // Transcript controls. Deleted rows live only in this component's memory:
   // agent data is never persisted by the frontend (UI-ARCHITECTURE §4).
@@ -302,6 +310,37 @@ export default function AgentDetails({ bot, onClose, onChanged }: {
           <p className={s.hintNote}>Free-form operator notes. Treated as text, never executed.</p>
           <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4096} />
           <div><Button variant="primary" loading={saving} onClick={() => void save({ notes }, "Notes")}>Save notes</Button></div>
+        </div>
+      )}
+
+      {section === "instructions" && (
+        <div className={s.stack}>
+          <p className={s.hintNote}>System prompt / instructions for the agent. Used as the base prompt when the agent runs.</p>
+          <Textarea label="Instructions" value={instructions} onChange={(e) => setInstructions(e.target.value)} maxLength={8192} placeholder="Agent instructions / system prompt" />
+          <div><Button variant="primary" loading={saving} onClick={() => void save({ instructions }, "Instructions")}>Save instructions</Button></div>
+        </div>
+      )}
+
+      {section === "tools" && (
+        <div className={s.stack}>
+          <p className={s.hintNote}>Comma-separated list of tool names this agent can use. Tools must be registered in the bridge's capabilities.</p>
+          <TextField label="Tools (comma-separated)" value={tools} onChange={(e) => setTools(e.target.value)} placeholder="tool1, tool2, tool3" />
+          <div><Button variant="primary" loading={saving} onClick={() => void save({ tools: tools.split(",").map(t => t.trim()).filter(Boolean) }, "Tools")}>Save tools</Button></div>
+        </div>
+      )}
+
+      {section === "memory" && (
+        <div className={s.stack}>
+          <p className={s.hintNote}>Persistent key-value memory for the agent. Stored as JSON and available across runs.</p>
+          <Textarea label="Memory (JSON)" value={memory} onChange={(e) => setMemory(e.target.value)} maxLength={8192} placeholder='{"key": "value"}' />
+          <div><Button variant="primary" loading={saving} onClick={() => {
+            try {
+              const parsed = JSON.parse(memory || "{}");
+              save(parsed, "Memory");
+            } catch (e) {
+              notify(`Invalid JSON: ${errMessage(e)}`, "error");
+            }
+          }}>Save memory</Button></div>
         </div>
       )}
 

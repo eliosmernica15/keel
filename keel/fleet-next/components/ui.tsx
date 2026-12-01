@@ -114,10 +114,10 @@ export function SegmentedControl<T extends string>({
 }
 
 export function Badge({
-  children, tone = "neutral", dot = false,
-}: { children: React.ReactNode; tone?: "neutral" | "success" | "warning" | "danger" | "info" | "accent"; dot?: boolean }) {
+  children, tone = "neutral", dot = false, className = "",
+}: { children: React.ReactNode; tone?: "neutral" | "success" | "warning" | "danger" | "info" | "accent"; dot?: boolean; className?: string }) {
   // The status is always carried by the text children; the dot is decorative.
-  return <span className={`keel-badge keel-badge--${tone}`}>{dot && <span className="keel-dot" aria-hidden="true" />}{children}</span>;
+  return <span className={`keel-badge keel-badge--${tone} ${className}`.trim()}>{dot && <span className="keel-dot" aria-hidden="true" />}{children}</span>;
 }
 
 export function StatusDot({ tone = "neutral", label }: { tone?: "neutral" | "success" | "warning" | "danger" | "info"; label?: string }) {
@@ -428,6 +428,93 @@ export function Progress({ value, label }: { value: number; label?: string }) {
 
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return <div className="keel-section-title"><h4>{children}</h4>{action}</div>;
+}
+
+interface MenuItemBase {
+  icon?: React.ReactNode;
+  disabled?: boolean;
+  variant?: "default" | "danger";
+}
+
+interface MenuItemAction extends MenuItemBase {
+  type?: "action";
+  label: string;
+  onClick: () => void;
+}
+
+interface MenuItemSeparator extends MenuItemBase {
+  type: "separator";
+  label?: never;
+  onClick?: never;
+}
+
+type MenuItem = MenuItemAction | MenuItemSeparator;
+
+interface MenuProps {
+  x: number;
+  y: number;
+  onClose: () => void;
+  items: MenuItem[];
+}
+
+export function Menu({ x, y, onClose, items }: MenuProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [onClose]);
+
+  // Clamp position to viewport
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+  const menuWidth = 220;
+  const menuHeight = items.length * 36;
+  const clampedX = Math.min(x, vw - menuWidth - 8);
+  const clampedY = Math.min(y, vh - menuHeight - 8);
+
+  return (
+    <div
+      ref={menuRef}
+      className="keel-menu"
+      style={{ left: clampedX, top: clampedY }}
+      role="menu"
+      aria-label="Context menu"
+    >
+      {items.map((item, index) => {
+        if (item.type === "separator") {
+          return <div key={`sep-${index}`} className="keel-menu-sep" role="separator" />;
+        }
+        return (
+          <button
+            key={item.label}
+            type="button"
+            role="menuitem"
+            className={`keel-menu-item ${item.variant === "danger" ? "keel-menu-item--danger" : ""} ${item.disabled ? "is-disabled" : ""}`}
+            disabled={item.disabled}
+            onClick={() => { item.onClick(); onClose(); }}
+          >
+            {item.icon && <span className="keel-menu-icon">{item.icon}</span>}
+            <span className="keel-menu-label">{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 /** Resizable divider used by the shell and multi-pane workspaces. */

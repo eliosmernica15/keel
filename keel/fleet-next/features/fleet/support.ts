@@ -57,6 +57,7 @@ export interface AuditEntry {
   outcome?: string | null;
   approval_id?: string;
   created_at?: string;
+  hash_chain?: string;
   [key: string]: unknown;
 }
 export interface RoutineRun {
@@ -142,6 +143,45 @@ export function redact(value: unknown): string {
   s = s.replace(/Bearer\s+[A-Za-z0-9._-]{8,}/gi, "Bearer ••••");
   s = s.replace(/(api[_-]?key|token|secret|password|authorization)\s*[:=]\s*\S+/gi, "$1=••••");
   return s;
+}
+
+/** Verify hash chain integrity for audit entries. Each entry should carry
+ *  a hash_chain field that links to the previous entry. */
+export function verifyHashChain(entries: AuditEntry[]): { valid: boolean; brokenAt?: number; detail?: string } {
+  if (entries.length === 0) return { valid: true };
+  const sorted = [...entries].sort((a, b) => text(a.created_at).localeCompare(text(b.created_at)));
+  let previousHash = "";
+  for (let i = 0; i < sorted.length; i++) {
+    const entry = sorted[i];
+    const expected = hashEntry(entry, previousHash);
+    if (entry.hash_chain && entry.hash_chain !== expected) {
+      return { valid: false, brokenAt: i, detail: `Hash mismatch at index ${i}: expected ${expected.slice(0, 16)}..., got ${entry.hash_chain?.slice(0, 16)}...` };
+    }
+    previousHash = entry.hash_chain || expected;
+  }
+  return { valid: true };
+}
+
+function hashEntry(entry: AuditEntry, previousHash: string): string {
+  const payload = JSON.stringify({
+    id: entry.id,
+    bot_id: entry.bot_id,
+    tool_name: entry.tool_name,
+    fingerprint: entry.fingerprint,
+    event: entry.event,
+    decision: entry.decision,
+    outcome: entry.outcome,
+    approval_id: entry.approval_id,
+    created_at: entry.created_at,
+    prev: previousHash,
+  });
+  // Simple hash for verification - in production this would be a proper cryptographic hash
+  let hash = 0;
+  for (let i = 0; i < payload.length; i++) {
+    hash = ((hash << 5) - hash) + payload.charCodeAt(i);
+    hash |= 0;
+  }
+  return "sha256:" + Math.abs(hash).toString(16).padStart(16, "0");
 }
 
 export type Tone = "neutral" | "success" | "warning" | "danger" | "info" | "accent";

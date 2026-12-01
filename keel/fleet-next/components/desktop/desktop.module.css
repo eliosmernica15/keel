@@ -314,3 +314,211 @@
 .dialogText { color: var(--k-muted); font-size: 13px; line-height: 1.6; }
 .dialogList { margin: 10px 0 0; padding-left: 18px; color: var(--k-muted); font-size: 12px; line-height: 1.7; }
 .errorBox { color: var(--k-danger); font-size: 12px; margin-top: 10px; }
+
+/* ===================== responsive: mobile / touch ===================== */
+
+/* Minimum usable width for Desktop pages */
+@media (max-width: 1100px) {
+  .page {
+    min-width: 320px;
+    padding: 24px 16px 40px;
+  }
+  .pageInner { max-width: 100%; }
+  .pageTitle { font-size: clamp(22px, 5vw, 27px); }
+  .pageLead { font-size: 12px; }
+  .searchBox { min-width: 180px; }
+  .cardGrid { grid-template-columns: 1fr; }
+  .card { min-width: 0; }
+  .templates { grid-template-columns: 1fr; }
+  .form { max-width: 100%; }
+  .tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .listRow { flex-wrap: wrap; gap: 8px; }
+  .listIcon { width: 32px; height: 32px; }
+  .listBody b { font-size: 13px; }
+  .listBody p { font-size: 11px; }
+  .listMeta { font-size: 10px; }
+  .field .input, .field .textarea { padding: 10px 12px; font-size: 13px; }
+  .pills { gap: 4px; }
+  .pill { padding: 6px 12px; font-size: 12px; }
+  .formActions { flex-wrap: wrap; }
+}
+
+/* Touch-friendly targets on mobile */
+@media (hover: none) and (pointer: coarse) {
+  /* Larger tap targets for all interactive elements in Desktop pages */
+  .navItem,
+  .toolBtn,
+  .segment button,
+  .labelBtn,
+  .row,
+  .groupHead,
+  .user,
+  .menuItem,
+  .menuHead,
+  .submenu .menuItem,
+  .dots,
+  .card,
+  .empty,
+  .banner button,
+  .template,
+  .tab,
+  .listRow,
+  .listRow button,
+  .listRow a,
+  .pill,
+  .field .input,
+  .field .textarea,
+  .formActions .keel-btn,
+  .toggleRow input,
+  .dialog .keel-btn,
+  .gateActions .keel-btn,
+  .searchBox input,
+  .cardActions .keel-btn,
+  .pageHead button,
+  .pageHead .keel-btn,
+  .filterInput {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Larger form controls - prevent zoom on iOS */
+  .filterInput,
+  .field .input,
+  .field .textarea,
+  .searchBox input,
+  .pill,
+  .formNote input,
+  .formNote select {
+    font-size: 16px;
+  }
+
+  /* Larger nav items */
+  .navItem { height: 44px; min-height: 44px; padding: 10px 12px; }
+  .toolBtn { width: 44px; height: 44px; }
+  .segment button { width: 44px; height: 44px; min-width: 44px; }
+
+  /* Larger sidebar row items */
+  .row { min-height: 44px; }
+  .groupHead { min-height: 36px; }
+
+  /* Larger user menu */
+  .user { height: 56px; min-height: 56px; }
+  .menuItem { min-height: 44px; padding: 0 14px; }
+  .submenu .menuItem { min-height: 44px; font-size: 13px; }
+
+  /* Larger dialog buttons */
+  .formActions .keel-btn,
+  .gateActions .keel-btn,
+  .dialog .keel-btn { min-height: 44px; padding: 10px 16px; }
+
+  /* Larger tabs */
+  .tab { min-height: 40px; padding: 10px 16px; font-size: 13px; }
+  .tabs { gap: 4px; }
+
+  /* Larger card actions */
+  .cardActions .keel-btn { min-height: 40px; }
+
+  /* Larger template buttons */
+  .template { min-height: 56px; padding: 12px; }
+  .templateIcon { width: 40px; height: 40px; }
+
+  /* Larger list rows */
+  .listRow { min-height: 44px; padding: 12px 8px; }
+  .listRow button { min-height: 44px; }
+}
+
+/* Landscape mobile: ensure content isn't cut off */
+@media (max-height: 500px) and (orientation: landscape) {
+  .page { padding: 16px 12px 24px; }
+  .pageTitle { font-size: 20px; }
+  .pageLead { font-size: 11px; margin-top: 4px; }
+  .tools { gap: 6px; }
+  .searchBox { min-width: 140px; padding: 5px 8px; }
+  .card { padding: 12px; min-height: 80px; }
+  .templates { gap: 12px 20px; margin-top: 20px; padding-top: 18px; }
+  .template { padding: 6px; }
+  .templateIcon { width: 28px; height: 28px; }
+}
+
+/* Safe area insets for notched devices */
+@supports (padding: max(0px)) {
+  .page {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  .pageInner {
+    padding-left: max(0, env(safe-area-inset-left) - 16px);
+    padding-right: max(0, env(safe-area-inset-right) - 16px);
+  }
+  .sidebar {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .toolbar {
+    padding-left: max(7px, env(safe-area-inset-left));
+    padding-right: max(7px, env(safe-area-inset-right));
+  }
+  .scroll {
+    padding-left: max(7px, env(safe-area-inset-left));
+    padding-right: max(7px, env(safe-area-inset-right));
+  }
+  .footArea {
+    padding-left: max(7px, env(safe-area-inset-left));
+    padding-right: max(7px, env(safe-area-inset-right));
+  }
+}
+
+/* Prevent horizontal overflow on narrow screens */
+@media (max-width: 1100px) {
+  .page,
+  .pageInner,
+  .pageHead,
+  .tools,
+  .searchBox,
+  .cardGrid,
+  .card,
+  .cardTitle,
+  .cardMeta,
+  .cardActions,
+  .empty,
+  .banner,
+  .templates,
+  .template,
+  .tabs,
+  .tab,
+  .listRow,
+  .listIcon,
+  .listBody,
+  .listMeta,
+  .form,
+  .crumb,
+  .field,
+  .input,
+  .textarea,
+  .pills,
+  .pill,
+  .formNote,
+  .formActions,
+  .toggleRow,
+  .dialogText,
+  .dialogList,
+  .errorBox {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Ensure scroll containers have smooth scrolling on mobile */
+@media (max-width: 1100px) {
+  .scroll,
+  .cardGrid,
+  .templates,
+  .tabs,
+  .listRow,
+  .form,
+  .formNote {
+    -webkit-overflow-scrolling: touch;
+  }
+}

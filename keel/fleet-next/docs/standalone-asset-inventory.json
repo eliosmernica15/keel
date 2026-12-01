@@ -1,10 +1,10 @@
 {
   "schema": "keel/fleet-next/standalone-asset-inventory/v1",
-  "generatedAt": "2026-11-29T23:39:19.731Z",
+  "generatedAt": "2026-11-30T23:41:46.288Z",
   "app": "keel/fleet-next",
   "distDir": ".next",
   "standaloneRoot": ".next/standalone",
-  "buildId": "WBgtqPei8kYzYy_-0JDfL",
+  "buildId": "cW6bnQUuLeljsV5xZSfuQ",
   "nextVersion": "15.5.29",
   "nodeVersion": "v24.22.2",
   "platform": "win32",
@@ -181,15 +181,15 @@
   "categorySummary": {
     "serverBuild": {
       "files": 45,
-      "bytes": 1169650
+      "bytes": 1170172
     },
     "routeHandlers": {
       "files": 6,
-      "bytes": 78753
+      "bytes": 78217
     },
     "staticAssets": {
       "files": 22,
-      "bytes": 1596365
+      "bytes": 1599464
     },
     "tracedNodeModules": {
       "files": 1907,
@@ -201,39 +201,39 @@
     },
     "publicAssets": {
       "files": 7,
-      "bytes": 122434
+      "bytes": 122479
     },
     "serverEntry": {
       "files": 1,
-      "bytes": 6550
+      "bytes": 6530
     }
   },
   "totalFiles": 1989,
-  "totalBytes": 62387316,
+  "totalBytes": 62390426,
   "files": [
     {
       "path": ".next/BUILD_ID",
       "category": "serverBuild",
       "bytes": 21,
-      "sha256": "5ce931b1297ee2b554a1e0258ab80c3336b57b0b94b38efc2d662b4ec54967e4"
+      "sha256": "6f19566e8ba558ad0585ec168a45a911951f936fcab4547dce34e63500232efa"
     },
     {
       "path": ".next/app-build-manifest.json",
       "category": "serverBuild",
       "bytes": 1672,
-      "sha256": "64ca2df78c0c5926a2163eb8e3afdf2fc71a5829566f7e996aee93590942b3c3"
+      "sha256": "e960a19302129b6f5fd3c4c35f7fb712da35124ca0fd92c2acbb058ec8707548"
     },
     {
       "path": ".next/app-path-routes-manifest.json",
       "category": "serverBuild",
       "bytes": 171,
-      "sha256": "bb3a91fbfe4c95c4ae675c4be15ddd7bdcdf4e2637a7084b114237d795e4893b"
+      "sha256": "b19a0927b7b723fad1abc80431420d442789f30752119f807445194576136eb9"
     },
     {
       "path": ".next/build-manifest.json",
       "category": "serverBuild",
       "bytes": 995,
-      "sha256": "3855bf8cbefeab63e97628a8a45124b312e41c9f607acc1676d2bb1b308b68d6"
+      "sha256": "c43e487f0963becfc58ad57d961a30dca9ca8086d1e9f2054f7a528c07cfc5a2"
     },
     {
       "path": ".next/package.json",
@@ -245,7 +245,7 @@
       "path": ".next/prerender-manifest.json",
       "category": "serverBuild",
       "bytes": 2497,
-      "sha256": "86202bda9e1720fdd75389a375e07a5a77aa80ae7d9b7b40477c0480c378b307"
+      "sha256": "a93d1b0b71165d2a3333916bbc72d376529feb87b2c9501a9e9606fd9cc9b2af"
     },
     {
       "path": ".next/react-loadable-manifest.json",
@@ -256,8 +256,8 @@
     {
       "path": ".next/required-server-files.json",
       "category": "serverBuild",
-      "bytes": 9120,
-      "sha256": "f797ed6a621760ae40fa13361bc8dbba04b9f238ba0e5da1ba7e0fec286c9a27"
+      "bytes": 9090,
+      "sha256": "1613507f6bf15d89c32464237fdabbdcba1bf0943ebdd39657df5a54973a9cec"
     },
     {
       "path": ".next/routes-manifest.json",
@@ -269,13 +269,13 @@
       "path": ".next/server/app-paths-manifest.json",
       "category": "serverBuild",
       "bytes": 216,
-      "sha256": "4ee6d58554cb2ac503782997d554fc15e799743a6f60687e51e9391e496226d4"
+      "sha256": "65a34adc3062557a072fe3b72b87aa160d9f9cd55699d193240bd608de803791"
     },
     {
       "path": ".next/server/app/_not-found.html",
       "category": "serverBuild",
       "bytes": 9463,
-      "sha256": "a71844a6892e054a33673948d136f2825085bc1b4ab28ce1cd4080ce390ad4c6"
+      "sha256": "74e5ad3253d717b3bbc3ddc7aec33a93fe2c43a2b749b406dd4a88a8c2ba852d"
     },
     {
       "path": ".next/server/app/_not-found.meta",
@@ -287,13 +287,13 @@
       "path": ".next/server/app/_not-found.rsc",
       "category": "serverBuild",
       "bytes": 5142,
-      "sha256": "a3af3efbdbaf4ccca242381611f9d22c1ec35f13033237a9f2b3eaa7ddd8e249"
+      "sha256": "e4aa2333ea727ba182bd8e41c17874130706a0a1b983bed40a09be2907387626"
     },
     {
       "path": ".next/server/app/_not-found/page.js",
       "category": "serverBuild",
-      "bytes": 18376,
-      "sha256": "d83261ceaa907adbdcbeb9363ffd182d015b1754aa40a072295730f750f9d9fc"
+      "bytes": 18345,
+      "sha256": "59c8b25e5e189629989739ab366a37f9a84e5a15f69ab8db450efbb80466ec31"
     },
     {
       "path": ".next/server/app/_not-found/page.js.nft.json",
@@ -304,14 +304,14 @@
     {
       "path": ".next/server/app/_not-found/page_client-reference-manifest.js",
       "category": "serverBuild",
-      "bytes": 6592,
-      "sha256": "779967654e9e717acef3f7253b3ef5307dad36e71088fc22637d58fb5d8b3d7c"
+      "bytes": 6333,
+      "sha256": "a3a7d99a36fac86269ad4de4554a5bb3a66d29e599cdfddda5036886b35e1216"
     },
     {
       "path": ".next/server/app/api/bridge/[...path]/route.js",
       "category": "routeHandlers",
-      "bytes": 9789,
-      "sha256": "cde99d2b6c4c3e18015425275fee18604c3252e85471cfb4ffd2f6f90b9f9d14"
+      "bytes": 9779,
+      "sha256": "858f149c04719a3d81c3fb7ced4cf57e1f2d035ee23f14a758226d3810adb83d"
     },
     {
       "path": ".next/server/app/api/bridge/[...path]/route.js.nft.json",
@@ -322,14 +322,14 @@
     {
       "path": ".next/server/app/api/bridge/[...path]/route_client-reference-manifest.js",
       "category": "routeHandlers",
-      "bytes": 6616,
-      "sha256": "dd97d38fcd253ae478a671e1d8aa247e8fb9abe30697f8a829c8a6b5fa304b88"
+      "bytes": 6357,
+      "sha256": "1fd770080018de93cb51def07af6c05d8791ee8572f4e847695e944965677ba4"
     },
     {
       "path": ".next/server/app/index.html",
       "category": "serverBuild",
       "bytes": 37521,
-      "sha256": "ebb6b4e235f94532051b985f83b5d2cba2d96fba57c5a69d0cfd519cfd60e5a1"
+      "sha256": "721bc07a9e6310a18e90f6337bf7a6fc061939f5b2952ac1e9ed96f53ed72505"
     },
     {
       "path": ".next/server/app/index.meta",
@@ -341,7 +341,7 @@
       "path": ".next/server/app/index.rsc",
       "category": "serverBuild",
       "bytes": 5350,
-      "sha256": "68fa599e59c5edb255965f5918612e84d3b1c0311ff98ff711ab4dd2a77737fb"
+      "sha256": "5c782436f1b6ad666820ec7fa58cf328c3a7be14336ec440f0ddb9310d3b2437"
     },
     {
       "path": ".next/server/app/manifest.webmanifest.body",
@@ -358,8 +358,8 @@
     {
       "path": ".next/server/app/manifest.webmanifest/route.js",
       "category": "routeHandlers",
-      "bytes": 45486,
-      "sha256": "03da5dfed3acb4d4b1660f64af8836b29bb1d4a69f9f9c0b1adf5b76e5df07c3"
+      "bytes": 45478,
+      "sha256": "178aa0d068c9ea99c5bc26481c33b7d2e8f18464d10612dd4bff5d2907675945"
     },
     {
       "path": ".next/server/app/manifest.webmanifest/route.js.nft.json",
@@ -370,14 +370,14 @@
     {
       "path": ".next/server/app/manifest.webmanifest/route_client-reference-manifest.js",
       "category": "routeHandlers",
-      "bytes": 6614,
-      "sha256": "f026f350913cb3536e3141158f601efa34b4c14c505a8a75b63311687b2c3d07"
+      "bytes": 6355,
+      "sha256": "491d2bda95091329866ac8690a4f2d6b432760c1897bba5665bc66aa392288d4"
     },
     {
       "path": ".next/server/app/page.js",
       "category": "serverBuild",
-      "bytes": 506531,
-      "sha256": "ad0b0c354119c950ae9d859c9a52a97ba99b726cb5dda83a9f7e0e326c1986c9"
+      "bytes": 507712,
+      "sha256": "62f72ad4b82749812c2562f0ddc8e537223f08844474fff59e7da4af1605a1e9"
     },
     {
       "path": ".next/server/app/page.js.nft.json",
@@ -388,8 +388,8 @@
     {
       "path": ".next/server/app/page_client-reference-manifest.js",
       "category": "serverBuild",
-      "bytes": 6485,
-      "sha256": "5a24d31fcefc024e7ba2bcbb8267064ccd69d3974911793cdf0189fcc88c11bc"
+      "bytes": 6236,
+      "sha256": "0a126a0c8b558d36ee2637a384d5502512ff37654a06ed16e2ce2f6f7b4fde4c"
     },
     {
       "path": ".next/server/chunks/611.js",
@@ -400,8 +400,8 @@
     {
       "path": ".next/server/chunks/792.js",
       "category": "serverBuild",
-      "bytes": 224164,
-      "sha256": "2c1c00c39e6e6df5a5ea8695b9ebc31ba5813ff5817570c8479e9891458b1fe4"
+      "bytes": 224074,
+      "sha256": "e08a28bc1b2be8b04121da2796f1766455307e54d80a8dd9737f212bbe23bfc8"
     },
     {
       "path": ".next/server/chunks/887.js",
@@ -419,7 +419,7 @@
       "path": ".next/server/middleware-build-manifest.js",
       "category": "serverBuild",
       "bytes": 921,
-      "sha256": "504e700bd201d9f1716b0e789d82e2894858e7aeadc122b5853d71d2a2171029"
+      "sha256": "924452c2e029058cb9770bb8a75c8ad67d62a696e74b755f3d0f7c031b70bfeb"
     },
     {
       "path": ".next/server/middleware-manifest.json",
@@ -455,13 +455,13 @@
       "path": ".next/server/pages/404.html",
       "category": "serverBuild",
       "bytes": 9463,
-      "sha256": "a71844a6892e054a33673948d136f2825085bc1b4ab28ce1cd4080ce390ad4c6"
+      "sha256": "74e5ad3253d717b3bbc3ddc7aec33a93fe2c43a2b749b406dd4a88a8c2ba852d"
     },
     {
       "path": ".next/server/pages/500.html",
       "category": "serverBuild",
       "bytes": 2007,
-      "sha256": "1890bf9486ceb4628abd71f962632a1beec960ff89df2ab57df7a9bc9ca7d0a3"
+      "sha256": "0ed126081de1cec83b61e32e05a08a976049e0c858f7c8ad3653d6a2aa197edc"
     },
     {
       "path": ".next/server/pages/_app.js",
@@ -509,7 +509,7 @@
       "path": ".next/server/server-reference-manifest.json",
       "category": "serverBuild",
       "bytes": 84,
-      "sha256": "c28d0734a16ecc46e9b0c2cabde2f81b912f62a6600056511569272ed221eb8a"
+      "sha256": "41f577c2398edf415d6d6444e7e486aa8ba441ed03d7dbe12fa6a40b63000621"
     },
     {
       "path": ".next/server/webpack-runtime.js",
@@ -518,13 +518,13 @@
       "sha256": "a36c92abf8b9102f8f3bec91d0310fb345adc899250e9ea454a2dcf93dbdfd1f"
     },
     {
-      "path": ".next/static/WBgtqPei8kYzYy_-0JDfL/_buildManifest.js",
+      "path": ".next/static/cW6bnQUuLeljsV5xZSfuQ/_buildManifest.js",
       "category": "staticAssets",
       "bytes": 587,
       "sha256": "320a14527183c13c3b0b61fbfb23cfd0f6f23cffdbc97a1fe88a329b7362ed78"
     },
     {
-      "path": ".next/static/WBgtqPei8kYzYy_-0JDfL/_ssgManifest.js",
+      "path": ".next/static/cW6bnQUuLeljsV5xZSfuQ/_ssgManifest.js",
       "category": "staticAssets",
       "bytes": 80,
       "sha256": "678f6ce2cb80b1fe72fc67e7412be6e2ab6ada083111b64f7c40d35e3cba5e00"
@@ -554,10 +554,10 @@
       "sha256": "ab1467e26bb6750f89c9e52b89b17111bb38371d8b15c1463d2de7998597d476"
     },
     {
-      "path": ".next/static/chunks/app/_not-found/page-66c32b98f1d8f557.js",
+      "path": ".next/static/chunks/app/_not-found/page-98308813330dfab1.js",
       "category": "staticAssets",
-      "bytes": 2670,
-      "sha256": "a6388db4c7d72489451f5579abed3ff1df148b2662f4beaf6e8ff014d5ca7074"
+      "bytes": 2668,
+      "sha256": "6838ca403991e5b733b6eeedb6e462a87aed630193bf9259009437a4930cccad"
     },
     {
       "path": ".next/static/chunks/app/api/bridge/[...path]/route-57f3138c24bae111.js",
@@ -566,10 +566,10 @@
       "sha256": "dcc65024806f731ca521e77b76f43cd8f2dffba2a45275dbf27b5316e9d689dc"
     },
     {
-      "path": ".next/static/chunks/app/layout-be869adfbdf26d62.js",
+      "path": ".next/static/chunks/app/layout-d51505e633d05c78.js",
       "category": "staticAssets",
       "bytes": 497,
-      "sha256": "64fd91c42ba588856446b27f39a49b7788a9a820e554f4ccebb0e69fa2d97e6f"
+      "sha256": "d3a88a019e7274bf9e238cd461169e90f686b581126ac448eff2dd68bbc33936"
     },
     {
       "path": ".next/static/chunks/app/manifest.webmanifest/route-57f3138c24bae111.js",
@@ -578,10 +578,10 @@
       "sha256": "dcc65024806f731ca521e77b76f43cd8f2dffba2a45275dbf27b5316e9d689dc"
     },
     {
-      "path": ".next/static/chunks/app/page-67e136a1ff287e70.js",
+      "path": ".next/static/chunks/app/page-491857383862f99b.js",
       "category": "staticAssets",
-      "bytes": 540527,
-      "sha256": "98050a502c1dae370bc41f0943fb0ebf9371ae0080f6b7ab0b7973ce73e8517e"
+      "bytes": 543628,
+      "sha256": "65592a3e96ca08226cd254a742aeb9c2584e213eff00a0dbbbe8e1dda5a70f46"
     },
     {
       "path": ".next/static/chunks/framework-28b60818f5cffd83.js",
@@ -596,10 +596,10 @@
       "sha256": "281fa1b2c43dce7a05f45a653408633b20525d708a0061ac11f279c94c8d692e"
     },
     {
-      "path": ".next/static/chunks/main-app-394bdf344c266d13.js",
+      "path": ".next/static/chunks/main-app-b227570b7b883ffc.js",
       "category": "staticAssets",
       "bytes": 557,
-      "sha256": "2efa108b4a074df494323b3998cfa1f7eab2e168ccef29576d0f559dc2e6998a"
+      "sha256": "cba916b3e9fba0740e8f5f2badcf156e3ca9b03c0f310f07ccee5f37a86da8c3"
     },
     {
       "path": ".next/static/chunks/pages/_app-82835f42865034fa.js",
@@ -12130,20 +12130,20 @@
     {
       "path": "public/icon.svg",
       "category": "publicAssets",
-      "bytes": 368,
-      "sha256": "5afe54017f30f188c2d006cb54e0e1aa383b8da3b53352cf4c77e4878e2dfd80"
+      "bytes": 362,
+      "sha256": "267baff0a8127ad854545bf0da5a6397b163d52d3048199b598790945c8a5977"
     },
     {
       "path": "public/sw.js",
       "category": "publicAssets",
-      "bytes": 1770,
-      "sha256": "5e2b65c5d9d77e31c72f29f8048e16c3033de5c02d6da9c177cc7da7fa4edb9c"
+      "bytes": 1821,
+      "sha256": "6b21ae61426ad1ccb6c8c1a2805a1719e454baf9d5e8a4dbfd158c698b9dde9a"
     },
     {
       "path": "server.js",
       "category": "serverEntry",
-      "bytes": 6550,
-      "sha256": "55c14ba0b80dbc95ddb11244a6605b4b5b73867681201b29aae8a948d52127d6"
+      "bytes": 6530,
+      "sha256": "b2a9d9e0c0b0a64b9eb0f2e116dee92011858b3e01c30f1dfe607ac09da5be99"
     }
   ]
 }

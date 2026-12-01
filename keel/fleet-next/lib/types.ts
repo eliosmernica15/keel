@@ -63,8 +63,11 @@ export interface Bot {
   last_activity?: string;
   task_count?: number;
   notes?: string;
-  engine?: Record<string, unknown>;
+  instructions?: string;
+  tools?: string[];
   permissions?: Record<string, unknown>;
+  memory?: Record<string, unknown>;
+  engine?: Record<string, unknown>;
   [key: string]: unknown;
 }
 
@@ -117,6 +120,10 @@ export interface FleetTask {
   progress?: number;
   created?: string;
   due?: string;
+  started_at?: string;
+  finished_at?: string;
+  cost_usd?: number;
+  cost_basis?: string;
   [key: string]: unknown;
 }
 
@@ -247,11 +254,20 @@ export interface UsageResponse {
 }
 
 /* ---------- UI ---------- */
+export interface NoticeAction {
+  label: string;
+  variant?: "primary" | "secondary";
+  onClick: () => void;
+}
+
 export interface Notice {
   id: string;
   kind: "info" | "success" | "warning" | "error";
+  title?: string;
   message: string;
   ts: number;
+  persistent?: boolean;
+  actions?: NoticeAction[];
 }
 
 export interface CommandAction {

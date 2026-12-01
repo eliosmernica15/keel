@@ -115,7 +115,7 @@ export default function WorkLog({ rows, status, activeSince, expanded, onToggle 
           )}
 
           {groups.length === 0 && (
-            <p className={s.worklogEmpty}>Tool activity will appear here as the agent works. Nothing is shown until the bridge reports a real step.</p>
+            <p className={s.worklogEmpty}>Tool activity will appear here as the agent works. Nothing is shown until the local backend reports a real step.</p>
           )}
 
           <ol className={s.timelineList} aria-label="Execution timeline">

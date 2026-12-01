@@ -144,7 +144,7 @@ function ApprovalCard({ row, onDecide, activeSeq }: { row: RowView; onDecide: Ti
     const ok = await onDecide(row, decision);
     setPending(false);
     if (ok) setResolved(decision);
-    else setError("The bridge did not confirm this decision. Nothing was granted.");
+    else setError("The local backend did not confirm this decision. Nothing was granted.");
   };
 
   return (
@@ -162,7 +162,7 @@ function ApprovalCard({ row, onDecide, activeSeq }: { row: RowView; onDecide: Ti
       <div className={s.approvalActions}>
         <button type="button" className={s.approveBtn} disabled={pending || !approvalId || expired} onClick={() => void decide("once")}>Allow once</button>
         <button type="button" className={s.approveBtn} disabled={pending || !approvalId || expired} onClick={() => void decide("always")}>Always allow</button>
-        <button type="button" className={s.denyBtn} disabled={pending || !approvalId || expired} onClick={() => void decide("never")}>Don&apos;t allow</button>
+        <button type="button" className={s.denyBtn} disabled={pending || !approvalId || expired} onClick={() => void decide("never")}>Don't allow</button>
       </div>
     </section>
   );
@@ -204,7 +204,7 @@ function PlanCard({ row, onDecide, activeSeq }: { row: RowView; onDecide: Timeli
           );
         })}
       </ol>
-      <p className={s.cardNote}>Steps come from the agent&apos;s own report. Tool calls still go through their normal approval flow.</p>
+      <p className={s.cardNote}>Steps come from the agent's own report. Tool calls still go through their normal approval flow.</p>
       {canDecide && (
         <div className={s.approvalActions}>
           <button type="button" className={s.approveBtn} disabled={pending} onClick={() => void decide("once")}>Approve once</button>

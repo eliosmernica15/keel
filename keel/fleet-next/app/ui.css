@@ -411,7 +411,10 @@
 .keel-notice--success { border-left-color: var(--k-ok); }
 .keel-notice--warning { border-left-color: var(--k-warn); }
 .keel-notice--error { border-left-color: var(--k-danger); }
-.keel-notice__text { flex: 1; }
+.keel-notice__content { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.keel-notice__title { font-weight: 600; color: var(--k-text); }
+.keel-notice__text { color: var(--k-muted); }
+.keel-notice__actions { display: flex; gap: 8px; margin-top: 4px; }
 
 /* command palette */
 .keel-cmd-overlay { position: fixed; inset: 0; z-index: var(--k-z-modal); display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px; background: color-mix(in srgb, var(--k-bg) 68%, black); backdrop-filter: blur(5px); animation: keel-fade var(--k-dur-fast); }
@@ -462,8 +465,183 @@
   .keel-context-chip { display: none; }
   .keel-topbar__divider { display: none; }
 }
-@media (max-width: 560px) {
-  .keel-topbar { gap: 7px; padding: 0 9px; }
+/* ===================== responsive: mobile tab bar ===================== */
+/* Narrow view (<= 900px): topbar becomes a tab bar for Main | Nav | Context */
+@media (max-width: 900px) {
+  .keel-topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--k-z-sticky);
+    gap: 4px;
+    padding: 0 8px;
+    background: var(--k-side);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--k-line);
+  }
+
+  /* Hide surface switch labels, show only icons - they become main tabs */
+  .keel-surface-switch {
+    flex: 1;
+    justify-content: center;
+    padding: 2px;
+  }
+  .keel-surface-switch button {
+    padding: 6px 10px;
+    height: 40px;
+    min-width: 44px;
+    border-radius: var(--k-radius-md);
+  }
+  .keel-surface-switch button .keel-label { display: none; }
+  .keel-surface-switch button .keel-icon { flex: 0 0 auto; }
+
+  /* Mobile tab buttons for sidebar and right panel */
+  .keel-mobile-tabs {
+    display: flex !important;
+    gap: 4px;
+    align-items: center;
+  }
+  .keel-mobile-tabs button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 40px;
+    min-width: 44px;
+    border-radius: var(--k-radius-md);
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--k-muted);
+    transition: background var(--k-dur-fast), color var(--k-dur-fast);
+    flex: 0 0 auto;
+  }
+  .keel-mobile-tabs button:hover,
+  .keel-mobile-tabs button:focus-visible {
+    background: var(--k-card);
+    color: var(--k-text);
+    outline: none;
+  }
+  .keel-mobile-tabs button.is-active {
+    background: var(--k-accent-soft);
+    color: var(--k-accent);
+    border-color: color-mix(in srgb, var(--k-accent) 35%, transparent);
+  }
+  .keel-mobile-tabs .keel-icon { flex: 0 0 auto; }
+
+  /* Hide desktop-only items on mobile */
   .keel-brand .keel-brand__name { display: none; }
+  .keel-context-chip { display: none; }
+  .keel-topbar__divider { display: none; }
+  .keel-topbar__spacer { display: none; }
+}
+
+/* Very narrow: compact everything further */
+@media (max-width: 560px) {
+  .keel-topbar { gap: 3px; padding: 0 6px; }
+  .keel-surface-switch button { padding: 5px 8px; height: 38px; min-width: 40px; }
+  .keel-mobile-tabs button { width: 40px; height: 38px; min-width: 40px; }
   .keel-statusbar__item--optional { display: none; }
+  .keel-statusbar { gap: 8px; padding: 0 10px; }
+}
+
+/* Ensure editor/chat areas never shrink below usable width */
+@media (max-width: 1100px) {
+  .keel-canvas {
+    min-width: 320px; /* Minimum usable width for editor/chat */
+  }
+}
+
+/* Touch-friendly targets on mobile */
+@media (hover: none) and (pointer: coarse) {
+  /* Larger tap targets for all interactive elements */
+  .keel-btn, .keel-icon-btn, .keel-nav-item, .keel-surface-switch button,
+  .keel-mobile-tabs button, .keel-tabs button, .keel-segmented button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .keel-nav-item { min-height: 44px; padding: 10px 12px; }
+  .keel-icon-btn { width: 44px; height: 44px; }
+  .keel-btn--sm { height: 40px; min-height: 40px; padding: 0 14px; }
+  .keel-btn--md { height: 44px; min-height: 44px; padding: 0 18px; }
+  .keel-btn--lg { height: 48px; min-height: 48px; padding: 0 22px; }
+
+  /* Larger form controls */
+  .keel-field input, .keel-field textarea, .keel-input {
+    min-height: 44px;
+    padding: 11px 13px;
+    font-size: 16px; /* Prevents zoom on iOS */
+  }
+  .keel-field textarea { min-height: 120px; }
+
+  /* Larger sidebar items */
+  .keel-sidebar__section .keel-nav-item { min-height: 44px; }
+
+  /* Larger dialog buttons */
+  .keel-dialog__foot .keel-btn { min-height: 44px; }
+
+  /* Larger command palette items */
+  .keel-cmd__item { min-height: 44px; padding: 11px 12px; }
+
+  /* Larger dropdown/menu items */
+  .keel-cmd__group { padding: 12px 10px 6px; }
+
+  /* Larger toast/notice buttons */
+  .keel-notice__text { font-size: 14px; }
+  .keel-notice .keel-icon-btn { width: 40px; height: 40px; }
+}
+
+/* Ensure scrim is touch-friendly for closing drawers */
+@media (max-width: 1100px) {
+  .keel-drawer-scrim.is-open {
+    min-height: 100%;
+    min-width: 100%;
+  }
+}
+
+/* Landscape mobile: ensure status bar doesn't overlap content */
+@media (max-height: 500px) and (orientation: landscape) {
+  .keel-app {
+    grid-template-rows: var(--k-topbar-h) minmax(0, 1fr);
+  }
+  .keel-statusbar {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--k-z-sticky);
+  }
+}
+
+/* Safe area insets for notched devices */
+@supports (padding: max(0px)) {
+  .keel-app {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .keel-topbar {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  .keel-statusbar {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .keel-drawer-scrim.is-open {
+    inset: var(--k-topbar-h) env(safe-area-inset-right) var(--k-status-h) env(safe-area-inset-left);
+  }
+  .keel-sidebar { left: env(safe-area-inset-left); }
+  .keel-right { right: env(safe-area-inset-right); }
+  .keel-notices {
+    right: max(18px, env(safe-area-inset-right));
+    bottom: calc(var(--k-status-h) + max(18px, env(safe-area-inset-bottom)));
+    width: min(360px, calc(100vw - max(36px, env(safe-area-inset-left) + env(safe-area-inset-right))));
+  }
+}
+
+/* Prevent horizontal overflow on narrow screens */
+@media (max-width: 1100px) {
+  html, body, .keel-app {
+    overflow-x: hidden;
+  }
+  .keel-canvas__scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }

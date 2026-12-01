@@ -130,6 +130,48 @@
       "ci_gate": true
     },
     {
+      "id": "inter-font",
+      "type": "font",
+      "name": "Inter (UI font, served from public/fonts/)",
+      "version_or_revision": "4.0",
+      "license": "OFL-1.1",
+      "commercial_use_allowed": true,
+      "redistribution_allowed": true,
+      "bundled": true,
+      "source": "https://github.com/rsms/inter; SIL Open Font License 1.1",
+      "verified_date": "2026-11-25",
+      "notes": "Bundled in public/fonts/inter-400.woff2 for offline UI rendering",
+      "ci_gate": true
+    },
+    {
+      "id": "jetbrains-mono-font",
+      "type": "font",
+      "name": "JetBrains Mono (monospace font, served from public/fonts/)",
+      "version_or_revision": "2.242",
+      "license": "OFL-1.1",
+      "commercial_use_allowed": true,
+      "redistribution_allowed": true,
+      "bundled": true,
+      "source": "https://github.com/JetBrains/JetBrainsMono; SIL Open Font License 1.1",
+      "verified_date": "2026-11-25",
+      "notes": "Bundled in public/fonts/jetbrains-mono-400.woff2 for offline code rendering",
+      "ci_gate": true
+    },
+    {
+      "id": "space-grotesk-font",
+      "type": "font",
+      "name": "Space Grotesk (display font, served from public/fonts/)",
+      "version_or_revision": "2.000",
+      "license": "OFL-1.1",
+      "commercial_use_allowed": true,
+      "redistribution_allowed": true,
+      "bundled": true,
+      "source": "https://github.com/floriankarsten/space-grotesk; SIL Open Font License 1.1",
+      "verified_date": "2026-11-25",
+      "notes": "Bundled in public/fonts/space-grotesk-400.woff2 for offline UI rendering",
+      "ci_gate": true
+    },
+    {
       "id": "elevenlabs",
       "type": "voice",
       "name": "ElevenLabs (hosted TTS)",

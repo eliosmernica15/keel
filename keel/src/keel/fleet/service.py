@@ -480,6 +480,167 @@ class FleetStore:
         target.write_text(content, encoding="utf-8", newline="\n")
         return {"ok": True, "path": rel_path, "size": len(content.encode("utf-8"))}
 
+    # ---------------- workspace operations (extend projects infrastructure)
+    def list_workspace_tree(self, project_id: str, *, path: str = "",
+                            max_entries: int = 4000) -> list[dict]:
+        """Depth-first listing of the workspace folder; dirs and files.
+
+        If path is provided, lists only entries under that path.
+        """
+        proj = self.get_project(project_id)
+        self._require_project_trust(proj)
+        from pathlib import Path as _Path
+        root = _Path(proj["path"])
+        if path:
+            root = (root / path).resolve()
+            # strict containment
+            base = _Path(proj["path"]).resolve()
+            if base != root and base not in root.parents:
+                raise ValueError("path escapes the project root")
+        entries: list[dict] = []
+        ignored = {".git", "node_modules", "__pycache__", ".venv", "venv",
+                   "dist", "build", ".next", "target", ".idea", ".vs",
+                   ".pytest_cache", ".mypy_cache", ".ruff_cache"}
+        try:
+            if not root.is_dir():
+                return entries
+            for dirpath, dirs, files in os.walk(root):
+                dirs[:] = [d for d in dirs
+                           if d not in ignored
+                           and not d.startswith(".")]
+                for f in sorted(files):
+                    if f.startswith("."):
+                        continue
+                    full = os.path.join(dirpath, f)
+                    rel = os.path.relpath(full, _Path(proj["path"]).resolve())
+                    try:
+                        size = os.path.getsize(full)
+                    except OSError:
+                        size = 0
+                    dir_rel = os.path.relpath(dirpath, _Path(proj["path"]).resolve())
+                    entries.append({"path": rel.replace("\\", "/"),
+                                    "name": f,
+                                    "size": size,
+                                    "dir": dir_rel.replace("\\", "/") if dir_rel != "." else ""})
+                    if len(entries) >= max_entries:
+                        return entries
+        except OSError:
+            pass
+        return entries
+
+    def read_workspace_file(self, project_id: str, rel_path: str,
+                            *, max_bytes: int = 1_500_000) -> dict:
+        """Read a file from the workspace (alias for read_project_file)."""
+        return self.read_project_file(project_id, rel_path, max_bytes=max_bytes)
+
+    def write_workspace_file(self, project_id: str, rel_path: str,
+                             content: str) -> dict:
+        """Write a file to the workspace (alias for write_project_file)."""
+        return self.write_project_file(project_id, rel_path, content)
+
+    def workspace_file_ops(self, project_id: str, *, operation: str,
+                           src: str, dst: str = "") -> dict:
+        """Perform file operations (rename, delete to trash) in the workspace."""
+        proj = self.get_project(project_id)
+        self._require_project_trust(proj)
+        from pathlib import Path as _Path
+        import shutil
+        base = _Path(proj["path"]).resolve()
+        src_path = (base / src).resolve()
+        if base != src_path.parent and base not in src_path.parents:
+            raise ValueError("source path escapes the project root")
+        if not src_path.exists():
+            raise FileNotFoundError(src)
+
+        if operation == "rename":
+            if not dst:
+                raise ValueError("destination path required for rename")
+            dst_path = (base / dst).resolve()
+            if base != dst_path.parent and base not in dst_path.parents:
+                raise ValueError("destination path escapes the project root")
+            _Path(dst_path.parent).mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src_path), str(dst_path))
+            return {"ok": True, "operation": "rename", "src": src, "dst": dst}
+
+        elif operation == "delete":
+            # Move to trash instead of permanent deletion
+            trash_dir = base / ".trash"
+            trash_dir.mkdir(exist_ok=True)
+            timestamp = _utcnow().replace(":", "-").replace(".", "-")
+            trash_name = f"{src_path.name}.{timestamp}"
+            trash_path = (trash_dir / trash_name).resolve()
+            shutil.move(str(src_path), str(trash_path))
+            return {"ok": True, "operation": "delete", "src": src,
+                    "trash_path": str(trash_path.relative_to(base))}
+
+        else:
+            raise ValueError(f"unknown operation: {operation}")
+
+    def search_workspace(self, project_id: str, query: str,
+                         *, max_results: int = 100) -> list[dict]:
+        """Search for files in the workspace by name and content."""
+        proj = self.get_project(project_id)
+        self._require_project_trust(proj)
+        from pathlib import Path as _Path
+        import re
+        root = _Path(proj["path"]).resolve()
+        query_lower = query.lower()
+        results: list[dict] = []
+        ignored = {".git", "node_modules", "__pycache__", ".venv", "venv",
+                   "dist", "build", ".next", "target", ".idea", ".vs",
+                   ".pytest_cache", ".mypy_cache", ".ruff_cache", ".trash"}
+        try:
+            for dirpath, dirs, files in os.walk(root):
+                dirs[:] = [d for d in dirs
+                           if d not in ignored
+                           and not d.startswith(".")]
+                for f in sorted(files):
+                    if f.startswith("."):
+                        continue
+                    full = os.path.join(dirpath, f)
+                    rel = os.path.relpath(full, root)
+                    rel_normalized = rel.replace("\\", "/")
+
+                    # Match by filename
+                    if query_lower in f.lower():
+                        try:
+                            size = os.path.getsize(full)
+                        except OSError:
+                            size = 0
+                        results.append({
+                            "path": rel_normalized,
+                            "name": f,
+                            "size": size,
+                            "match_type": "filename"
+                        })
+                        if len(results) >= max_results:
+                            return results
+                        continue
+
+                    # Match by content (text files only, small files)
+                    try:
+                        if os.path.getsize(full) <= 100_000:  # 100KB limit
+                            with open(full, 'r', encoding='utf-8') as fp:
+                                content = fp.read(10_000)  # read first 10KB
+                            if query_lower in content.lower():
+                                try:
+                                    size = os.path.getsize(full)
+                                except OSError:
+                                    size = 0
+                                results.append({
+                                    "path": rel_normalized,
+                                    "name": f,
+                                    "size": size,
+                                    "match_type": "content"
+                                })
+                                if len(results) >= max_results:
+                                    return results
+                    except (UnicodeDecodeError, OSError):
+                        pass  # skip binary/unreadable files
+        except OSError:
+            pass
+        return results
+
     def delete_bot(self, bot_id: str) -> bool:
         # purge the bot's Library files on disk before the rows cascade
         try:
@@ -523,6 +684,285 @@ class FleetStore:
             row = self._conn.execute(
                 "SELECT project_id FROM bots WHERE id = ?", (bot_id,)).fetchone()
         return row["project_id"] if row else None
+
+    # ---------------- sessions (compat sessions are bots with kind='session')
+    def create_session(self, *, name: str, project_id: str | None = None,
+                       parent_session_id: str | None = None) -> dict:
+        """Create a new session (bot with kind='session')."""
+        name = name.strip()
+        if not name:
+            raise ValueError("name must not be empty")
+        if len(name) > 64:
+            raise ValueError("name must be at most 64 characters")
+
+        # If parent_session_id is provided, validate it exists and is a session
+        if parent_session_id:
+            parent = self.get_bot(parent_session_id)
+            if parent is None:
+                raise ValueError(f"parent session {parent_session_id!r} not found")
+            if parent.get("kind") != "session":
+                raise ValueError(f"{parent_session_id!r} is not a session")
+
+        # Use parent's project_id if not explicitly provided
+        if project_id is None and parent_session_id:
+            project_id = parent.get("project_id")
+
+        now = _utcnow()
+        # Generate a session ID - use slugify for base
+        slug = _slugify(name)
+        with self._lock:
+            base = slug
+            suffix = 0
+            while self._bot_exists(base):
+                suffix += 1
+                base = f"{slug}-{suffix}"
+            self._conn.execute(
+                "INSERT INTO bots(id, name, role, engine, provider, model,\n"
+                "                 notes, avatar_hue, created_at, updated_at,\n"
+                "                 last_active_at, project_id, kind)\n"
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (base, name, "", "provider", "auto", "",
+                 "", int.from_bytes(os.urandom(2), "big") % 360, now, now, now,
+                 project_id, "session"))
+            self._conn.commit()
+            session = self.get_bot(base)
+
+        # If forking from a parent, copy the parent's rows
+        if parent_session_id:
+            parent = self.get_bot(parent_session_id)
+            with self._lock:
+                rows = self._conn.execute(
+                    "SELECT kind, body, created_at FROM rows\n"
+                    " WHERE bot_id = ? ORDER BY seq ASC", (parent_session_id,)).fetchall()
+                for row in rows:
+                    self._conn.execute(
+                        "INSERT INTO rows(bot_id, kind, body, created_at)\n"
+                        " VALUES (?,?,?,?)",
+                        (session["id"], row["kind"], row["body"], row["created_at"]))
+                self._conn.commit()
+
+        return session
+
+    def list_sessions(self, *, project_id: str | None = None) -> list[dict]:
+        """List all sessions, optionally filtered by project_id."""
+        with self._lock:
+            if project_id:
+                rows = self._conn.execute(
+                    "SELECT * FROM bots WHERE kind = 'session' AND project_id = ?\n"
+                    " ORDER BY last_active_at DESC", (project_id,)).fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT * FROM bots WHERE kind = 'session'\n"
+                    " ORDER BY last_active_at DESC").fetchall()
+        return [_row_to_dict(r) for r in rows]
+
+    def get_session(self, session_id: str) -> dict | None:
+        """Get a session by ID, only if it's a session (kind='session')."""
+        bot = self.get_bot(session_id)
+        if bot and bot.get("kind") == "session":
+            return bot
+        return None
+
+    def update_session(self, session_id: str, **fields) -> dict | None:
+        """Update a session (rename, etc.). Only allows updating name for now."""
+        session = self.get_session(session_id)
+        if session is None:
+            return None
+
+        # Only allow updating name for sessions
+        if "name" in fields:
+            name = str(fields["name"]).strip()[:64]
+            if not name:
+                raise ValueError("name must not be empty")
+            return self.update_bot(session_id, name=name)
+        return session
+
+    def delete_session(self, session_id: str) -> bool:
+        """Delete a session (only if it's a session)."""
+        session = self.get_session(session_id)
+        if session is None:
+            return False
+
+        # Purge library files first (same as delete_bot)
+        try:
+            from .library import delete_file
+            for entry in self.list_library(bot_id=session_id, limit=10000):
+                delete_file(session_id, entry["id"])
+        except Exception:
+            pass
+
+        with self._lock:
+            cur = self._conn.execute(
+                "DELETE FROM bots WHERE id = ? AND kind = 'session'", (session_id,))
+            self._conn.commit()
+        return cur.rowcount > 0
+
+    def fork_session(self, source_id: str, *, name: str | None = None) -> dict | None:
+        """Fork a session - create a new session with the same history."""
+        source = self.get_session(source_id)
+        if source is None:
+            return None
+
+        # Use the create_session with parent_session_id to fork
+        fork_name = name or f"{source['name']} (fork)"
+        return self.create_session(
+            name=fork_name,
+            project_id=source.get("project_id"),
+            parent_session_id=source_id
+        )
+
+    def export_session_markdown(self, session_id: str) -> str | None:
+        """Export a session as markdown."""
+        session = self.get_session(session_id)
+        if session is None:
+            return None
+        return self.export_chat_markdown(session_id, session)
+
+    def get_session_context(self, session_id: str) -> dict | None:
+        """Get the context for a session, including prompt sources and token counts.
+
+        Returns a dict with:
+        - sources: list of prompt sources with their content and token estimates
+        - total_tokens: total estimated tokens for the initial prompt
+        - transcript_path: path to the transcript file if available
+        """
+        session = self.get_session(session_id)
+        if session is None:
+            return None
+
+        # Get all rows for this session
+        rows = self.list_rows(session_id, after_seq=0, limit=20000)
+
+        # Find the attachment entry (stores prompt sources)
+        attachment_entry = None
+        first_user_message = None
+
+        for row in rows:
+            body = row.get("body") or {}
+            kind = row.get("kind", "")
+
+            # Look for the attachment entry that records context sources
+            if kind == "attachment":
+                attach_kind = body.get("kind")
+                if attach_kind == "context":
+                    attachment_entry = body
+                    break
+
+            # Find the first user message (the combined prompt)
+            if kind == "message" and body.get("role") == "user" and first_user_message is None:
+                first_user_message = body
+
+        # Build context from attachment and first message
+        sources = []
+        total_tokens = 0
+
+        if attachment_entry and first_user_message:
+            # The attachment entry has 'sources' list
+            attach_sources = attachment_entry.get("sources", [])
+
+            from ..context import estimate_tokens
+
+            # Get the first user message content
+            content = first_user_message.get("content", "")
+            if isinstance(content, list):
+                # Handle block content
+                text_parts = []
+                for block in content:
+                    if isinstance(block, dict) and block.get("type") == "text":
+                        text_parts.append(block.get("text", ""))
+                full_text = "\n".join(text_parts)
+            else:
+                full_text = str(content)
+
+            # Split by the separator used in session.py
+            separator = "\n\n---\n\n"
+            parts = full_text.split(separator)
+
+            # The last part is the user prompt
+            # The preceding parts are the attachment sources
+            prompt_text = parts[-1] if parts else ""
+            attachment_parts = parts[:-1] if len(parts) > 1 else []
+
+            # Estimate tokens for each attachment source
+            # Only process as many sources as we have attachment parts
+            num_attachment_sources = min(len(attach_sources), len(attachment_parts))
+            for i in range(num_attachment_sources):
+                source_name = attach_sources[i]
+                source_content = attachment_parts[i]
+
+                tokens = estimate_tokens([{"role": "user", "content": source_content}])
+                sources.append({
+                    "name": source_name,
+                    "content": source_content,
+                    "tokens": tokens,
+                    "characters": len(source_content)
+                })
+                total_tokens += tokens
+
+            # Add the user prompt as a source (last part)
+            prompt_tokens = estimate_tokens([{"role": "user", "content": prompt_text}])
+            sources.append({
+                "name": "user_prompt",
+                "content": prompt_text,
+                "tokens": prompt_tokens,
+                "characters": len(prompt_text)
+            })
+            total_tokens += prompt_tokens
+
+        # Also include recent messages for context
+        recent_messages = []
+        message_count = 0
+        for row in rows:
+            body = row.get("body") or {}
+            kind = row.get("kind", "")
+            if kind == "message":
+                message_count += 1
+                role = body.get("role", "assistant")
+                content = body.get("content", "")
+                if isinstance(content, list):
+                    text_parts = []
+                    for block in content:
+                        if isinstance(block, dict) and block.get("type") == "text":
+                            text_parts.append(block.get("text", ""))
+                    content = "\n".join(text_parts)
+                # Truncate for display
+                preview = str(content)[:500] + ("..." if len(str(content)) > 500 else "")
+                recent_messages.append({
+                    "role": role,
+                    "content": preview,
+                    "full_content": str(content),
+                    "seq": row.get("seq"),
+                    "created_at": row.get("created_at")
+                })
+
+        # Get transcript path
+        from ..settings import default_state_root
+        from ..transcript import project_slug
+        import os
+
+        project_path = session.get("project_id") or ""
+        state_root = default_state_root()
+        if project_path:
+            # Try to find the project slug from the project
+            project = self.get_project(project_path)
+            if project:
+                cwd = project.get("path", "")
+                transcript_path = os.path.join(state_root, "projects", project_slug(cwd), f"{session_id}.jsonl")
+            else:
+                transcript_path = ""
+        else:
+            # No project, try to find transcript
+            transcript_path = ""
+
+        return {
+            "session_id": session_id,
+            "session_name": session.get("name", ""),
+            "sources": sources,
+            "total_tokens": total_tokens,
+            "recent_messages": recent_messages[-10:],  # Last 10 messages
+            "message_count": message_count,
+            "transcript_path": transcript_path if transcript_path and os.path.exists(transcript_path) else None
+        }
 
     # ---------------- chat export (Markdown)
     def export_chat_markdown(self, bot_id: str, bot: dict | None = None) -> str:
@@ -1612,3 +2052,173 @@ def _slugify(name: str) -> str:
     if not slug:
         slug = "bot"
     return slug[:40]
+
+
+# ---------------- git operations for projects/workspaces
+
+def _run_git(cwd: str, args: list[str], timeout: int = 15) -> tuple[int, str, str]:
+    """Run git command and return (returncode, stdout, stderr)."""
+    import subprocess
+    try:
+        result = subprocess.run(
+            ["git"] + args,
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=timeout
+        )
+        return result.returncode, result.stdout, result.stderr
+    except subprocess.TimeoutExpired as exc:
+        return -1, "", f"timeout: {exc}"
+    except OSError as exc:
+        return -1, "", f"git unavailable: {exc}"
+
+
+def get_git_status(project_id: str, store: 'FleetStore') -> dict:
+    """Get git status for a project workspace."""
+    proj = store.get_project(project_id)
+    if not proj:
+        return {"error": "not_found"}
+    if not proj.get("trusted"):
+        return {"error": "workspace_not_trusted", "detail": "Trust this workspace before accessing git"}
+
+    cwd = proj["path"]
+    returncode, stdout, stderr = _run_git(cwd, ["rev-parse", "--is-inside-work-tree"])
+    if returncode != 0 or stdout.strip() != "true":
+        return {"is_git": False, "status": "", "branch": "", "error": "not a git repository"}
+
+    # Get branch name
+    returncode, branch, _ = _run_git(cwd, ["branch", "--show-current"])
+    branch = branch.strip() if returncode == 0 else ""
+
+    # Get status
+    returncode, status, _ = _run_git(cwd, ["status", "--porcelain"])
+
+    # Get ahead/behind
+    returncode, ahead_behind, _ = _run_git(cwd, ["rev-list", "--left-right", "--count", "HEAD...@{u}"])
+    ahead = behind = 0
+    if returncode == 0 and ahead_behind.strip():
+        parts = ahead_behind.strip().split()
+        if len(parts) == 2:
+            ahead, behind = int(parts[0]), int(parts[1])
+
+    return {
+        "is_git": True,
+        "branch": branch,
+        "status": status.strip(),
+        "ahead": ahead,
+        "behind": behind,
+    }
+
+
+def get_git_diff(project_id: str, store: 'FleetStore', staged: bool = False) -> dict:
+    """Get git diff for a project workspace."""
+    proj = store.get_project(project_id)
+    if not proj:
+        return {"error": "not_found"}
+    if not proj.get("trusted"):
+        return {"error": "workspace_not_trusted", "detail": "Trust this workspace before accessing git"}
+
+    cwd = proj["path"]
+    returncode, stdout, _ = _run_git(cwd, ["rev-parse", "--is-inside-work-tree"])
+    if returncode != 0 or stdout.strip() != "true":
+        return {"is_git": False, "diff": "", "error": "not a git repository"}
+
+    args = ["--no-pager", "diff"]
+    if staged:
+        args.append("--staged")
+    returncode, diff, stderr = _run_git(cwd, args)
+
+    return {
+        "is_git": True,
+        "diff": diff.strip(),
+        "staged": staged,
+        "error": stderr.strip() if returncode != 0 else None,
+    }
+
+
+def git_init(project_id: str, store: 'FleetStore') -> dict:
+    """Initialize git repository in a project workspace."""
+    proj = store.get_project(project_id)
+    if not proj:
+        return {"error": "not_found", "ok": False}
+    if not proj.get("trusted"):
+        return {"error": "workspace_not_trusted", "detail": "Trust this workspace before initializing git", "ok": False}
+
+    cwd = proj["path"]
+    returncode, stdout, stderr = _run_git(cwd, ["init"])
+
+    return {
+        "ok": returncode == 0,
+        "message": "Git repository initialized." if returncode == 0 else "",
+        "output": (stdout or stderr).strip(),
+    }
+
+
+def git_commit(project_id: str, store: 'FleetStore', message: str, add_all: bool = True) -> dict:
+    """Commit changes in a project workspace."""
+    proj = store.get_project(project_id)
+    if not proj:
+        return {"error": "not_found", "ok": False}
+    if not proj.get("trusted"):
+        return {"error": "workspace_not_trusted", "detail": "Trust this workspace before committing", "ok": False}
+
+    cwd = proj["path"]
+    returncode, stdout, _ = _run_git(cwd, ["rev-parse", "--is-inside-work-tree"])
+    if returncode != 0 or stdout.strip() != "true":
+        return {"error": "not a git repository", "ok": False}
+
+    if add_all:
+        returncode, _, stderr = _run_git(cwd, ["add", "-A"])
+        if returncode != 0:
+            return {"error": f"git add failed: {stderr}", "ok": False}
+
+    returncode, stdout, stderr = _run_git(cwd, ["commit", "-m", message])
+
+    return {
+        "ok": returncode == 0,
+        "message": "Committed successfully." if returncode == 0 else "",
+        "output": (stdout or stderr).strip(),
+    }
+
+
+def get_git_log(project_id: str, store: 'FleetStore', limit: int = 20) -> dict:
+    """Get git log for a project workspace."""
+    proj = store.get_project(project_id)
+    if not proj:
+        return {"error": "not_found"}
+    if not proj.get("trusted"):
+        return {"error": "workspace_not_trusted", "detail": "Trust this workspace before accessing git log"}
+
+    cwd = proj["path"]
+    returncode, stdout, _ = _run_git(cwd, ["rev-parse", "--is-inside-work-tree"])
+    if returncode != 0 or stdout.strip() != "true":
+        return {"is_git": False, "log": "", "error": "not a git repository"}
+
+    returncode, log, _ = _run_git(cwd, ["log", "--oneline", "-n", str(limit)])
+
+    return {
+        "is_git": True,
+        "log": log.strip(),
+    }
+
+
+def get_git_diff_stat(project_id: str, store: 'FleetStore') -> dict:
+    """Get git diff --stat for a project workspace."""
+    proj = store.get_project(project_id)
+    if not proj:
+        return {"error": "not_found"}
+    if not proj.get("trusted"):
+        return {"error": "workspace_not_trusted", "detail": "Trust this workspace before accessing git diff"}
+
+    cwd = proj["path"]
+    returncode, stdout, _ = _run_git(cwd, ["rev-parse", "--is-inside-work-tree"])
+    if returncode != 0 or stdout.strip() != "true":
+        return {"is_git": False, "diff_stat": "", "error": "not a git repository"}
+
+    returncode, diff_stat, _ = _run_git(cwd, ["--no-pager", "diff", "--stat", "HEAD"])
+
+    return {
+        "is_git": True,
+        "diff_stat": diff_stat.strip(),
+    }

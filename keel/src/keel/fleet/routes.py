@@ -154,6 +154,24 @@ def dispatch_get(handler, *, _authorized, _origin_ok, _token=""):
         _send(handler, {"groups": store().list_groups()})
         return True
 
+    # ---------------- terminals
+    if parts == ["api", "fleet", "terminals"]:
+        from .. import terminal as _terminal
+        terminals = _terminal.get_terminal_manager().list()
+        _send(handler, {"terminals": terminals})
+        return True
+
+    if len(parts) >= 4 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "terminals":
+        term_id = parts[3]
+        from .. import terminal as _terminal
+        terminal = _terminal.get_terminal_manager().get(term_id)
+        if not terminal:
+            _send(handler, {"error": "terminal_not_found"}, HTTPStatus.NOT_FOUND)
+            return True
+        _send(handler, {"terminal": terminal.to_dict()})
+        return True
+
     # ---------------- tasks (F2)
     if parts == ["api", "fleet", "tasks"]:
         assigned = None
@@ -357,12 +375,87 @@ def dispatch_get(handler, *, _authorized, _origin_ok, _token=""):
             return True
         return False
 
+    # ---------------- sessions (compat sessions are bots with kind='session')
+    if parts == ["api", "fleet", "sessions"]:
+        project_id = None
+        if "project_id=" in (raw_path or ""):
+            project_id = raw_path.split("project_id=", 1)[1].split("&", 1)[0] or None
+        _send(handler, {"sessions": store().list_sessions(project_id=project_id)})
+        return True
+
+    if len(parts) >= 4 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "sessions":
+        session_id = parts[3] if len(parts) >= 4 else None
+        if not session_id:
+            return False
+        extra = parts[4] if len(parts) >= 5 else None
+        session = store().get_session(session_id)
+        if session is None:
+            _send(handler, {"error": "session_not_found"}, HTTPStatus.NOT_FOUND)
+            return True
+        if extra is None:
+            _send(handler, {"session": session})
+            return True
+        if extra == "rows":
+            after = _query_after(raw_path)
+            limit = 500
+            if "limit=" in raw_path:
+                try:
+                    limit = max(1, min(2000, int(raw_path.split("limit=", 1)[1].split("&", 1)[0])))
+                except ValueError:
+                    limit = 500
+            _send(handler, {"session_id": session_id,
+                            "rows": store().list_rows(session_id, after, limit)})
+            return True
+        if extra == "export":
+            markdown = store().export_session_markdown(session_id)
+            if markdown is None:
+                _send(handler, {"error": "session_not_found"}, HTTPStatus.NOT_FOUND)
+                return True
+            data = markdown.encode("utf-8")
+            filename = f"{session.get('name', 'session').replace(' ', '-')}.md"
+            handler.send_response(HTTPStatus.OK)
+            handler.send_header("Content-Type", "text/markdown; charset=utf-8")
+            handler.send_header("Content-Length", str(len(data)))
+            handler.send_header("Content-Disposition",
+                                f'attachment; filename="{filename}"')
+            handler.send_header("X-Content-Type-Options", "nosniff")
+            handler.send_header("Cache-Control", "no-store")
+            handler.end_headers()
+            handler.wfile.write(data)
+            return True
+        if extra == "context":
+            context = store().get_session_context(session_id)
+            if context is None:
+                _send(handler, {"error": "session_not_found"}, HTTPStatus.NOT_FOUND)
+                return True
+            _send(handler, {"context": context})
+            return True
+        return False
+
     if parts == ["api", "fleet", "projects"]:
         _send(handler, {"projects": store().list_projects()})
         return True
 
     if parts == ["api", "fleet", "usage"]:
         _send(handler, {"usage": store().project_usage()})
+        return True
+
+    # ---------------- approvals — list all pending (fleet-wide or per-bot)
+    if parts == ["api", "fleet", "approvals"]:
+        bot_id = None
+        if "bot_id=" in (raw_path or ""):
+            bot_id = raw_path.split("bot_id=", 1)[1].split("&", 1)[0] or None
+        approvals = []
+        if bot_id:
+            approvals = store().list_pending_approvals(bot_id)
+        else:
+            # fleet-wide: scan all bots
+            for bot in store().list_bots():
+                approvals.extend(store().list_pending_approvals(bot["id"]))
+        # sort by created_at ascending (oldest first)
+        approvals.sort(key=lambda a: a.get("created_at", ""))
+        _send(handler, {"approvals": approvals})
         return True
 
     if len(parts) >= 4 and parts[0] == "api" and parts[1] == "fleet" \
@@ -454,6 +547,123 @@ def dispatch_get(handler, *, _authorized, _origin_ok, _token=""):
             except ValueError as exc:
                 _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
+        if sub == "git" and len(parts) >= 6:
+            git_action = parts[5]
+            if git_action == "status":
+                from .service import get_git_status
+                _send(handler, get_git_status(pid, store()))
+                return True
+            if git_action == "diff":
+                staged = "staged" in (raw_path or "")
+                from .service import get_git_diff
+                _send(handler, get_git_diff(pid, store(), staged=staged))
+                return True
+            if git_action == "log":
+                limit = 20
+                if "limit=" in (raw_path or ""):
+                    try:
+                        limit = max(1, min(100, int(raw_path.split("limit=", 1)[1].split("&", 1)[0])))
+                    except ValueError:
+                        limit = 20
+                from .service import get_git_log
+                _send(handler, get_git_log(pid, store(), limit=limit))
+                return True
+            if git_action == "diff-stat":
+                from .service import get_git_diff_stat
+                _send(handler, get_git_diff_stat(pid, store()))
+                return True
+        _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
+        return True
+
+    # ---------------- workspaces (extend projects infrastructure)
+    if parts == ["api", "fleet", "workspaces"]:
+        _send(handler, {"workspaces": store().list_projects()})
+        return True
+
+    if len(parts) >= 4 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "workspaces":
+        wid = parts[3]
+        sub = parts[4] if len(parts) >= 5 else None
+        if sub == "tree":
+            path = ""
+            if "path=" in (raw_path or ""):
+                from urllib.parse import unquote
+                path = unquote(raw_path.split("path=", 1)[1].split("&", 1)[0])
+            try:
+                _send(handler, {"entries": store().list_workspace_tree(wid, path=path)})
+            except PermissionError:
+                _send(handler, {"error": "workspace_not_trusted",
+                                "detail": "Trust this workspace before reading its files"},
+                      HTTPStatus.FORBIDDEN)
+            return True
+        if sub == "file":
+            rel = None
+            if "path=" in (raw_path or ""):
+                from urllib.parse import unquote
+                rel = unquote(raw_path.split("path=", 1)[1].split("&", 1)[0])
+            if not rel:
+                _send(handler, {"error": "path required"}, HTTPStatus.BAD_REQUEST)
+                return True
+            try:
+                _send(handler, store().read_workspace_file(wid, rel))
+            except FileNotFoundError:
+                _send(handler, {"error": "file_not_found"}, HTTPStatus.NOT_FOUND)
+            except PermissionError as exc:
+                _send(handler, {"error": "workspace_not_trusted", "detail": str(exc)},
+                      HTTPStatus.FORBIDDEN)
+            except ValueError as exc:
+                _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        if sub == "search":
+            query = ""
+            if "q=" in (raw_path or ""):
+                from urllib.parse import unquote
+                query = unquote(raw_path.split("q=", 1)[1].split("&", 1)[0])
+            if not query:
+                _send(handler, {"error": "query required"}, HTTPStatus.BAD_REQUEST)
+                return True
+            try:
+                _send(handler, {"results": store().search_workspace(wid, query)})
+            except PermissionError as exc:
+                _send(handler, {"error": "workspace_not_trusted", "detail": str(exc)},
+                      HTTPStatus.FORBIDDEN)
+            return True
+        _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
+        return True
+
+    # ---------------- changes (review workflow)
+    if parts == ["api", "fleet", "changes"]:
+        # GET /api/fleet/changes?turn=
+        turn = None
+        if "turn=" in (raw_path or ""):
+            turn_str = raw_path.split("turn=", 1)[1].split("&", 1)[0]
+            if turn_str.isdigit():
+                turn = int(turn_str)
+        # For now, return empty list - would be populated from git diff hunks
+        _send(handler, {"changes": [], "turn": turn})
+        return True
+
+    if len(parts) >= 4 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "changes":
+        change_id = parts[3]
+        # GET /api/fleet/changes/{id}
+        _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
+        return True
+
+    # ---------------- checkpoints (git snapshots)
+    if parts == ["api", "fleet", "checkpoints"]:
+        # GET /api/fleet/checkpoints - list checkpoints for a project
+        project_id = None
+        if "project_id=" in (raw_path or ""):
+            project_id = raw_path.split("project_id=", 1)[1].split("&", 1)[0]
+        # For now, return empty list - would use git tags or stashes
+        _send(handler, {"checkpoints": [], "project_id": project_id})
+        return True
+
+    if len(parts) >= 4 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "checkpoints":
+        checkpoint_id = parts[3]
+        # GET /api/fleet/checkpoints/{id}
         _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
         return True
 
@@ -547,6 +757,100 @@ def dispatch_get(handler, *, _authorized, _origin_ok, _token=""):
     if parts == ["api", "fleet", "keep-awake"]:
         from . import keepawake as _ka
         _send(handler, _ka.status())
+        return True
+
+    # ---------------- jobs (unified background jobs view)
+    if parts == ["api", "fleet", "jobs"]:
+        from . import shells as _shells
+        from .. import terminal as _terminal
+        from . import scheduler as _scheduler
+
+        jobs = []
+
+        # Add routine runs
+        fleet_store = store()
+        for routine in fleet_store.list_routines():
+            runs = fleet_store.list_routine_runs(routine["id"], limit=10)
+            for run in runs:
+                if run.get("status") in ("running", "awaiting_approval"):
+                    jobs.append({
+                        "id": f"routine-run-{run['id']}",
+                        "type": "routine_run",
+                        "routine_id": routine["id"],
+                        "routine_name": routine["name"],
+                        "run_id": run["id"],
+                        "task_id": run.get("task_id"),
+                        "status": run["status"],
+                        "scheduled_at": run.get("scheduled_at"),
+                        "started_at": run.get("started_at"),
+                        "summary": run.get("summary", ""),
+                    })
+
+        # Add active tasks
+        for bot in fleet_store.list_bots():
+            tasks = fleet_store.list_tasks(assigned_bot_id=bot["id"], status="in_progress", limit=50)
+            for task in tasks:
+                jobs.append({
+                    "id": f"task-{task['id']}",
+                    "type": "task",
+                    "task_id": task["id"],
+                    "title": task["title"],
+                    "status": task["status"],
+                    "progress": task.get("progress", 0),
+                    "assigned_bot_id": bot["id"],
+                    "created_at": task.get("created_at"),
+                    "updated_at": task.get("updated_at"),
+                })
+
+        # Add background shells
+        for shell in _shells.list_shells(include_internal=False):
+            if shell.get("running"):
+                jobs.append({
+                    "id": f"shell-{shell['handle']}",
+                    "type": "background_shell",
+                    "handle": shell["handle"],
+                    "command": shell["command"],
+                    "shell": shell["shell"],
+                    "pid": shell["pid"],
+                    "started_at": shell["started_at"],
+                    "bot_id": shell["bot_id"],
+                })
+
+        # Add interactive terminals
+        term_mgr = _terminal.get_terminal_manager()
+        for term in term_mgr.list():
+            if term.get("running"):
+                jobs.append({
+                    "id": f"terminal-{term['id']}",
+                    "type": "terminal",
+                    "terminal_id": term["id"],
+                    "cwd": term["cwd"],
+                    "shell": term["shell"],
+                    "command": term["command"],
+                    "pid": term["pid"],
+                    "created_at": term["created_at"],
+                    "size": term["size"],
+                })
+
+        # Sort by creation time (newest first) - convert to float for comparison
+        def _get_sort_key(job):
+            for key in ("created_at", "started_at", "scheduled_at"):
+                val = job.get(key)
+                if val is not None:
+                    try:
+                        # Try to parse as ISO timestamp string
+                        if isinstance(val, str):
+                            from datetime import datetime, timezone
+                            return datetime.fromisoformat(val.replace("Z", "+00:00")).timestamp()
+                        # If already a number (float timestamp)
+                        return float(val)
+                    except (ValueError, TypeError):
+                        continue
+            return 0.0
+
+        jobs.sort(key=_get_sort_key, reverse=True)
+
+        _send(handler, {"jobs": jobs})
         return True
 
     if parts == ["api", "fleet", "shells"]:
@@ -781,6 +1085,77 @@ def dispatch_post(handler, *, _authorized, _origin_ok):
         _send(handler, {"bot": bot}, HTTPStatus.CREATED)
         return True
 
+    # ---------------- sessions (compat sessions are bots with kind='session')
+    if parts == ["api", "fleet", "sessions"]:
+        payload, err = _read_json(handler)
+        if err:
+            _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+            return True
+        name = str(payload.get("name", "")).strip()
+        project_id = str(payload.get("project_id", "")).strip() or None
+        parent_session_id = str(payload.get("parent_session_id", "")).strip() or None
+        if not name:
+            _send(handler, {"error": "name must not be empty"},
+                  HTTPStatus.BAD_REQUEST)
+            return True
+        try:
+            session = store().create_session(
+                name=name, project_id=project_id, parent_session_id=parent_session_id)
+        except ValueError as exc:
+            _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        _send(handler, {"session": session}, HTTPStatus.CREATED)
+        return True
+
+    if len(parts) >= 4 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "sessions":
+        session_id = parts[3] if len(parts) >= 4 else None
+        if not session_id:
+            return False
+        action = parts[4] if len(parts) >= 5 else None
+        session = store().get_session(session_id)
+        if session is None:
+            _send(handler, {"error": "session_not_found"}, HTTPStatus.NOT_FOUND)
+            return True
+
+        # PATCH /sessions/{id} - rename session (also support POST with action=update)
+        if action == "update" or (
+                handler.command == "PATCH" and action is None):
+            payload, err = _read_json(handler)
+            if err:
+                _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+                return True
+            try:
+                updated = store().update_session(session_id, **payload)
+            except ValueError as exc:
+                _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return True
+            if updated is None:
+                _send(handler, {"error": "session_not_found"}, HTTPStatus.NOT_FOUND)
+                return True
+            _send(handler, {"session": updated})
+            return True
+
+        if action == "delete" or handler.command == "DELETE":
+            deleted = store().delete_session(session_id)
+            _send(handler, {"deleted": bool(deleted)})
+            return True
+
+        if action == "fork":
+            payload, err = _read_json(handler)
+            if err:
+                _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+                return True
+            name = str(payload.get("name", "")).strip() or None
+            forked = store().fork_session(session_id, name=name)
+            if forked is None:
+                _send(handler, {"error": "session_not_found"}, HTTPStatus.NOT_FOUND)
+                return True
+            _send(handler, {"session": forked}, HTTPStatus.CREATED)
+            return True
+
+        return False
+
     if parts == ["api", "fleet", "groups"]:
         payload, err = _read_json(handler)
         if err:
@@ -934,24 +1309,24 @@ def dispatch_post(handler, *, _authorized, _origin_ok):
             _send(handler, {"error": "command must not be empty"},
                   HTTPStatus.BAD_REQUEST)
             return True
-        shell = str(payload.get("shell", "powershell" if os.name == "nt" else "posix")).strip().lower()
-        if shell not in ("posix", "powershell", "cmd"):
-            shell = "powershell" if os.name == "nt" else "posix"
-        from . import shells as _shells
+        shell = str(payload.get("shell", "")).strip() or None
+        cols = int(payload.get("cols", 80))
+        rows = int(payload.get("rows", 24))
+        from .. import terminal as _terminal
         try:
-            entry = _shells.start(store(), {"id": "__terminal__"},
-                                  command, shell, cwd=proj["path"])
-        except ValueError as exc:
-            _send(handler, {"error": str(exc)}, HTTPStatus.CONFLICT)
+            term = _terminal.get_terminal_manager().create(
+                cwd=proj["path"], shell=shell, command=command, cols=cols, rows=rows
+            )
+        except Exception as exc:
+            _send(handler, {"error": f"failed to create terminal: {exc}"},
+                  HTTPStatus.INTERNAL_SERVER_ERROR)
             return True
-        except OSError as exc:
-            _send(handler, {"error": f"spawn failed: {exc}"},
-                  HTTPStatus.BAD_REQUEST)
-            return True
-        _send(handler, {"handle": entry.handle, "pid": entry.pid,
-                        "running": True, "command": command,
-                        "shell": shell, "cwd": proj["path"]},
-              HTTPStatus.ACCEPTED)
+        # Return terminal info with WebSocket URL for the client to connect
+        ws_url = f"/terminals/{term.id}"
+        _send(handler, {
+            "terminal": term.to_dict(),
+            "websocket_url": ws_url,
+        }, HTTPStatus.CREATED)
         return True
 
     # ---------------- projects — mutating subroutes (POST)
@@ -987,27 +1362,27 @@ def dispatch_post(handler, *, _authorized, _origin_ok):
             _send(handler, {"project": proj} if proj else {"error": "not_found"},
                   200 if proj else 404)
             return True
-        if sub == "git" and len(parts) >= 6 and parts[5] == "init":
-            import subprocess as _sp
-            proj = store().get_project(pid)
-            if not proj:
-                _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
+        if sub == "git" and len(parts) >= 6:
+            git_action = parts[5]
+            if git_action == "init":
+                from .service import git_init
+                result = git_init(pid, store())
+                _send(handler, result, 200 if result.get("ok") else HTTPStatus.CONFLICT)
                 return True
-            if not proj.get("trusted"):
-                _send(handler, {"error": "workspace_not_trusted",
-                                "detail": "Trust this workspace before initializing Git"},
-                      HTTPStatus.FORBIDDEN)
+            if git_action == "commit":
+                payload, err = _read_json(handler)
+                if err:
+                    _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+                    return True
+                message = str(payload.get("message", "")).strip()
+                if not message:
+                    _send(handler, {"error": "message required"}, HTTPStatus.BAD_REQUEST)
+                    return True
+                add_all = bool(payload.get("add_all", True))
+                from .service import git_commit
+                result = git_commit(pid, store(), message, add_all=add_all)
+                _send(handler, result, 200 if result.get("ok") else HTTPStatus.CONFLICT)
                 return True
-            try:
-                done = _sp.run(["git", "init"], cwd=proj["path"],
-                               capture_output=True, text=True, timeout=15)
-                _send(handler, {"ok": done.returncode == 0,
-                                "output": (done.stdout or done.stderr)[:4000]},
-                      200 if done.returncode == 0 else HTTPStatus.CONFLICT)
-            except (_sp.TimeoutExpired, OSError) as exc:
-                _send(handler, {"error": f"git unavailable: {exc}"},
-                      HTTPStatus.INTERNAL_SERVER_ERROR)
-            return True
         if sub == "file" and len(parts) >= 6 and parts[5] == "write":
             payload, err = _read_json(handler)
             if err:
@@ -1048,6 +1423,93 @@ def dispatch_post(handler, *, _authorized, _origin_ok):
             _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
         _send(handler, {"project": proj}, HTTPStatus.CREATED)
+        return True
+
+    # ---------------- workspaces — create (open + trust in one call)
+    if parts == ["api", "fleet", "workspaces"]:
+        payload, err = _read_json(handler)
+        if err:
+            _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+            return True
+        path = str(payload.get("path", "")).strip().strip('"')
+        if not path:
+            _send(handler, {"error": "path must not be empty"},
+                  HTTPStatus.BAD_REQUEST)
+            return True
+        try:
+            proj = store().create_project(path=path,
+                                          name=(str(payload.get("name", "")).strip()
+                                                or None))
+            # Auto-trust the workspace
+            proj = store().set_project_trusted(proj["id"], True)
+            # Also open it (update last_opened_at)
+            proj = store().open_project(proj["id"])
+        except ValueError as exc:
+            _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        _send(handler, {"workspace": proj}, HTTPStatus.CREATED)
+        return True
+
+    # ---------------- workspaces — mutating subroutes (POST)
+    if len(parts) >= 4 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "workspaces":
+        wid = parts[3]
+        sub = parts[4] if len(parts) >= 5 else None
+        if sub == "trust":
+            payload, err = _read_json(handler)
+            if err:
+                _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+                return True
+            trusted = bool(payload.get("trusted"))
+            proj = store().set_project_trusted(wid, trusted)
+            _send(handler, {"workspace": proj} if proj else {"error": "not_found"},
+                  200 if proj else 404)
+            return True
+        if sub == "open":
+            proj = store().open_project(wid)
+            _send(handler, {"workspace": proj} if proj else {"error": "not_found"},
+                  200 if proj else 404)
+            return True
+        if sub == "file":
+            payload, err = _read_json(handler)
+            if err:
+                _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+                return True
+            rel = str(payload.get("path", "")).strip()
+            content = str(payload.get("content", ""))
+            if not rel:
+                _send(handler, {"error": "path required"}, HTTPStatus.BAD_REQUEST)
+                return True
+            try:
+                _send(handler, store().write_workspace_file(wid, rel, content))
+            except PermissionError as exc:
+                _send(handler, {"error": "workspace_not_trusted", "detail": str(exc)},
+                      HTTPStatus.FORBIDDEN)
+            except ValueError as exc:
+                _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        if sub == "file-ops":
+            payload, err = _read_json(handler)
+            if err:
+                _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+                return True
+            operation = str(payload.get("operation", "")).strip()
+            src = str(payload.get("src", "")).strip()
+            dst = str(payload.get("dst", "")).strip()
+            if not operation or not src:
+                _send(handler, {"error": "operation and src required"},
+                      HTTPStatus.BAD_REQUEST)
+                return True
+            try:
+                _send(handler, store().workspace_file_ops(wid, operation=operation,
+                                                           src=src, dst=dst))
+            except PermissionError as exc:
+                _send(handler, {"error": "workspace_not_trusted", "detail": str(exc)},
+                      HTTPStatus.FORBIDDEN)
+            except (ValueError, FileNotFoundError) as exc:
+                _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
         return True
 
     # ---------------- tasks (F2) — user-facing CRUD
@@ -1771,6 +2233,246 @@ def dispatch_post(handler, *, _authorized, _origin_ok):
         except Exception:
             pass
         return True
+
+    # ---------------- approvals — fleet-wide decide (POST /api/fleet/approvals/{id}/decide)
+    if len(parts) == 5 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "approvals" and parts[4] == "decide":
+        approval_id = parts[3]
+        payload, err = _read_json(handler)
+        if err:
+            _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+            return True
+        decision = str(payload.get("decision", "")).strip().lower()
+        if decision not in ("once", "always", "never", "reject"):
+            _send(handler, {"error": "decision must be once | always | never | reject"},
+                  HTTPStatus.BAD_REQUEST)
+            return True
+        feedback = str(payload.get("feedback", "")).strip()
+        if len(feedback) > 2000:
+            feedback = feedback[:2000]
+        # Find the approval to get its bot_id
+        approval = store().get_approval(approval_id)
+        if approval is None:
+            _send(handler, {"error": "approval_not_found"}, HTTPStatus.NOT_FOUND)
+            return True
+        bot_id = approval["bot_id"]
+        changed, final_approval, error = store().approvals.decide(
+            bot_id=bot_id, approval_id=approval_id, decision=decision)
+        if error == "approval_not_found":
+            _send(handler, {"error": "approval_not_found"}, HTTPStatus.NOT_FOUND)
+            return True
+        if error:
+            _send(handler, {"error": error,
+                            "approval": {k: final_approval[k] for k in
+                                         ("approval_id", "status", "decision",
+                                          "decided_at") if k in final_approval}},
+                      HTTPStatus.CONFLICT)
+            return True
+        # Add feedback to audit if provided
+        if feedback:
+            store().append_audit(bot_id=bot_id,
+                                tool_name=final_approval["tool_name"],
+                                fingerprint=final_approval["fingerprint"],
+                                event="decided",
+                                decision=decision,
+                                outcome="granted" if decision in ("once", "always") else "refused",
+                                approval_id=approval_id)
+            # We could also store feedback in a separate table or in the approval row
+            # For now, we'll include it in the response
+        granted = decision in ("once", "always")
+        _send(handler, {"approval": final_approval,
+                        "outcome": "granted" if granted else "refused",
+                        "feedback": feedback if feedback else None})
+        return True
+
+    # ---------------- questions — fleet-wide answer (POST /api/fleet/questions/{id}/answer)
+    if len(parts) == 5 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "questions" and parts[4] == "answer":
+        ask_id = parts[3]
+        payload, err = _read_json(handler)
+        if err:
+            _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+            return True
+        answer = str(payload.get("answer", "")).strip()
+        if not answer:
+            _send(handler, {"error": "answer must not be empty"},
+                  HTTPStatus.BAD_REQUEST)
+            return True
+        if len(answer) > 8000:
+            _send(handler, {"error": "answer too long"},
+                  HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            return True
+        # Find which bot this question belongs to by checking pending asks
+        from . import asks as _asks
+        found = False
+        for bot in store().list_bots():
+            pending = _asks.broker.get_pending(bot["id"])
+            for p in pending:
+                if p["ask_id"] == ask_id:
+                    ok = _asks.broker.answer(bot["id"], ask_id, answer)
+                    if ok:
+                        found = True
+                    break
+            if found:
+                break
+        if not found:
+            _send(handler, {"error": "question_not_found_or_expired"},
+                  HTTPStatus.NOT_FOUND)
+            return True
+        _send(handler, {"ok": True})
+        return True
+
+    # ---------------- changes — accept/reject (review workflow)
+    if len(parts) == 5 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "changes" and parts[4] in ("accept", "reject"):
+        change_id = parts[3]
+        action = parts[4]
+        payload, err = _read_json(handler)
+        if err:
+            _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+            return True
+        # For now, return a placeholder response
+        # In a full implementation, this would apply/revert a git patch/hunk
+        _send(handler, {
+            "change_id": change_id,
+            "action": action,
+            "ok": True,
+            "message": f"Change {action}ed (placeholder - full implementation pending)"
+        })
+        return True
+
+    # ---------------- checkpoints — restore
+    if len(parts) == 5 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "checkpoints" and parts[4] == "restore":
+        checkpoint_id = parts[3]
+        payload, err = _read_json(handler)
+        if err:
+            _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+            return True
+        project_id = str(payload.get("project_id", "")).strip()
+        if not project_id:
+            _send(handler, {"error": "project_id required"}, HTTPStatus.BAD_REQUEST)
+            return True
+        proj = store().get_project(project_id)
+        if not proj:
+            _send(handler, {"error": "project_not_found"}, HTTPStatus.NOT_FOUND)
+            return True
+        if not proj.get("trusted"):
+            _send(handler, {"error": "workspace_not_trusted",
+                            "detail": "Trust this workspace before restoring checkpoint"},
+                  HTTPStatus.FORBIDDEN)
+            return True
+        # For now, return a placeholder response
+        # In a full implementation, this would git checkout a tag or apply a stash
+        _send(handler, {
+            "checkpoint_id": checkpoint_id,
+            "project_id": project_id,
+            "ok": True,
+            "message": f"Checkpoint restored (placeholder - full implementation pending)"
+        })
+        return True
+
+    # ---------------- terminals — create / list / get / resize / close
+    if parts == ["api", "fleet", "terminals"]:
+        # POST /api/fleet/terminals - create terminal
+        # GET /api/fleet/terminals - list terminals
+        if handler.command == "POST":
+            payload, err = _read_json(handler)
+            if err:
+                _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+                return True
+            cwd = str(payload.get("cwd", "")).strip()
+            if not cwd:
+                _send(handler, {"error": "cwd required"}, HTTPStatus.BAD_REQUEST)
+                return True
+            # Verify path exists and is directory
+            cwd_path = Path(cwd).expanduser().resolve()
+            if not cwd_path.is_dir():
+                _send(handler, {"error": "cwd must be a directory"}, HTTPStatus.BAD_REQUEST)
+                return True
+            shell = str(payload.get("shell", "")).strip() or None
+            command = str(payload.get("command", "")).strip() or ""
+            cols = int(payload.get("cols", 80))
+            rows = int(payload.get("rows", 24))
+            from .. import terminal as _terminal
+            try:
+                term = _terminal.get_terminal_manager().create(
+                    cwd=str(cwd_path), shell=shell, command=command, cols=cols, rows=rows
+                )
+            except Exception as exc:
+                _send(handler, {"error": f"failed to create terminal: {exc}"},
+                      HTTPStatus.INTERNAL_SERVER_ERROR)
+                return True
+            _send(handler, {"terminal": term.to_dict()}, HTTPStatus.CREATED)
+            return True
+
+        if handler.command == "GET":
+            from .. import terminal as _terminal
+            terminals = _terminal.get_terminal_manager().list()
+            _send(handler, {"terminals": terminals})
+            return True
+
+        _send(handler, {"error": "method not allowed"}, HTTPStatus.METHOD_NOT_ALLOWED)
+        return True
+
+    if len(parts) >= 4 and parts[0] == "api" and parts[1] == "fleet" \
+            and parts[2] == "terminals":
+        term_id = parts[3]
+        from .. import terminal as _terminal
+        terminal = _terminal.get_terminal_manager().get(term_id)
+        if not terminal:
+            _send(handler, {"error": "terminal_not_found"}, HTTPStatus.NOT_FOUND)
+            return True
+
+        extra = parts[4] if len(parts) >= 5 else None
+
+        if handler.command == "GET":
+            if extra is None:
+                _send(handler, {"terminal": terminal.to_dict()})
+                return True
+            _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
+            return True
+
+        if handler.command == "POST":
+            if extra == "resize":
+                payload, err = _read_json(handler)
+                if err:
+                    _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+                    return True
+                cols = int(payload.get("cols", 80))
+                rows = int(payload.get("rows", 24))
+                ok = _terminal.get_terminal_manager().resize(term_id, cols, rows)
+                _send(handler, {"ok": ok})
+                return True
+            if extra == "write":
+                payload, err = _read_json(handler)
+                if err:
+                    _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+                    return True
+                data_b64 = str(payload.get("data", ""))
+                if not data_b64:
+                    _send(handler, {"error": "data required"}, HTTPStatus.BAD_REQUEST)
+                    return True
+                import base64
+                try:
+                    data = base64.b64decode(data_b64, validate=True)
+                except Exception:
+                    _send(handler, {"error": "invalid base64"}, HTTPStatus.BAD_REQUEST)
+                    return True
+                ok = _terminal.get_terminal_manager().write(term_id, data)
+                _send(handler, {"ok": ok})
+                return True
+            if extra == "close":
+                ok = _terminal.get_terminal_manager().close(term_id)
+                _send(handler, {"ok": ok})
+                return True
+            _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
+            return True
+
+        if handler.command == "DELETE":
+            ok = _terminal.get_terminal_manager().close(term_id)
+            _send(handler, {"ok": ok})
+            return True
 
     return False
 

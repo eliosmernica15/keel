@@ -17,8 +17,8 @@ useDefault = true
 [[allowlists]]
 condition = "AND"
 targetRules = ["generic-api-key"]
-description = "Reviewed capture: headless stream events (commit ee20e5b6)"
-commits = ["ee20e5b6ec5dcebe1a00dd0d6642c908095957bd"]
+description = "Reviewed capture: headless stream events (commits ee20e5b6, 6567acb)"
+commits = ["ee20e5b6ec5dcebe1a00dd0d6642c908095957bd", "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
 paths = ['''(?:^|/)agent-reference-shots/area-headless-programmatic/stream-json-events\.jsonl$''']
 
 [[allowlists]]
@@ -38,8 +38,8 @@ paths = ['''(?:^|/)agent-reference-shots/areas/\.verify-area1/verify-stream-json
 [[allowlists]]
 condition = "AND"
 targetRules = ["generic-api-key"]
-description = "Reviewed capture: SDK streaming section note (commit ee20e5b6)"
-commits = ["ee20e5b6ec5dcebe1a00dd0d6642c908095957bd"]
+description = "Reviewed capture: SDK streaming section note (commits ee20e5b6, 6567acb)"
+commits = ["ee20e5b6ec5dcebe1a00dd0d6642c908095957bd", "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
 paths = ['''(?:^|/)agent-reference-shots/areas/area-sdk-streaming-output/AREA-SDK-STREAMING-SECTION\.md$''']
 
 [[allowlists]]
@@ -52,8 +52,8 @@ paths = ['''(?:^|/)agent-reference-shots/areas/area-sdk-streaming-output/observe
 [[allowlists]]
 condition = "AND"
 targetRules = ["generic-api-key"]
-description = "Reviewed analysis note: third-party evidence (commit ee20e5b6)"
-commits = ["ee20e5b6ec5dcebe1a00dd0d6642c908095957bd"]
+description = "Reviewed analysis note: third-party evidence (commits ee20e5b6, 6567acb)"
+commits = ["ee20e5b6ec5dcebe1a00dd0d6642c908095957bd", "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
 paths = ['''(?:^|/)claude-code-evidence\.md$''']
 
 [[allowlists]]
@@ -118,6 +118,7 @@ description = "Reviewed false positive: localStorage key identifier, not a crede
 commits = [
   "0454836f511cf2a4e9e3a9bcc491f22066c24017",
   "64722bd3b90c951c0bb3450566b74f02e272d7ee",
+  "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b",
 ]
 paths = ['''(?:^|/)keel/site/ui/artifacts\.js$''']
 
@@ -140,6 +141,7 @@ commits = [
   "cbdfc28d0994986223dd802e47a078a0aeaf5203",
   "d32dc16aa1d2b61ffa2036630650f9f666012c97",
   "e6e7efc50d098aaf55b80c5b35e799c0c2e25a86",
+  "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b",
 ]
 paths = ['''(?:^|/)keel/tests/test_config_contracts\.py$''']
 
@@ -149,6 +151,7 @@ targetRules = ["generic-api-key"]
 description = "Reviewed synthetic fixture: test/probe/document placeholder (keel/tests/test_redaction.py)"
 commits = [
   "902f87180827f05967130775051ed2f7d58fc7ff",
+  "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b",
 ]
 paths = ['''(?:^|/)keel/tests/test_redaction\.py$''']
 
@@ -158,6 +161,7 @@ targetRules = ["generic-api-key"]
 description = "Reviewed synthetic fixture: test/probe/document placeholder (keel/tests/test_release_no_secrets.py)"
 commits = [
   "13799853aca307915093d414421642355c96035d",
+  "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b",
 ]
 paths = ['''(?:^|/)keel/tests/test_release_no_secrets\.py$''']
 
@@ -167,6 +171,7 @@ targetRules = ["generic-api-key"]
 description = "Reviewed synthetic fixture: test/probe/document placeholder (keel/tests/test_secret_storage.py)"
 commits = [
   "840cd5d6f4251e38fa6be22c21d5f94b2e1aa393",
+  "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b",
 ]
 paths = ['''(?:^|/)keel/tests/test_secret_storage\.py$''']
 
@@ -178,6 +183,7 @@ commits = [
   "b11cdf840977c8840e90a3d2a68c3ddaf8791893",
   "cbdfc28d0994986223dd802e47a078a0aeaf5203",
   "e6e7efc50d098aaf55b80c5b35e799c0c2e25a86",
+  "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b",
 ]
 paths = ['''(?:^|/)keel/tests/test_w1_security_backend\.py$''']
 
@@ -246,15 +252,15 @@ paths = ['''(?:^|/)probes/probe_redaction\.py$''']
 [[allowlists]]
 condition = "AND"
 targetRules = ["generic-api-key"]
-description = "Reviewed synthetic distribution provider fixture (commit ce78f10)"
-commits = ["ce78f101329646c8ed6f7b5cef0db1642d51c798"]
+description = "Reviewed synthetic distribution provider fixture (commits ce78f10, 6567acb)"
+commits = ["ce78f101329646c8ed6f7b5cef0db1642d51c798", "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
 paths = ['''(?:^|/)keel/tests/verify_distribution_provider_hardening\.py$''']
 
 [[allowlists]]
 condition = "AND"
 targetRules = ["generic-api-key"]
-description = "Reviewed synthetic distribution onboarding fixture (commit ce78f10)"
-commits = ["ce78f101329646c8ed6f7b5cef0db1642d51c798"]
+description = "Reviewed synthetic distribution onboarding fixture (commits ce78f10, 6567acb)"
+commits = ["ce78f101329646c8ed6f7b5cef0db1642d51c798", "6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
 paths = ['''(?:^|/)keel/tests/verify_distribution_provider_onboarding\.py$''']
 
 [[allowlists]]
@@ -270,3 +276,148 @@ targetRules = ["aws-access-token"]
 description = "Reviewed synthetic evidence example in supply evidence (commit c949891)"
 commits = ["c9498911ac99e36d2ea0b770f774a077db2fc6e0"]
 paths = ['''(?:^|/)STAB-SUPPLY-EVIDENCE\.md$''']
+
+# === New entries for gitleaks false positives (full-history scan, 2026-12-01) ===
+
+# Browser profile captures (commit 9399145) - CDP profile extension keys & encrypted prefs
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed browser profile capture: CDP extension public keys (commit 9399145)"
+commits = ["9399145a3f693ebc0e4b955da9b7dc9d5ca3e02b"]
+paths = ['''(?:^|/)\.audit/cdp/browser-profile/Default/Extensions/[^/]+/[^/]+/manifest\.json$''']
+
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed browser profile capture: CDP Preferences encrypted keys (commit 9399145)"
+commits = ["9399145a3f693ebc0e4b955da9b7dc9d5ca3e02b"]
+paths = ['''(?:^|/)\.audit/cdp/browser-profile/Default/Preferences$''']
+
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed browser profile capture: CDP Secure Preferences encrypted keys (commit 9399145)"
+commits = ["9399145a3f693ebc0e4b955da9b7dc9d5ca3e02b"]
+paths = ['''(?:^|/)\.audit/cdp/browser-profile/Default/Secure Preferences$''']
+
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed browser profile capture: CDP Local State encrypted key (commit 9399145)"
+commits = ["9399145a3f693ebc0e4b955da9b7dc9d5ca3e02b"]
+paths = ['''(?:^|/)\.audit/cdp/browser-profile/Local State$''']
+
+# Browser profile captures (commit 9399145) - Live profiles Secure Preferences
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed browser profile capture: live profile Secure Preferences (commit 9399145)"
+commits = ["9399145a3f693ebc0e4b955da9b7dc9d5ca3e02b"]
+paths = ['''(?:^|/)\.audit/live/profile-[^/]+/Default/Secure Preferences$''']
+
+# Agent reference shots (commit 6567acb) - streaming capture with protocol keys
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed synthetic fixture: agent streaming capture tool-call stream (commit 6567acb)"
+commits = ["6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
+paths = ['''(?:^|/)agent-reference-shots/area11-interface-comm/stream-json-toolcall\.jsonl$''']
+
+# Test files with fake AWS key placeholder AKIAABCDEFGHIJKLMNOP
+[[allowlists]]
+condition = "AND"
+targetRules = ["aws-access-token"]
+description = "Reviewed test fixture: fake AWS key placeholder (commit 7b82a5a)"
+commits = ["7b82a5a68307159f4b6c6ac4723eb82029f8772b"]
+paths = ['''(?:^|/)keel/tests/test_browser_runtime\.py$''']
+
+[[allowlists]]
+condition = "AND"
+targetRules = ["aws-access-token"]
+description = "Reviewed test fixture: fake AWS key placeholder (commit f1b6f81)"
+commits = ["f1b6f8149e6960513fe08703b2447055184f7a56"]
+paths = ['''(?:^|/)keel/tests/test_browser_runtime\.py$''']
+
+[[allowlists]]
+condition = "AND"
+targetRules = ["aws-access-token"]
+description = "Reviewed test fixture: fake AWS key placeholder (commit 6567acb)"
+commits = ["6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
+paths = ['''(?:^|/)keel/tests/test_composition_contracts\.py$''']
+
+[[allowlists]]
+condition = "AND"
+targetRules = ["aws-access-token"]
+description = "Reviewed evidence doc quoting synthetic AWS key placeholder (commit 6567acb)"
+commits = ["6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
+paths = ['''(?:^|/)STAB-CI-EVIDENCE\.md$''']
+
+# Test file with fake JWT (test subject 1234567890, dummy signature)
+[[allowlists]]
+condition = "AND"
+targetRules = ["jwt"]
+description = "Reviewed test fixture: fake JWT with dummy signature (commit 6567acb)"
+commits = ["6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
+paths = ['''(?:^|/)keel/tests/test_w4_backend\.py$''']
+
+# Additional browser profile captures (commit 9399145) - Live profiles Preferences
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed browser profile capture: live profile Preferences (commit 9399145)"
+commits = ["9399145a3f693ebc0e4b955da9b7dc9d5ca3e02b"]
+paths = ['''(?:^|/)\.audit/live/profile-[^/]+/Default/Preferences$''']
+
+# Agent reference shots (commit 6567acb) - additional streaming captures
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed synthetic fixture: agent streaming capture headless events (commit 6567acb)"
+commits = ["6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
+paths = ['''(?:^|/)agent-reference-shots/area-headless-programmatic/stream-json-events\.jsonl$''']
+
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed synthetic fixture: agent streaming capture partial verification (commit 6567acb)"
+commits = ["6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
+paths = ['''(?:^|/)agent-reference-shots/areas/\.verify-area1/verify-stream-json-partial\.jsonl$''']
+
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed synthetic fixture: agent streaming capture observed sequence (commit 6567acb)"
+commits = ["6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
+paths = ['''(?:^|/)agent-reference-shots/areas/area-sdk-streaming-output/observed-stream-event-sequence\.jsonl$''']
+
+# Test files (commit 6567acb) - synthetic fixtures
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed synthetic fixture: test/probe/document placeholder (commit 6567acb)"
+commits = ["6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
+paths = ['''(?:^|/)keel/tests/verify_local_provider_credentials\.py$''']
+
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed synthetic fixture: test/probe/document placeholder (commit 6567acb)"
+commits = ["6567acbc0eb722dc8bbb6ff165fdbbc40eac964b"]
+paths = ['''(?:^|/)keel/tests/test_z_backend\.py$''']
+
+# Browser profile captures (commit 9399145) - Live profiles Extensions manifest.json
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed browser profile capture: live profile Extensions manifest public keys (commit 9399145)"
+commits = ["9399145a3f693ebc0e4b955da9b7dc9d5ca3e02b"]
+paths = ['''(?:^|/)\.audit/live/profile-[^/]+/Default/Extensions/[^/]+/[^/]+/manifest\.json$''']
+
+# Browser profile captures (commit 9399145) - Live profiles Local State
+[[allowlists]]
+condition = "AND"
+targetRules = ["generic-api-key"]
+description = "Reviewed browser profile capture: live profile Local State encrypted key (commit 9399145)"
+commits = ["9399145a3f693ebc0e4b955da9b7dc9d5ca3e02b"]
+paths = ['''(?:^|/)\.audit/live/profile-[^/]+/Local State$''']

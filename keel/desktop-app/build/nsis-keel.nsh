@@ -26,4 +26,4 @@
 !define MUI_FINAISHPAGE_TEXT "Welcome to Keel — your agents, your files, your machine.$\r$\n$\r$\nEverything stays on this computer: the agent, the bridge, your conversations, your keys.$\r$\n$\r$\nClick Finish to launch Keel."
 
 !define MUI_WELCOMEPAGE_TITLE "Welcome to Keel Setup"
-!define MUI_WELCOMEPAGE_TEXT "This will install Keel 0.1.0 — a private, local, multi-agent coding workspace.$\r$\n$\r$\nKeel runs entirely on this machine. No account, no cloud relay, no telemetry.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "This will install Keel 0.1.3 — a private, local, multi-agent coding workspace.$\r$\n$\r$\nKeel runs entirely on this machine. No account, no cloud relay, no telemetry.$\r$\n$\r$\nClick Next to continue."

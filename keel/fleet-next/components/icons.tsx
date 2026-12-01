@@ -16,7 +16,8 @@ export type IconName =
   | "check" | "warning" | "error" | "info" | "clock" | "spark" | "refresh"
   | "more" | "trash" | "edit" | "download" | "play" | "pause" | "agents"
   | "tasks" | "library" | "routine" | "shield" | "sun" | "moon" | "command"
-  | "user" | "bell" | "pin" | "link" | "copy" | "external" | "filter";
+  | "user" | "bell" | "pin" | "link" | "copy" | "external" | "filter" | "at"
+  | "branch" | "message" | "list" | "alert" | "sparkles" | "sparkles-off" | "alert-triangle" | "minimize" | "maximize" | "layout" | "volume-x" | "volume" | "volume-2" | "wrench" | "calendar" | "chevron-down" | "chevron-up" | "chevron-left" | "chevron-right";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   cowork: <><path d="M4 5h16v11H9l-5 4V5Z" /><path d="M8 9h8M8 12h5" /></>,
@@ -66,6 +67,26 @@ const PATHS: Record<IconName, React.ReactNode> = {
   copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" /></>,
   external: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M20 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5" /></>,
   filter: <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" />,
+  at: <><circle cx="12" cy="12" r="4" /><path d="M16 8.5a4 4 0 0 1 0 7" /></>,
+  branch: <><path d="M6 3v12l6-6-6-6z" /><path d="M18 9a6 6 0 0 1 0 12" /></>,
+  message: <><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></>,
+  list: <><path d="M9 6h11M9 12h11M9 18h11M5 6v12H3V6h2z" /></>,
+  alert: <><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></>,
+  sparkles: <><path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3" /><path d="M18 3v5M18 16v5M3 6h5M16 6h5" strokeWidth="1" opacity="0.5" /></>,
+  "sparkles-off": <><path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3" /><path d="M18 3v5M18 16v5M3 6h5M16 6h5" strokeWidth="1" opacity="0.5" /><line x1="2" y1="2" x2="22" y2="22" stroke="currentColor" strokeWidth="1.5" /></>,
+  "alert-triangle": <><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></>,
+  minimize: <><path d="M8 12h8M12 8v8" /></>,
+  maximize: <><rect x="3" y="3" width="18" height="18" rx="2" /></>,
+  layout: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
+  "volume-x": <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" /></>,
+  volume: <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /></>,
+  "volume-2": <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M19 9c0 2.1-1.3 3.9-3 4.6v1.1c3.5.5 6 3.3 6 6.3s-2.5 5.8-6 6.3v-1.1c1.7-.7 3-2.5 3-4.6 0-2.1-1.3-3.9-3-4.6v-1.1c3.5-.5 6-3.3 6-6.3s-2.5-5.8-6-6.3v1.1z" /></>,
+  wrench: <><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></>,
+  calendar: <><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></>,
+  "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-up": <path d="m18 15-6-6-6 6" />,
+  "chevron-left": <path d="m15 18-6-6 6-6" />,
+  "chevron-right": <path d="m9 18 6-6-6-6" />,
 };
 
 export function Icon({ name, size = 18, className = "", ...rest }: React.SVGAttributes<SVGSVGElement> & { name: IconName; size?: number }) {

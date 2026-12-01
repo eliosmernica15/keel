@@ -5,18 +5,19 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Keel — Desktop &amp; Code</title>
+<title>Keel — Unified Shell</title>
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="/ui/icons/icon-192.png" />
 <link rel="apple-touch-icon" href="/ui/icons/icon-192.png" />
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0605" />
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f4ef" />
-<meta name="description" content="Keel Desktop and Keel Code — your agentic coding harness, local and private. Same machine, same bridge, one app you install." />
+<meta name="description" content="Keel — your agentic coding harness, local and private. One app, four surfaces: Cowork, Code, Duet, Fleet." />
 <link rel="stylesheet" href="/ui/style.css" />
 </head>
 <body>
-<a class="skip-link" href="#main-content">Skip to content</a>
+<a class="skip-link" href="#main-canvas">Skip to main content</a>
 <div class="safe-mode-badge" hidden>SCREEN-SHARE SAFE MODE · Ctrl+Shift+S to exit</div>
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="starburst" viewBox="0 0 48 48">
@@ -30,173 +31,328 @@
     <symbol id="chat" viewBox="0 0 16 16"><path d="M9.5 3.5h-5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h.5v2l2.5-2h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2z"/><path d="M11.5 6.5h1a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2h-.5v1.5l-2-1.5"/></symbol>
     <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
     <symbol id="folder" viewBox="0 0 16 16"><path d="M2.5 6.5h11v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM4 4.5h8M5 2.5h6"/></symbol>
+    <symbol id="duet" viewBox="0 0 16 16"><path d="M4 4h8M4 8h8M4 12h5"/><circle cx="12" cy="10" r="2"/><path d="M11 10h2M12 9v2"/></symbol>
+    <symbol id="fleet" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 3v4M8 9v4M3 8h4M9 8h4"/></symbol>
+    <symbol id="settings" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.2 3.2l1.4 1.4M11.4 11.4l1.4 1.4M3.2 12.8l1.4-1.4M11.4 4.6l1.4-1.4"/></symbol>
+    <symbol id="projects" viewBox="0 0 16 16"><path d="M2.5 6.5h11v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM4 4.5h8M5 2.5h6"/></symbol>
+    <symbol id="agents" viewBox="0 0 16 16"><path d="M8 3a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h3z"/><circle cx="8" cy="8" r="1.5"/></symbol>
+    <symbol id="tasks" viewBox="0 0 16 16"><path d="M3 4.5h10M6.2 4.5V3a1 1 0 0 1 1-1h1.6a1 1 0 0 1 1 1v1.5M5.2 4.5l.7 8.5a1 1 0 0 0 1 .9h2.2a1 1 0 0 0 1-.9l.7-8.5"/></symbol>
+    <symbol id="library" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M4 7h8M4 10h5"/></symbol>
+    <symbol id="routines" viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/><path d="M8 5v4l3 3"/></symbol>
+    <symbol id="capabilities" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="5" height="5" rx="1"/><rect x="8.5" y="2.5" width="5" height="5" rx="1"/><rect x="2.5" y="8.5" width="5" height="5" rx="1"/><path d="M11 8.5v5M8.5 11h5"/></symbol>
+    <symbol id="bell" viewBox="0 0 16 16"><path d="M8 3a3 3 0 0 1 3 3v2h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1V6a3 3 0 0 1 3-3zM6 12h4"/></symbol>
+    <symbol id="bell-off" viewBox="0 0 16 16"><path d="M8 3a3 3 0 0 1 3 3v2h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1V6a3 3 0 0 1 3-3zM6 12h4"/><path d="M3 3l10 10"/></symbol>
+    <symbol id="user" viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14a6 6 0 0 1 12 0"/></symbol>
+    <symbol id="menu" viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h7M2.5 11.5h11"/></symbol>
+    <symbol id="chevron-down" viewBox="0 0 16 16"><path d="M5 6l3 3 3-3"/></symbol>
+    <symbol id="search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+    <symbol id="command" viewBox="0 0 16 16"><path d="M3 3.5h10v9H3zM5.5 8.8h5M6.5 6.2a1.5 1.5 0 0 1 3 0"/></symbol>
+    <symbol id="globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2v12M2 8h12"/></symbol>
+    <symbol id="wifi" viewBox="0 0 16 16"><path d="M8 13a5 5 0 0 1 5-5M8 13a9 9 0 0 1 9-9M8 13v-2"/></symbol>
+    <symbol id="wifi-off" viewBox="0 0 16 16"><path d="M2 2l12 12M8 13a5 5 0 0 1 5-5M8 13v-2"/></symbol>
+    <symbol id="keyboard" viewBox="0 0 16 16"><rect x="2" y="6" width="12" height="7" rx="1"/><path d="M4 9h8M4 12h8"/></symbol>
+    <symbol id="dot-filled" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="currentColor"/></symbol>
+    <symbol id="dot-outline" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   </defs>
 </svg>
 
 <div class="app">
-  <!-- shared tools row -->
-  <div class="tools">
-    <button id="tgl-menu" aria-label="Toggle sidebar"><svg viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h7M2.5 11.5h11"/></svg></button>
-    <button id="tgl-sidebar" aria-label="Toggle sidebar"><svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11"/></svg></button>
-    <button id="nav-back" aria-label="Back"><svg viewBox="0 0 16 16"><path d="M13 8H3M7 4L3 8l4 4"/></svg></button>
-    <button id="nav-forward" aria-label="Forward"><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
-    <div class="seg" role="tablist" aria-label="Keel surface">
-      <button id="seg-chat" class="on" role="tab" aria-selected="true" aria-label="Keel Cowork"><svg viewBox="0 0 16 16"><path d="M9.5 3.5h-5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h.5v2l2.5-2h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2z"/><path d="M11.5 6.5h1a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2h-.5v1.5l-2-1.5"/></svg></button>
-      <button id="seg-code" role="tab" aria-selected="false" aria-label="Keel Code"><svg viewBox="0 0 16 16"><path d="M5.5 5L2.5 8l3 3M10.5 5l3 3-3 3M9 4l-2 8"/></svg></button>
-    </div>
-  </div>
+  <!-- TOP BAR -->
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <button class="topbar-toggle" id="tgl-sidebar" aria-label="Toggle navigation rail" title="Toggle navigation (Ctrl+B)">
+        <svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11"/></svg>
+      </button>
+      <a class="topbar-brand" href="#" aria-label="Keel Home">
+        <svg class="logo" viewBox="0 0 48 48"><use href="#starburst"/></svg>
+        <span>Keel</span>
+      </a>
+      <div class="topbar-divider" aria-hidden="true"></div>
 
-  <!-- shared sidebar -->
-  <aside class="side" id="sidebar">
-    <div class="scroll">
-      <div class="side-brand"><svg class="logo" viewBox="0 0 48 48"><use href="#starburst"/></svg><span>Keel</span></div>
-      <nav class="nav">
-        <button type="button" id="nav-new"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>New</button>
-        <a id="nav-search" tabindex="0"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>Search</a>
-        <a id="nav-projects" tabindex="0"><svg viewBox="0 0 16 16"><path d="M2.5 6.5h11v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM4 4.5h8M5 2.5h6"/></svg>Projects</a>
-        <a id="nav-artifacts" tabindex="0"><svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M5.5 6h5M5.5 9h5M5.5 11.5h3"/></svg>Artifacts</a>
-        <a id="nav-plugins" tabindex="0"><svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="5" height="5" rx="1"/><rect x="8.5" y="2.5" width="5" height="5" rx="1"/><rect x="2.5" y="8.5" width="5" height="5" rx="1"/><path d="M11 8.5v5M8.5 11h5"/></svg>Plugins</a>
-        <button type="button" id="nav-customize"><svg viewBox="0 0 16 16"><rect x="2" y="5.5" width="12" height="7.5" rx="1.3"/><path d="M5.8 5.5V4a1 1 0 0 1 1-1h2.4a1 1 0 0 1 1 1v1.5M2 8.8h12"/></svg>Customize Keel</button>
-        <button type="button" id="nav-tutorial"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2"/><path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.8c-.6.3-.8.7-.8 1.4M8 12h.01"/></svg>Take the tour</button>
-      </nav>
-
-      <div class="lbl"><span>Pinned</span></div>
-      <div id="pinned-list" class="recents"></div>
-      <div id="recents-groups"></div>
-      <div class="lbl"><span>Recents</span><span class="lbl-actions">
-        <button class="lbl-view" id="btn-recents-view-all" title="Show all recents">View all</button>
-        <button class="archived-toggle" id="btn-show-archived" hidden title="Show archived">Archived (0)</button>
-        <button id="btn-search-recents" aria-label="Filter recents"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg></button>
-        <button id="btn-clear-recents" aria-label="Clear recents"><svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.2 4.5V3a1 1 0 0 1 1-1h1.6a1 1 0 0 1 1 1v1.5M5.2 4.5l.7 8.5a1 1 0 0 0 1 .9h2.2a1 1 0 0 0 1-.9l.7-8.5"/></svg></button>
-      </span></div>
-      <div id="recents-list" class="recents"></div>
-      <p class="side-note" id="recents-empty">Nothing yet. Prompts you send are stored only in this browser — they never leave it.</p>
-    </div>
-
-    <!-- chat item context menu — Mark unread · Pin · Rename · Add to project · Move to group · Archive · Delete -->
-    <div class="ctx-menu" id="recents-menu" role="menu" aria-label="Chat options" hidden>
-      <button class="ctx-item" data-action="unread" role="menuitem"><svg viewBox="0 0 16 16"><path d="M2.5 4.5h11M2.5 8h7M2.5 11.5h11"/></svg><span class="ctx-label">Mark as unread</span><span class="ctx-key">U</span></button>
-      <div class="ctx-item ctx-sub" id="ctx-sub-open" tabindex="0" role="menuitem" aria-haspopup="menu"><svg viewBox="0 0 16 16"><path d="M6 3H3.5v10H6M10 3h2.5v10H10M7.5 8h5M10 5.5l2.5 2.5L10 10.5"/></svg><span class="ctx-label">Open in</span><svg class="chev" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>
-        <div class="ctx-flyout" id="flyout-open" role="menu">
-          <button class="fly-item" data-action="open-new-tab"><span class="fly-glyph"><svg viewBox="0 0 16 16"><path d="M2.5 3h11v10h-11zM2.5 6h11"/></svg></span>Open in new tab</button>
-          <button class="fly-item" data-action="open-new-window"><span class="fly-glyph"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v9h-11zM2.5 6h11M4.5 4.5h.01M7 4.5h.01"/></svg></span>Open in new window</button>
+      <!-- Project Selector -->
+      <div class="project-selector" id="project-selector">
+        <button class="project-btn" id="project-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Select project">
+          <svg viewBox="0 0 16 16"><use href="#folder"/></svg>
+          <span id="project-name">No project</span>
+          <svg class="chevron" viewBox="0 0 16 16"><use href="#chevron-down"/></svg>
+        </button>
+        <div class="project-popover" id="project-popover" role="listbox" aria-label="Projects" hidden>
+          <div class="popover-search">
+            <svg viewBox="0 0 16 16"><use href="#search"/></svg>
+            <input type="text" id="project-search" placeholder="Search projects…" aria-label="Search projects" autocomplete="off">
+          </div>
+          <div class="popover-list" id="project-list" role="listbox"></div>
+          <div class="popover-footer">
+            <button class="popover-link" id="project-new">+ New project</button>
+            <button class="popover-link" id="project-manage">Manage projects</button>
+          </div>
         </div>
       </div>
-      <button class="ctx-item" data-action="pin" role="menuitem"><svg viewBox="0 0 16 16"><path d="M9.6 2.4l4 4-2 .6-2.2 2.2.4 2.6-1.6 1.6-3-3-3.6 3.6-.4-.4 3.6-3.6-3-3 1.6-1.6 2.6.4 2.2-2.2z"/></svg><span class="ctx-label">Pin</span><span class="ctx-key">P</span></button>
-      <button class="ctx-item" data-action="rename" role="menuitem"><svg viewBox="0 0 16 16"><path d="M2.5 12.5l3.5-.8L13.3 4.4a1.4 1.4 0 0 0 0-2L13.6 1a1.4 1.4 0 0 0-2 0L3.3 9.7zM11.5 3.4l1.1 1.1"/></svg><span class="ctx-label">Rename</span><span class="ctx-key">R</span></button>
-      <button class="ctx-item" data-action="fork" role="menuitem"><svg viewBox="0 0 16 16"><circle cx="5" cy="3.5" r="1.5"/><circle cx="5" cy="12.5" r="1.5"/><circle cx="11" cy="8" r="1.5"/><path d="M5 5v6M5 6.5l4.7 4M5 9.5L9.8 6.5"/></svg><span class="ctx-label">Fork</span><span class="ctx-key">F</span></button>
-      <div class="ctx-item ctx-sub" id="ctx-sub-section" tabindex="0" role="menuitem" aria-haspopup="menu"><svg viewBox="0 0 16 16"><path d="M2.5 5h11M2.5 10.5h11"/></svg><span class="ctx-label">Move to section</span><svg class="chev" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>
-        <div class="ctx-flyout" id="flyout-section" role="menu">
-          <p class="ctx-note">Sections bundle chats — your own named groups</p>
-          <div class="flyout-list" id="section-list"></div>
-        </div>
+
+      <!-- Surface Switcher -->
+      <div class="surface-switcher" role="tablist" aria-label="Keel surface">
+        <button role="tab" id="seg-cowork" class="on" aria-selected="true" aria-label="Cowork" data-surface="cowork">
+          <svg viewBox="0 0 16 16"><use href="#chat"/></svg>
+          <span>Cowork</span>
+        </button>
+        <button role="tab" id="seg-code" aria-selected="false" aria-label="Code" data-surface="code">
+          <svg viewBox="0 0 16 16"><use href="#code"/></svg>
+          <span>Code</span>
+        </button>
+        <button role="tab" id="seg-duet" aria-selected="false" aria-label="Duet" data-surface="duet">
+          <svg viewBox="0 0 16 16"><use href="#duet"/></svg>
+          <span>Duet</span>
+        </button>
+        <button role="tab" id="seg-fleet" aria-selected="false" aria-label="Fleet" data-surface="fleet">
+          <svg viewBox="0 0 16 16"><use href="#fleet"/></svg>
+          <span>Fleet</span>
+        </button>
       </div>
-      <button class="ctx-item" data-action="detach" role="menuitem" id="ctx-detach"><svg viewBox="0 0 16 16"><path d="M6 2.5v11M3 2.5v11M10 8h4M12 5.5l2.5 2.5-2.5 2.5"/></svg><span class="ctx-label">Detach to top level</span></button>
-      <div class="ctx-item ctx-sub" id="ctx-sub-project" tabindex="0" role="menuitem" aria-haspopup="menu"><svg viewBox="0 0 16 16"><path d="M2.5 6.5h11v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM4 4.5h8M5 2.5h6"/></svg><span class="ctx-label">Add to project</span><svg class="chev" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>
-        <div class="ctx-flyout" id="flyout-project" role="menu">
-          <p class="ctx-note">Project — a folder the agent works inside</p>
-          <div class="flyout-list" id="project-list"></div>
-        </div>
-      </div>
-      <div class="ctx-item ctx-sub" id="ctx-sub-group" tabindex="0" role="menuitem" aria-haspopup="menu"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="4.5" height="4.5" rx="1"/><rect x="9" y="3" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="8.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="8.5" width="4.5" height="4.5" rx="1"/></svg><span class="ctx-label">Move to group</span><svg class="chev" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></svg>
-        <div class="ctx-flyout" id="flyout-group" role="menu">
-          <p class="ctx-note">Group — a label to bundle chats by theme</p>
-          <div class="flyout-list" id="group-list"></div>
-        </div>
-      </div>
-      <button class="ctx-item" data-action="archive" role="menuitem"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="3.2" rx="1"/><path d="M3.5 6.2V12a1.8 1.8 0 0 0 1.8 1.8h5.4a1.8 1.8 0 0 0 1.8-1.8V6.2M6.5 9h3"/></svg><span class="ctx-label">Archive</span><span class="ctx-key">A</span></button>
-      <div class="ctx-sep"></div>
-      <button class="ctx-item danger" data-action="delete" role="menuitem"><svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.2 4.5V3a1 1 0 0 1 1-1h1.6a1 1 0 0 1 1 1v1.5M5.2 4.5l.7 8.5a1 1 0 0 0 1 .9h2.2a1 1 0 0 0 1-.9l.7-8.5"/></svg><span class="ctx-label">Delete</span><span class="ctx-key">D</span></button>
-    </div>
     </div>
 
-    <div class="acct">
-      <svg class="logo" viewBox="0 0 48 48"><use href="#starburst"/></svg>
-      <b id="acct-name">You</b><small id="acct-plan">local</small>
-      <button id="acct-upgrade" class="acct-upgrade" data-upgrade>Upgrade</button>
-    </div>
-  </aside>
+    <div class="topbar-center">
+      <!-- Command Palette Trigger -->
+      <button class="command-palette-btn" id="cmd-palette-btn" aria-label="Command palette (Ctrl+K)" title="Command palette (Ctrl+K)">
+        <svg viewBox="0 0 16 16"><use href="#command"/></svg>
+        <span>Search or run command…</span>
+        <kbd>⌘K</kbd>
+      </button>
 
-  <!-- shared header -->
-  <div class="head">
-    <h2 id="head-title">Keel Desktop</h2>
-    <span class="surface-agent-badge"></span>
-    <div class="right">
-      <button id="btn-stop" class="btn-stop" hidden aria-label="Stop the running agent turn">Stop</button>
-      <button id="btn-kill" class="btn-stop" aria-label="Stop all agents and revoke client tokens">Stop all</button>
-      <button id="btn-quick" class="btn-stop" aria-label="Quick Ask (Ctrl+Shift+K)">Quick Ask</button>
-      <button id="btn-caps" class="btn-stop" aria-label="Capabilities browser">Modules</button>
-      <button id="btn-tutorial" class="btn-stop" aria-label="Guided tour (Ctrl+Shift+T)" title="Guided tour (Ctrl+Shift+T)">Tour</button>
-      <button id="plan-pill" class="plan-pill" data-upgrade title="See Keel plans">Free plan · Upgrade</button>
-      <button id="btn-term" aria-label="Terminal"><svg viewBox="0 0 16 16"><path d="M2.5 4.5l4 3.5-4 3.5M8 12h5.5"/></svg></button>
-      <button id="btn-files" aria-label="Files"><svg viewBox="0 0 16 16"><path d="M2 4.2a1 1 0 0 1 1-1h3.2l1.5 1.6H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg></button>
-      <span class="gap"></span>
-      <div class="win">
-        <a id="nav-download" class="nav-download" href="/download" aria-label="Download Keel" style="display:inline-flex;align-items:center;gap:6px;color:var(--accent);text-decoration:none;font-weight:600;padding:0 8px;font-size:13px;">Download</a>
-      <button id="win-min" aria-label="Minimize"><svg viewBox="0 0 13 13"><path d="M1.5 6.5h10"/></svg></button>
+      <!-- Command Palette Overlay -->
+      <div class="command-palette" id="command-palette" hidden role="dialog" aria-modal="true" aria-label="Command palette">
+        <div class="palette-backdrop" id="palette-backdrop"></div>
+        <div class="palette-window">
+          <div class="palette-header">
+            <svg viewBox="0 0 16 16"><use href="#command"/></svg>
+            <input type="text" id="palette-input" placeholder="Type a command or search…" aria-label="Command palette input" autocomplete="off" spellcheck="false">
+            <kbd>⌘K</kbd>
+          </div>
+          <div class="palette-sections" id="palette-sections"></div>
+          <div class="palette-footer">
+            <span class="palette-hint">↑↓ navigate · Enter run · Esc close</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <!-- Connection Status -->
+      <div class="connection-status" id="connection-status" title="Connection status">
+        <span class="status-dot" id="conn-dot"></span>
+        <span class="status-text" id="conn-text">Connecting…</span>
+      </div>
+
+      <!-- Notifications -->
+      <div class="notifications-btn" id="notifications-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Notifications">
+        <svg viewBox="0 0 16 16"><use href="#bell"/></svg>
+        <span class="notification-badge" id="notification-badge" hidden>0</span>
+      </div>
+      <div class="notifications-popover" id="notifications-popover" role="menu" aria-label="Notifications" hidden>
+        <div class="popover-header">
+          <h3>Notifications</h3>
+          <button class="popover-clear" id="notif-clear-all" aria-label="Clear all">Clear all</button>
+        </div>
+        <div class="popover-list" id="notifications-list"></div>
+        <div class="popover-footer">
+          <button class="popover-link" id="notif-settings">Notification settings</button>
+        </div>
+      </div>
+
+      <!-- User Menu -->
+      <div class="user-menu" id="user-menu">
+        <button class="user-btn" id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-label="User menu">
+          <svg class="avatar" viewBox="0 0 16 16"><use href="#user"/></svg>
+          <span id="user-name">You</span>
+          <svg class="chevron" viewBox="0 0 16 16"><use href="#chevron-down"/></svg>
+        </button>
+        <div class="user-popover" id="user-popover" role="menu" aria-label="User menu" hidden>
+          <div class="popover-header">
+            <div class="user-info">
+              <svg class="avatar" viewBox="0 0 16 16"><use href="#user"/></svg>
+              <div>
+                <strong id="popover-user-name">You</strong>
+                <small id="popover-user-plan">Free plan</small>
+              </div>
+            </div>
+          </div>
+          <div class="popover-divider"></div>
+          <button class="popover-item" id="user-settings" role="menuitem">
+            <svg viewBox="0 0 16 16"><use href="#settings"/></svg>
+            <span>Settings</span>
+            <kbd>⌘,</kbd>
+          </button>
+          <button class="popover-item" id="user-shortcuts" role="menuitem">
+            <svg viewBox="0 0 16 16"><use href="#keyboard"/></svg>
+            <span>Keyboard shortcuts</span>
+            <kbd>⌘/</kbd>
+          </button>
+          <div class="popover-divider"></div>
+          <button class="popover-item" id="user-plans" role="menuitem">
+            <svg viewBox="0 0 16 16"><use href="#globe"/></svg>
+            <span>Keel plans</span>
+          </button>
+          <button class="popover-item" id="user-docs" role="menuitem">
+            <svg viewBox="0 0 16 16"><use href="#library"/></svg>
+            <span>Documentation</span>
+          </button>
+          <div class="popover-divider"></div>
+          <button class="popover-item danger" id="user-signout" role="menuitem">
+            <svg viewBox="0 0 16 16"><path d="M11 3H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4M11 3l4 4-4 4M7 7h6"/></svg>
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Window Controls (Electron) -->
+      <div class="win-controls" id="win-controls">
+        <button id="win-min" aria-label="Minimize"><svg viewBox="0 0 13 13"><path d="M1.5 6.5h10"/></svg></button>
         <button id="win-restore" aria-label="Restore"><svg viewBox="0 0 13 13"><rect x="1.5" y="3.5" width="8" height="8" rx="1.2"/><path d="M3.8 3.5V2.7a1.2 1.2 0 0 1 1.2-1.2h5.3a1.2 1.2 0 0 1 1.2 1.2V8a1.2 1.2 0 0 1-1.2 1.2h-.8"/></svg></button>
         <button id="win-close" aria-label="Close"><svg viewBox="0 0 13 13"><path d="M2 2l9 9M11 2l-9 9"/></svg></button>
       </div>
     </div>
-  </div>
+  </header>
 
-  <main id="main-content">
-    <!-- ======================= SURFACE A — KEEL DESKTOP (desktop web chat) -->
-    <section id="view-chat" class="view" role="tabpanel" aria-label="Keel Desktop">
-      <div class="hero" id="hero-chat">
-        <h1 class="wordmark"><svg class="starburst big" viewBox="0 0 48 48"><use href="#starburst"/></svg><span>You're here!</span></h1>
-        <p class="subtitle">Keel mirror · the shape of the local app, in your browser</p>
-        <p class="tag"><i></i>PUBLIC MIRROR · NO BACKEND</p>
-        <div class="ideas">
-          <p>Ideas for you</p>
-          <button class="idea" data-prompt="Send me my daily briefing — who did what, what needs attention today."><span class="ic"><svg viewBox="0 0 16 16"><path d="M3 3.5h10v9H3zM5.5 8.8h5M6.5 6.2a1.5 1.5 0 0 1 3 0"/></svg></span><span>Send me a daily briefing</span></button>
-          <button class="idea" data-prompt="Review my open tasks and the state of my projects. What needs attention today?"><span class="ic"><svg viewBox="0 0 24 16" style="width:28px;height:18px"><path d="M4 4h11l2 2v6H4zM7 4V2.5h10M3 12h18"/></svg></span><span>Review my fleet</span></button>
-          <button class="idea" data-prompt="Audit my agents and notes. Is anything misconfigured or out of date?"><span class="ic"><svg viewBox="0 0 16 16"><path d="M3.5 2.5h9v11h-9zM5.5 5.5h5M5.5 8h5M5.5 10.5h2.5"/></svg></span><span>Customize Keel for me</span></button>
+  <!-- LEFT NAVIGATION RAIL -->
+  <aside class="rail" id="rail" role="navigation" aria-label="Main navigation">
+    <div class="rail-content">
+      <!-- New Task -->
+      <button class="rail-item primary" id="rail-new-task" aria-label="New task (Ctrl+N)">
+        <svg viewBox="0 0 16 16"><use href="#plus"/></svg>
+        <span>New task</span>
+        <kbd>⌘N</kbd>
+      </button>
+
+      <div class="rail-section">
+        <div class="rail-section-header">
+          <span>Navigation</span>
+          <button class="rail-collapse" id="rail-collapse-nav" aria-label="Collapse navigation" aria-expanded="true">
+            <svg viewBox="0 0 16 16"><path d="M5 6l3 3 3-3"/></svg>
+          </button>
         </div>
-        <button class="folder" id="folder-chat"><svg viewBox="0 0 16 16"><path d="M2.5 6.5h11v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM4 4.5h8M5 2.5h6"/></svg>Attach a folder — needs the local app</button>
+        <nav class="rail-nav" id="rail-nav">
+          <button class="rail-nav-item on" data-section="recents" aria-label="Pinned & Recents">
+            <svg viewBox="0 0 16 16"><path d="M6 2.5v11M3 2.5v11M10 8h4M12 5.5l2.5 2.5-2.5 2.5"/></svg>
+            <span>Recents</span>
+          </button>
+          <button class="rail-nav-item" data-section="projects" aria-label="Projects">
+            <svg viewBox="0 0 16 16"><use href="#projects"/></svg>
+            <span>Projects</span>
+          </button>
+          <button class="rail-nav-item" data-section="agents" aria-label="Agents">
+            <svg viewBox="0 0 16 16"><use href="#agents"/></svg>
+            <span>Agents</span>
+          </button>
+          <button class="rail-nav-item" data-section="tasks" aria-label="Tasks">
+            <svg viewBox="0 0 16 16"><use href="#tasks"/></svg>
+            <span>Tasks</span>
+          </button>
+        </nav>
       </div>
 
-      <div class="thread" id="thread-chat" aria-live="polite"></div>
+      <div class="rail-section">
+        <div class="rail-section-header">
+          <span>Resources</span>
+          <button class="rail-collapse" id="rail-collapse-res" aria-label="Collapse resources" aria-expanded="true">
+            <svg viewBox="0 0 16 16"><path d="M5 6l3 3 3-3"/></svg>
+          </button>
+        </div>
+        <nav class="rail-nav" id="rail-nav-resources">
+          <button class="rail-nav-item" data-section="library" aria-label="Library">
+            <svg viewBox="0 0 16 16"><use href="#library"/></svg>
+            <span>Library</span>
+          </button>
+          <button class="rail-nav-item" data-section="routines" aria-label="Routines">
+            <svg viewBox="0 0 16 16"><use href="#routines"/></svg>
+            <span>Routines</span>
+          </button>
+          <button class="rail-nav-item" data-section="capabilities" aria-label="Capabilities">
+            <svg viewBox="0 0 16 16"><use href="#capabilities"/></svg>
+            <span>Capabilities</span>
+          </button>
+        </nav>
+      </div>
 
-      <form class="composer" id="form-chat">
-        <textarea id="prompt-chat" rows="2" placeholder="/ for skills" aria-label="Message Keel" autocomplete="off" spellcheck="true"></textarea>
-        <div class="attachments" id="attachments-chat" hidden></div>
+      <div class="rail-section">
+        <div class="rail-section-header">
+          <span>Settings</span>
+        </div>
+        <nav class="rail-nav" id="rail-nav-settings">
+          <button class="rail-nav-item" data-section="settings" aria-label="Settings">
+            <svg viewBox="0 0 16 16"><use href="#settings"/></svg>
+            <span>Settings</span>
+            <kbd>⌘,</kbd>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Rail footer with account info -->
+    <div class="rail-footer">
+      <div class="rail-account">
+        <svg class="avatar" viewBox="0 0 16 16"><use href="#user"/></svg>
+        <div class="rail-account-info">
+          <strong id="rail-user-name">You</strong>
+          <small id="rail-user-plan">Free</small>
+        </div>
+      </div>
+      <button class="rail-upgrade" id="rail-upgrade" data-upgrade>Upgrade</button>
+    </div>
+  </aside>
+
+  <!-- Rail resize handle -->
+  <div class="rail-resize" id="rail-resize" aria-label="Resize navigation rail" role="separator"></div>
+
+  <!-- MAIN CANVAS -->
+  <main id="main-canvas" class="canvas" role="main">
+    <!-- SURFACE: COWORK (Chat) -->
+    <section id="view-cowork" class="surface-view" role="tabpanel" aria-label="Cowork">
+      <div class="hero" id="hero-cowork">
+        <h1 class="wordmark"><svg class="starburst big" viewBox="0 0 48 48"><use href="#starburst"/></svg><span>Cowork</span></h1>
+        <p class="subtitle">Keel Cowork — knowledge work, research, and conversation</p>
+        <p class="tag"><i></i>LOCAL-FIRST · PRIVATE</p>
+        <div class="ideas">
+          <p>Ideas for you</p>
+          <button class="idea" data-prompt="Send me my daily briefing — who did what, what needs attention today.">
+            <span class="ic"><svg viewBox="0 0 16 16"><path d="M3 3.5h10v9H3zM5.5 8.8h5M6.5 6.2a1.5 1.5 0 0 1 3 0"/></svg></span>
+            <span>Send me a daily briefing</span>
+          </button>
+          <button class="idea" data-prompt="Review my open tasks and the state of my projects. What needs attention today?">
+            <span class="ic"><svg viewBox="0 0 24 16" style="width:28px;height:18px"><path d="M4 4h11l2 2v6H4zM7 4V2.5h10M3 12h18"/></svg></span>
+            <span>Review my tasks</span>
+          </button>
+          <button class="idea" data-prompt="Audit my agents and notes. Is anything misconfigured or out of date?">
+            <span class="ic"><svg viewBox="0 0 16 16"><path d="M3.5 2.5h9v11h-9zM5.5 5.5h5M5.5 8h5M5.5 10.5h2.5"/></svg></span>
+            <span>Customize Keel for me</span>
+          </button>
+        </div>
+        <button class="folder" id="folder-cowork"><svg viewBox="0 0 16 16"><use href="#folder"/></svg>Attach a folder — needs the local app</button>
+      </div>
+
+      <div class="thread" id="thread-cowork" aria-live="polite"></div>
+
+      <form class="composer" id="form-cowork">
+        <textarea id="prompt-cowork" rows="2" placeholder="/ for skills" aria-label="Message Keel Cowork" autocomplete="off" spellcheck="true"></textarea>
+        <div class="attachments" id="attachments-cowork" hidden></div>
         <div class="row">
-          <button type="button" class="add" id="attach-chat" aria-label="Add" title="Attach files or pick a folder (Ctrl+U)"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></button>
-          <button type="button" class="mic" id="mic-chat" aria-label="Hold to dictate" title="Hold to dictate (Shift+hold to send when done)"><svg viewBox="0 0 16 16"><rect x="5.5" y="2" width="5" height="8" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg></button>
-          <span class="voice-status" id="voice-status-chat" hidden></span>
-          <button type="button" class="voice-wave" id="voice-chat" aria-label="Voice mode" title="Voice mode"><svg viewBox="0 0 16 16"><path d="M2 6v4M4.5 3.5v9M7 1.5v13M9.5 4v8M12 2.5v11M14.5 6v4"/></svg></button>
-          <button type="button" class="workdir" id="workdir-pill-chat" hidden title="Working folder — agent tools run here"><svg viewBox="0 0 16 16"><path d="M2.5 6.5h11v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM4 4.5h8M5 2.5h6"/></svg><span></span></button>
-          <button type="button" class="model" id="model-pill-chat">Keel · local</button>
-          <button type="submit" class="send" id="btn-send-chat" aria-label="Send"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></button>
+          <button type="button" class="add" id="attach-cowork" aria-label="Add" title="Attach files or pick a folder (Ctrl+U)"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></button>
+          <button type="button" class="mic" id="mic-cowork" aria-label="Hold to dictate" title="Hold to dictate (Shift+hold to send when done)"><svg viewBox="0 0 16 16"><rect x="5.5" y="2" width="5" height="8" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg></button>
+          <span class="voice-status" id="voice-status-cowork" hidden></span>
+          <button type="button" class="voice-wave" id="voice-cowork" aria-label="Voice mode" title="Voice mode"><svg viewBox="0 0 16 16"><path d="M2 6v4M4.5 3.5v9M7 1.5v13M9.5 4v8M12 2.5v11M14.5 6v4"/></svg></button>
+          <button type="button" class="workdir" id="workdir-pill-cowork" hidden title="Working folder — agent tools run here"><svg viewBox="0 0 16 16"><use href="#folder"/></svg><span></span></button>
+          <button type="button" class="model" id="model-pill-cowork">Keel · local</button>
+          <button type="submit" class="send" id="btn-send-cowork" aria-label="Send"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></button>
         </div>
       </form>
 
-      <div class="home-chips" id="home-chips">
-        <button type="button" class="home-chip" id="home-project"><svg viewBox="0 0 16 16"><path d="M2.5 6.5h11v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM4 4.5h8M5 2.5h6"/></svg>Project</button>
-        <button type="button" class="home-chip" id="home-model">Sonnet 5.5 Medium</button>
-        <button type="button" class="home-chip" id="home-auto">Auto</button>
+      <div class="home-chips" id="home-chips-cowork">
+        <button type="button" class="home-chip" id="home-project-cowork"><svg viewBox="0 0 16 16"><use href="#folder"/></svg>Project</button>
+        <button type="button" class="home-chip" id="home-model-cowork">Sonnet 5.5 Medium</button>
+        <button type="button" class="home-chip" id="home-auto-cowork">Auto</button>
       </div>
-
-      <section class="artifacts" id="recent-artifacts" aria-label="Recent artifacts">
-        <div class="artifacts-head"><h3>Recent artifacts</h3><button type="button" id="btn-artifacts-view-all">View all</button></div>
-        <div class="artifacts-grid">
-          <button type="button" class="artifact-card" id="artifact-card" data-prompt="Open my Keel launch brief artifact and summarize the key decisions for me.">
-            <span class="artifact-ic"><svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M5.5 6h5M5.5 9h5M5.5 11.5h3"/></svg></span>
-            <span class="artifact-title">Launch brief — Keel</span>
-            <span class="artifact-meta">Artifact · just now</span>
-          </button>
-          <button type="button" class="artifact-card" id="artifact-card-more" hidden data-prompt="Show me the draft artifact from my last Keel session.">
-            <span class="artifact-ic"><svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M5.5 6h5M5.5 9h3"/></svg></span>
-            <span class="artifact-title">Session notes — draft</span>
-            <span class="artifact-meta">Artifact · earlier</span>
-          </button>
-        </div>
-      </section>
     </section>
 
-    <!-- ==================================== SURFACE B — KEEL CODE (coding) -->
-    <section id="view-code" class="view hidden" role="tabpanel" aria-label="Keel Code">
+    <!-- SURFACE: CODE -->
+    <section id="view-code" class="surface-view hidden" role="tabpanel" aria-label="Code">
       <div class="start" id="start-code">
         <svg class="starburst mark" viewBox="0 0 48 48"><use href="#starburst"/></svg>
         <div class="menu card">
@@ -216,55 +372,144 @@
           <input id="prompt-code" type="text" placeholder="Describe a task or ask a question" aria-label="Message Keel Code" autocomplete="off" spellcheck="true" />
           <button type="submit" class="go" id="btn-send-code" aria-label="Send"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></button>
         </form>
-        <!-- footer chips — reference layout: environment | folder | permission · ring -->
         <div class="foot">
           <button id="chip-env" aria-haspopup="dialog"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="7" rx="1"/><path d="M1.5 12.8h13"/></svg><span id="chip-env-label">This browser</span></button>
           <button id="chip-folder" aria-haspopup="dialog" title="Choose the working folder — the agent runs inside it"><svg viewBox="0 0 16 16"><path d="M2 4.2a1 1 0 0 1 1-1h3.2l1.5 1.6H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span id="chip-folder-label">Select folder…</span></button>
           <button id="chip-perm" class="perm" aria-haspopup="dialog" title="Permission mode for this session"><span id="chip-perm-label">Manual</span></button>
           <span class="ring" id="usage-ring" role="status" title="0 turns · 0 tokens"></span>
         </div>
+      </div>
+    </section>
 
-        <!-- popover: environment (honest — exactly one environment exists here) -->
-        <div class="pop" hidden id="pop-env" role="dialog" aria-label="Environments">
-          <div class="pop-hd">Environments · this session</div>
-          <div class="pop-sel">
-            <svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="7" rx="1"/><path d="M1.5 12.8h13"/></svg>
-            <span class="pop-sel-main">This browser<small>Public mirror — no machine access, no files</small></span>
-            <svg class="pop-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>
+    <!-- SURFACE: DUET -->
+    <section id="view-duet" class="surface-view hidden" role="tabpanel" aria-label="Duet">
+      <div class="hero" id="hero-duet">
+        <h1 class="wordmark"><svg class="starburst big" viewBox="0 0 48 48"><use href="#starburst"/></svg><span>Duet</span></h1>
+        <p class="subtitle">Keel Duet — paired programming with an agent</p>
+        <p class="tag"><i></i>AGENTIC PAIR PROGRAMMING</p>
+        <div class="duet-start">
+          <button class="duet-btn primary" id="duet-new-session"><svg viewBox="0 0 16 16"><use href="#plus"/></svg>Start Duet session</button>
+          <button class="duet-btn" id="duet-open-recent"><svg viewBox="0 0 16 16"><path d="M6 2.5v11M3 2.5v11M10 8h4M12 5.5l2.5 2.5-2.5 2.5"/></svg>Open recent</button>
+        </div>
+      </div>
+      <div class="thread" id="thread-duet" aria-live="polite"></div>
+      <form class="composer" id="form-duet">
+        <textarea id="prompt-duet" rows="2" placeholder="Describe the task for your pair programming session…" aria-label="Message Keel Duet" autocomplete="off" spellcheck="true"></textarea>
+        <div class="attachments" id="attachments-duet" hidden></div>
+        <div class="row">
+          <button type="button" class="add" id="attach-duet" aria-label="Add" title="Attach files (Ctrl+U)"><svg viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></svg></button>
+          <button type="button" class="mic" id="mic-duet" aria-label="Hold to dictate"><svg viewBox="0 0 16 16"><rect x="5.5" y="2" width="5" height="8" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg></button>
+          <span class="voice-status" id="voice-status-duet" hidden></span>
+          <button type="button" class="workdir" id="workdir-pill-duet" hidden title="Working folder"><svg viewBox="0 0 16 16"><use href="#folder"/></svg><span></span></button>
+          <button type="button" class="model" id="model-pill-duet">Keel · local</button>
+          <button type="submit" class="send" id="btn-send-duet" aria-label="Send"><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SURFACE: FLEET -->
+    <section id="view-fleet" class="surface-view hidden" role="tabpanel" aria-label="Fleet">
+      <div class="hero" id="hero-fleet">
+        <h1 class="wordmark"><svg class="starburst big" viewBox="0 0 48 48"><use href="#starburst"/></svg><span>Fleet</span></h1>
+        <p class="subtitle">Keel Fleet — multi-agent orchestration and task management</p>
+        <p class="tag"><i></i>MULTI-AGENT · ORCHESTRATION</p>
+        <div class="fleet-dashboard">
+          <div class="fleet-stats">
+            <div class="stat"><strong id="fleet-active">0</strong><span>Active agents</span></div>
+            <div class="stat"><strong id="fleet-queued">0</strong><span>Queued tasks</span></div>
+            <div class="stat"><strong id="fleet-completed">0</strong><span>Completed</span></div>
           </div>
-          <div class="pop-note">The mirror runs entirely in this browser. Folder binding, WSL and remote machines need `keel serve` on your machine.</div>
+          <div class="fleet-actions">
+            <button class="fleet-btn primary" id="fleet-new-task"><svg viewBox="0 0 16 16"><use href="#plus"/></svg>New fleet task</button>
+            <button class="fleet-btn" id="fleet-console"><svg viewBox="0 0 16 16"><path d="M2.5 4.5l4 3.5-4 3.5M8 12h5.5"/></svg>Open fleet console</button>
+          </div>
         </div>
-
-        <!-- popover: working folder — backed by /api/fs/list + /api/workdir -->
-        <div class="pop" hidden id="pop-folder" role="dialog" aria-label="Folders">
-          <input class="pop-search" id="pop-folder-search" placeholder="Search folders…" aria-label="Search folders" autocomplete="off" spellcheck="false">
-          <div class="pop-lb" id="pop-folder-label">Recent</div>
-          <div class="pop-list" id="pop-folder-list" role="listbox"></div>
-          <div class="pop-dv"></div>
-          <button class="pop-open" id="pop-folder-open"><svg viewBox="0 0 16 16"><path d="M2.5 6.5h11v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM4 4.5h8M5 2.5h6"/></svg><span>Select folder as workspace…</span></button>
-          <button class="pop-open" id="pop-workspace-detach" hidden><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg><span>Detach workspace…</span></button>
-        </div>
-
-        <!-- popover: permission modes — keel's real permission modes -->
-        <div class="pop" hidden id="pop-perm" role="dialog" aria-label="Permission modes">
-          <div class="pop-hd">Permissions · this session</div>
-          <button type="button" class="pop-item" data-mode="default"><b>Manual</b><span>Ask before every change</span><svg class="pop-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
-          <button type="button" class="pop-item" data-mode="acceptEdits"><b>Accept edits</b><span>Automatically accept file edits</span><svg class="pop-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
-          <button type="button" class="pop-item" data-mode="bypassPermissions"><b>Bypass permissions</b><span>Keel runs tools without asking — dangerous</span><svg class="pop-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
-        </div>
-
+      </div>
+      <div class="thread" id="thread-fleet" aria-live="polite"></div>
+      <div class="fleet-content" id="fleet-content">
+        <div class="fleet-list" id="fleet-list"></div>
       </div>
     </section>
   </main>
 
-  <!-- Attach menu — opened by the + (Add) button in either composer; Keel-branded, our icons -->
+  <!-- RIGHT CONTEXT PANEL -->
+  <aside class="context-panel" id="context-panel" role="complementary" aria-label="Context panel">
+    <div class="context-header">
+      <h3 id="context-title">Context</h3>
+      <div class="context-actions">
+        <button class="icon-btn" id="context-pin" aria-label="Pin panel" title="Pin panel (keeps open)">
+          <svg viewBox="0 0 16 16"><path d="M9.6 2.4l4 4-2 .6-2.2 2.2.4 2.6-1.6 1.6-3-3-3.6 3.6-.4-.4 3.6-3.6-3-3 1.6-1.6 2.6.4 2.2-2.2z"/></svg>
+        </button>
+        <button class="icon-btn" id="context-close" aria-label="Close panel">
+          <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="context-tabs" role="tablist" aria-label="Context tabs">
+      <button role="tab" id="ctx-tab-files" class="on" aria-selected="true" data-tab="files">Files</button>
+      <button role="tab" id="ctx-tab-git" aria-selected="false" data-tab="git">Git</button>
+      <button role="tab" id="ctx-tab-tasks" aria-selected="false" data-tab="tasks">Tasks</button>
+      <button role="tab" id="ctx-tab-notes" aria-selected="false" data-tab="notes">Notes</button>
+      <button role="tab" id="ctx-tab-output" aria-selected="false" data-tab="output">Output</button>
+    </div>
+    <div class="context-content" id="context-content">
+      <!-- Files tab -->
+      <div class="context-tab-panel on" id="ctx-panel-files" role="tabpanel" aria-label="Files">
+        <div class="context-toolbar">
+          <input type="text" class="context-search" id="ctx-files-search" placeholder="Search files…" aria-label="Search files">
+          <button class="icon-btn" id="ctx-files-refresh" aria-label="Refresh"><svg viewBox="0 0 16 16"><path d="M8 2a6 6 0 0 1 6 6M8 2a6 6 0 0 0-6 6"/></svg></button>
+        </div>
+        <div class="context-tree" id="ctx-files-tree" role="tree"></div>
+      </div>
+      <!-- Git tab -->
+      <div class="context-tab-panel" id="ctx-panel-git" role="tabpanel" aria-label="Git">
+        <div class="context-toolbar">
+          <button class="icon-btn" id="ctx-git-refresh" aria-label="Refresh"><svg viewBox="0 0 16 16"><path d="M8 2a6 6 0 0 1 6 6M8 2a6 6 0 0 0-6 6"/></svg></button>
+          <button class="icon-btn" id="ctx-git-commit" aria-label="Commit"><svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.2 4.5V3a1 1 0 0 1 1-1h1.6a1 1 0 0 1 1 1v1.5"/></svg></button>
+        </div>
+        <div class="context-git" id="ctx-git-content"></div>
+      </div>
+      <!-- Tasks tab -->
+      <div class="context-tab-panel" id="ctx-panel-tasks" role="tabpanel" aria-label="Tasks">
+        <div class="context-toolbar">
+          <button class="icon-btn" id="ctx-tasks-new" aria-label="New task"><svg viewBox="0 0 16 16"><use href="#plus"/></svg></button>
+        </div>
+        <div class="context-tasks" id="ctx-tasks-list"></div>
+      </div>
+      <!-- Notes tab -->
+      <div class="context-tab-panel" id="ctx-panel-notes" role="tabpanel" aria-label="Notes">
+        <div class="context-toolbar">
+          <button class="icon-btn" id="ctx-notes-new" aria-label="New note"><svg viewBox="0 0 16 16"><use href="#plus"/></svg></button>
+        </div>
+        <div class="context-notes" id="ctx-notes-list"></div>
+      </div>
+      <!-- Output tab -->
+      <div class="context-tab-panel" id="ctx-panel-output" role="tabpanel" aria-label="Output">
+        <div class="context-toolbar">
+          <select id="ctx-output-filter" aria-label="Filter output">
+            <option value="all">All output</option>
+            <option value="logs">Logs</option>
+            <option value="errors">Errors</option>
+            <option value="tools">Tool calls</option>
+          </select>
+          <button class="icon-btn" id="ctx-output-clear" aria-label="Clear"><svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.2 4.5V3a1 1 0 0 1 1-1h1.6a1 1 0 0 1 1 1v1.5M5.2 4.5l.7 8.5a1 1 0 0 0 1 .9h2.2a1 1 0 0 0 1-.9l.7-8.5"/></svg></button>
+        </div>
+        <div class="context-output" id="ctx-output-content"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Context panel resize handle -->
+  <div class="context-resize" id="context-resize" aria-label="Resize context panel" role="separator"></div>
+
+  <!-- ATTACH MENU -->
   <div class="pop attach-menu" id="attach-menu" hidden role="menu" aria-label="Add to message">
     <button class="ctx-item" id="attach-menu-files" role="menuitem"><svg viewBox="0 0 16 16"><path d="M3 3.5a1.5 1.5 0 0 1 1.5-1.5h4.2L13 6.3V12.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 12.5z"/><path d="M9 2v4.5h4.5"/></svg><span class="ctx-label">Attach files…</span><span class="ctx-key">Ctrl+U</span></button>
-    <button class="ctx-item" id="attach-menu-folder" role="menuitem" title="Bind a folder as your workspace — its readable text files ride along with your next message (Chrome / Edge)"><svg viewBox="0 0 16 16"><path d="M2 4.2a1 1 0 0 1 1-1h3.2l1.5 1.6H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="ctx-label">Select folder as workspace…</span><span class="ctx-key"></span></button>
+    <button class="ctx-item" id="attach-menu-folder" role="menuitem" title="Bind a folder as your workspace"><svg viewBox="0 0 16 16"><path d="M2 4.2a1 1 0 0 1 1-1h3.2l1.5 1.6H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="ctx-label">Select folder as workspace…</span></button>
   </div>
   <input type="file" id="attach-file-input" multiple hidden />
 
-  <!-- Local folder picker: bind Keel's agent tools to one of your folders -->
+  <!-- LOCAL FOLDER PICKER -->
   <div class="picker" id="fs-picker" hidden role="dialog" aria-modal="true" aria-label="Choose working folder">
     <div class="picker-backdrop" id="fs-backdrop"></div>
     <div class="picker-card">
@@ -289,23 +534,22 @@
     </div>
   </div>
 
-  <!-- Full-window Settings: twelve pages, each wired to the local bridge -->
+  <!-- SETTINGS PANEL -->
   <div class="settings" id="settings-panel" hidden role="dialog" aria-modal="true" aria-label="Settings">
     <div class="settings-backdrop" id="settings-backdrop"></div>
     <div class="settings-window">
-
       <aside class="settings-rail">
         <div class="rail-search">
           <svg viewBox="0 0 18 18"><circle cx="8" cy="8" r="5"/><path d="M12 12l3.5 3.5"/></svg>
           <input id="settings-search" type="text" placeholder="Search settings" aria-label="Search settings" autocomplete="off">
         </div>
-        <nav class="rail-nav" id="rail-nav">
+        <nav class="rail-nav" id="settings-rail-nav">
           <p class="rail-group" data-group>Settings</p>
           <button class="rail-item on" data-section="general"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="2.6"/><path d="M9 1.8l1 2.3 2.4-.6 1.3 2 2.1 1.2-1.1 2.3 1.1 2.3-2.1 1.2-1.3 2-2.4-.6-1 2.3L8 17l-1-2.3-2.4.6-1.3-2-2.1-1.2L2.3 9.8 1.2 7.5l2.1-1.2 1.3-2 2.4.6z"/></svg>General</button>
           <button class="rail-item" data-section="providers"><svg viewBox="0 0 18 18"><path d="M10.2 1.8L4.6 10h4l-1.5 6.2L12.7 8h-4z"/></svg>Providers<span class="rail-extra" id="rail-configured">0 linked</span></button>
           <button class="rail-item" data-section="usage"><svg viewBox="0 0 18 18"><path d="M3 15V8M9 15V3M15 15v-5"/></svg>Usage</button>
           <button class="rail-item" data-section="privacy"><svg viewBox="0 0 18 18"><path d="M9 1.8l6 2.6v4.4c0 3.9-2.5 6.6-6 8-3.5-1.4-6-4.1-6-8V4.4z"/></svg>Privacy</button>
-          <button class="rail-item" data-section="import"><svg viewBox="0 0 18 18"><path d="M9 2v10M5.5 8.5L9 12l3.5-3.5M3 15h12"/></svg>Import &amp; export</button>
+          <button class="rail-item" data-section="import"><svg viewBox="0 0 18 18"><path d="M9 2v10M5.5 8.5L9 12l3.5-3.5M3 15h12"/></svg>Import & export</button>
           <button class="rail-item" data-section="keel-code"><svg viewBox="0 0 18 18"><path d="M6.2 5.8L3 9l3.2 3.2M11.8 5.8L15 9l-3.2 3.2M10.2 4.5l-2.4 9"/></svg>Keel Code</button>
           <button class="rail-item" data-section="keel-desktop"><svg viewBox="0 0 18 18"><path d="M3 5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H8l-3.5 3v-3A2 2 0 0 1 3 10.5z"/></svg>Keel Desktop</button>
           <p class="rail-group" data-group>This computer</p>
@@ -324,7 +568,6 @@
       </aside>
 
       <div class="settings-body" id="settings-body">
-
         <!-- GENERAL -->
         <section class="pane on" id="pane-general" role="tabpanel">
           <h2>General</h2>
@@ -333,7 +576,6 @@
             <div><b>You · this device</b><p>No account. This browser is the account.</p></div>
           </div>
 
-          <!-- C10.5 — opt-in accessibility -->
           <div class="card">
             <h3>Accessibility</h3>
             <label class="row-line" for="a11y-spoken"><span>Speak replies aloud (opt-in)<small>Uses this browser's speech synthesis; Keel sends no audio anywhere.</small></span>
@@ -343,9 +585,8 @@
             <p class="fine" id="a11y-status"></p>
           </div>
 
-          <!-- B4.9 — optional high-legibility font and composer vim bindings -->
           <div class="card">
-            <h3>Composer &amp; readability</h3>
+            <h3>Composer & readability</h3>
             <label class="row-line" for="readable-font"><span>High-legibility font<small>Work Sans (SIL OFL 1.1) — license in Keel notices.</small></span>
               <input type="checkbox" id="readable-font" /></label>
             <label class="row-line" for="vim-mode"><span>Vim keybindings in composer<small>Escape = normal, i/a = insert, h/j/k/l navigation, 0/$ line edges.</small></span>
@@ -398,7 +639,6 @@
         <section class="pane" id="pane-providers" role="tabpanel">
           <h2>Providers</h2>
           <p class="lead">Bring your own keys — every key is verified against the provider before it's saved, then lives only in this browser's localStorage. Keys go nowhere except your provider.</p>
-
           <div class="card">
             <label class="row-line" for="preferred-select"><span>Preferred provider</span>
               <select id="preferred-select">
@@ -407,28 +647,21 @@
                 <option value="google">Google AI Studio</option>
               </select></label>
           </div>
-
           <div id="provider-rows"></div>
-
           <div class="card">
             <h3>Session</h3>
             <label class="row-line" for="mode-select"><span>Permission mode</span>
               <select id="mode-select">
-                <option value="default">manual</option>
-                <option value="acceptEdits">accept edits</option>
-                <option value="dontAsk">dont ask</option>
-                <option value="bypassPermissions">bypass (dangerous)</option>
+                <option value="default">Manual</option>
+                <option value="acceptEdits">Accept edits</option>
+                <option value="dontAsk">Don't ask</option>
+                <option value="bypassPermissions">Bypass (dangerous)</option>
               </select></label>
             <label class="row-line checkbox" for="accept-risk">
               <input type="checkbox" id="accept-risk">
               <span>I accept the risk of bypass mode</span></label>
-            <p class="mode-readout">Current mode: <strong id="mode-pill">manual</strong> · Provider: <strong id="provider-pill">auto</strong></p>
+            <p class="mode-readout">Current mode: <strong id="mode-pill">Manual</strong> · Provider: <strong id="provider-pill">auto</strong></p>
           </div>
-          <select id="provider-select" style="display:none" aria-hidden="true" tabindex="-1">
-            <option value="auto">auto</option>
-            <option value="openrouter">openrouter</option>
-            <option value="google">google</option>
-          </select>
         </section>
 
         <!-- USAGE -->
@@ -465,11 +698,9 @@
 
         <!-- IMPORT & EXPORT -->
         <section class="pane" id="pane-import" role="tabpanel">
-          <h2>Import &amp; export</h2>
+          <h2>Import & export</h2>
           <p class="lead">Export your configuration as JSON — UI preferences, provider preferences and connector definitions. <b>API keys are never included.</b></p>
-          <div class="card">
-            <button class="btn-primary" id="export-settings">Export settings.json</button>
-          </div>
+          <div class="card"><button class="btn-primary" id="export-settings">Export settings.json</button></div>
           <div class="card">
             <h3>Import</h3>
             <input type="file" id="import-file" accept="application/json,.json" hidden>
@@ -484,9 +715,7 @@
           <h2>Keel Code</h2>
           <p class="lead">The coding surface: a terminal-style console for agentic work — tools, shells, MCP servers. Same bridge as this window, same permission model, same working folder.</p>
           <div class="kv"><span>Status</span><b id="keelcode-status">checking…</b></div>
-          <div class="card">
-            <button class="btn-primary" id="goto-code">Switch to Keel Code</button>
-          </div>
+          <div class="card"><button class="btn-primary" id="goto-code">Switch to Keel Code</button></div>
         </section>
 
         <!-- KEEL DESKTOP -->
@@ -494,12 +723,10 @@
           <h2>Keel Desktop</h2>
           <p class="lead">The desktop surface: hero composer, ideas, one conversation per surface — the same design as the local app, minus the local agent (this mirror chats client-side through your provider key).</p>
           <div class="kv"><span>Status</span><b id="keeldesktop-status">checking…</b></div>
-          <div class="card">
-            <button class="btn-primary" id="goto-desktop">Switch to Keel Desktop</button>
-          </div>
+          <div class="card"><button class="btn-primary" id="goto-desktop">Switch to Keel Desktop</button></div>
         </section>
 
-        <!-- POLICIES — A1.6/B3.4: view, validate and activate real execution policy -->
+        <!-- POLICIES -->
         <section class="pane" id="pane-policies" role="tabpanel">
           <h2>Execution policies</h2>
           <p class="lead">Policies are enforced before commands and network requests run. No licence or paid feature is involved.</p>
@@ -532,7 +759,7 @@
           </div>
         </section>
 
-        <!-- ADMIN — A3.9: real local operator state from core.admin.overview -->
+        <!-- ADMIN -->
         <section class="pane" id="pane-admin" role="tabpanel">
           <h2>Admin</h2>
           <p class="lead">Local operator view of this Keel install. Values come from the running Python runtime — nothing here is invented or fetched from a service.</p>
@@ -544,7 +771,7 @@
           </div>
           <div class="card"><h3>Alerts</h3><div id="admin-alerts" class="admin-list"></div></div>
           <div class="card"><h3>Resource budgets</h3><div id="admin-resources" class="admin-list"></div></div>
-          <div class="card"><h3>Background &amp; idle</h3><div id="admin-background" class="admin-list"></div></div>
+          <div class="card"><h3>Background & idle</h3><div id="admin-background" class="admin-list"></div></div>
           <div class="card"><h3>Feature flags</h3><div id="admin-flags" class="admin-list"></div></div>
           <div class="card"><h3>Capability audit</h3><div id="admin-audit" class="admin-list"></div></div>
           <div class="card"><h3>Startup health</h3><pre id="admin-health" class="quick-result" hidden></pre><p class="fine" id="admin-health-empty">No health data recorded.</p></div>
@@ -572,9 +799,9 @@
             <li><code>GET /api/fs/list?path=</code><span>browse directories (names only)</span></li>
             <li><code>POST /api/workdir</code><span>bind agent tools to a folder</span></li>
             <li><code>GET /api/settings</code><span>your saved configuration (secret-free view)</span></li>
-            <li><code>POST /api/settings</code><span>save UI + provider preferences</span></li>
+            <li><code>POST /api/settings</code><span>save UI + provider preferences</span></li
             <li><code>GET /api/settings/export</code><span>secret-free export</span></li>
-            <li><code>POST /api/fleet/providers/save</code><span>verify &amp; store a provider key</span></li>
+            <li><code>POST /api/fleet/providers/save</code><span>verify & store a provider key</span></li>
             <li><code>POST /api/fleet/providers/catalog</code><span>live model catalog for a provider</span></li>
             <li><code>POST /api/fleet/providers/remove</code><span>forget a stored key</span></li>
             <li><code>GET /api/fleet/skills</code><span>skills loaded on this machine</span></li>
@@ -619,26 +846,43 @@
           <p class="lead">Keel does not ship a plugin runtime. Connectors — MCP — are the extension surface: add a tool server there and every surface here can use it.</p>
           <div class="card"><button class="btn-primary" id="goto-connectors">Open Connectors</button></div>
         </section>
-
       </div>
     </div>
   </div>
+
+  <!-- Accessibility live region -->
   <div id="a11y-live-region" class="a11y-live" role="status" aria-live="polite" aria-atomic="true"></div>
-  <footer class="statusbar">
-    <span id="status-text">idle</span>
-    <span class="sep">·</span>
-    <span id="token-count">0 tokens</span>
-    <span class="sep">·</span>
-    <span id="turn-count">0 turns</span>
-    <span class="sep">·</span>
-    <span id="session-id-label">no session</span>
-    <span id="status-dot" class="dot dot-ok" title="state"></span>
+
+  <!-- GLOBAL STATUS STRIP -->
+  <footer class="statusbar" role="statusbar" aria-label="Global status">
+    <div class="status-left">
+      <span id="status-text">idle</span>
+      <span class="sep">·</span>
+      <span id="token-count">0 tokens</span>
+      <span class="sep">·</span>
+      <span id="turn-count">0 turns</span>
+      <span class="sep">·</span>
+      <span id="session-id-label">no session</span>
+    </div>
+    <div class="status-center">
+      <span id="surface-indicator" class="surface-badge">Cowork</span>
+    </div>
+    <div class="status-right">
+      <span id="status-dot" class="dot dot-ok" title="Connection state"></span>
+    </div>
   </footer>
 </div>
 
-<!-- Quick Ask overlay — sends prompts to the real backend via /api/quick-ask -->
-<!-- Capability browser — every registered local module, invokable through
-     the real backend with permissions, audit and explicit confirmation. -->
+<!-- QUICK ASK OVERLAY -->
+<div id="quick-overlay" class="quick-overlay" hidden role="dialog" aria-label="Quick Ask">
+  <div class="quick-panel">
+    <input id="quick-input" type="text" placeholder="Ask Keel anything…" aria-label="Quick question" autocomplete="off" />
+    <pre id="quick-result" class="quick-result" hidden></pre>
+    <div id="quick-status" class="quick-status"></div>
+  </div>
+</div>
+
+<!-- CAPABILITY BROWSER -->
 <div id="caps-overlay" class="quick-overlay" hidden role="dialog" aria-label="Modules">
   <div class="quick-panel">
     <div class="caps-head">
@@ -666,9 +910,7 @@
   </div>
 </div>
 
-<!-- C10.1 — Guided tour. Step state is loaded from /api/capabilities and
-     persisted through the real backend when available; the public mirror
-     uses localStorage only and says so. -->
+<!-- GUIDED TOUR -->
 <div id="tutorial-overlay" class="tour-overlay" hidden role="dialog" aria-modal="true" aria-label="Guided tour">
   <div class="tour-backdrop" id="tour-backdrop"></div>
   <div class="tour-card">
@@ -698,7 +940,7 @@
   </div>
 </div>
 
-<!-- C10.1 — What's new modal, backed by the real registry-derived record. -->
+<!-- WHAT'S NEW -->
 <div id="whatsnew-overlay" class="tour-overlay" hidden role="dialog" aria-modal="true" aria-label="What's new">
   <div class="tour-backdrop" id="whatsnew-backdrop"></div>
   <div class="tour-card whatsnew-card">
@@ -714,21 +956,13 @@
   </div>
 </div>
 
-<!-- C10.1 — first-visit tip banner (dismissible, persisted locally). -->
+<!-- FIRST-VISIT TIP -->
 <div id="tip-banner" class="tip-banner" hidden role="status">
   <span id="tip-text"></span>
   <button id="tip-dismiss" aria-label="Dismiss tip">×</button>
 </div>
 
-<div id="quick-overlay" class="quick-overlay" hidden role="dialog" aria-label="Quick Ask">
-  <div class="quick-panel">
-    <input id="quick-input" type="text" placeholder="Ask Keel anything…" aria-label="Quick question" autocomplete="off" />
-    <pre id="quick-result" class="quick-result" hidden></pre>
-    <div id="quick-status" class="quick-status"></div>
-  </div>
-</div>
-
-<!-- Keel plans — informational dialog; the full plan table lives on the landing page. -->
+<!-- KEEL PLANS -->
 <div id="plans-overlay" class="plans-overlay" hidden role="dialog" aria-modal="true" aria-label="Keel plans">
   <div class="plans-backdrop" data-close-plans></div>
   <div class="plans-card">

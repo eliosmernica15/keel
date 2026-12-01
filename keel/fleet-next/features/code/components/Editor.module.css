@@ -1,0 +1,357 @@
+/* Editor styles */
+
+.editorWrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  background: var(--color-bg-editor);
+}
+
+.tabbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-window);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.tabActive {
+  border-color: var(--color-border-default);
+  border-bottom-color: transparent;
+  background: var(--color-bg-editor);
+}
+
+.tabLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 5px 6px 5px 9px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.tabLabel span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabActive .tabLabel {
+  color: var(--color-text-primary);
+}
+
+.tabClose {
+  width: 22px;
+  height: 22px;
+}
+
+.dirtyDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-warning);
+  flex: none;
+}
+
+.dirtyBadge {
+  flex: 0 0 auto;
+}
+
+.tabSpacer {
+  flex: 1;
+  min-width: 8px;
+}
+
+.workArea {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.editorArea {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  padding: 12px;
+  border: 0;
+  background: var(--color-bg-editor);
+  color: var(--color-text-primary);
+  font: var(--text-base) var(--font-mono);
+  line-height: 1.6;
+  outline: none;
+  resize: none;
+  tab-size: 2;
+}
+
+.editorArea::placeholder {
+  color: var(--color-text-muted);
+}
+
+.searchBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-window);
+  flex-shrink: 0;
+}
+
+.searchBar input {
+  flex: 1;
+  max-width: 300px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.searchBar input:focus {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: 2px;
+}
+
+.searchCount {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+}
+
+.saveError {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  flex-shrink: 0;
+}
+
+.note {
+  padding: 4px 12px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-align: right;
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-window);
+  flex-shrink: 0;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  padding: 32px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.emptyState h2 {
+  margin: 16px 0 8px;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.emptyState p {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+
+.emptyState kbd {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-default);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+/* Diff view */
+.diffView {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.diffHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-window);
+  flex-shrink: 0;
+}
+
+.diffHeader h3 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.diffContent {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.diffPane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.diffPaneHeader {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-window);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.diffPre {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  font: var(--text-sm) var(--font-mono);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.diffPre code {
+  font-family: inherit;
+}
+
+/* Narrow/mobile styles */
+@media (max-width: 1100px) {
+  .tabbar {
+    padding: 4px 6px;
+  }
+
+  .tabLabel {
+    max-width: 150px;
+    padding: 4px 5px 4px 8px;
+    font-size: var(--text-xs);
+  }
+
+  .editorArea {
+    padding: 8px;
+    font-size: var(--text-sm);
+  }
+
+  .searchBar {
+    padding: 5px 8px;
+    flex-wrap: wrap;
+  }
+
+  .searchBar input {
+    max-width: 200px;
+  }
+}
+
+@media (max-width: 900px) {
+  .tabLabel {
+    max-width: 120px;
+  }
+
+  .searchBar {
+    gap: 6px;
+  }
+
+  .searchCount {
+    display: none;
+  }
+}
+
+/* Touch-friendly targets on mobile */
+@media (hover: none) and (pointer: coarse) {
+  .tabLabel {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .tabClose {
+    width: 32px;
+    height: 32px;
+  }
+
+  .editorArea {
+    font-size: 16px; /* Prevents zoom on iOS */
+  }
+
+  .searchBar input {
+    font-size: 16px;
+  }
+
+  .searchBar button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .tabLabel,
+  .tabClose,
+  .editorArea,
+  .searchBar input,
+  .dirtyDot {
+    transition: none;
+  }
+}

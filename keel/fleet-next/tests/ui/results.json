@@ -1,9 +1,10 @@
 {
-  "generatedAt": "2026-11-25T21:15:05.702Z",
+  "generatedAt": "2026-12-01T04:07:47.159Z",
   "app": "fleet-next",
   "summary": {
     "info": 1,
-    "pass": 14,
+    "pass": 11,
+    "warn": 3,
     "skipped": 4
   },
   "inventory": {
@@ -12,27 +13,51 @@
       "fleet-next/app/layout.tsx",
       "fleet-next/app/manifest.ts",
       "fleet-next/app/page.tsx",
+      "fleet-next/components/desktop/DesktopDialogs.tsx",
+      "fleet-next/components/desktop/DesktopPages.tsx",
+      "fleet-next/components/desktop/DesktopSidebar.tsx",
       "fleet-next/components/ErrorBoundary.tsx",
-      "fleet-next/components/PwaRegister.tsx",
       "fleet-next/components/icons.tsx",
+      "fleet-next/components/keel-updater.d.ts",
+      "fleet-next/components/PwaRegister.tsx",
       "fleet-next/components/ui.tsx",
+      "fleet-next/components/UpdateControl.tsx",
       "fleet-next/features/capabilities/Capabilities.tsx",
+      "fleet-next/features/capabilities/capabilitiesShared.tsx",
       "fleet-next/features/capabilities/McpPanel.tsx",
       "fleet-next/features/capabilities/SkillsPanel.tsx",
       "fleet-next/features/capabilities/ToolsCommandsPanel.tsx",
       "fleet-next/features/capabilities/WorkflowsExtensionsPanel.tsx",
-      "fleet-next/features/capabilities/capabilitiesShared.tsx",
       "fleet-next/features/code/Code.tsx",
+      "fleet-next/features/code/CodeRedesign.tsx",
+      "fleet-next/features/code/components/ChatPanel.tsx",
+      "fleet-next/features/code/components/CodeHeader.tsx",
+      "fleet-next/features/code/components/ContextPanel.tsx",
+      "fleet-next/features/code/components/Editor.tsx",
+      "fleet-next/features/code/components/EnvironmentPanel.tsx",
+      "fleet-next/features/code/components/FileTree.tsx",
+      "fleet-next/features/code/components/PlanPanel.tsx",
+      "fleet-next/features/code/components/ReviewPanel.tsx",
+      "fleet-next/features/code/components/RightDock.tsx",
+      "fleet-next/features/code/components/TerminalPanel.tsx",
+      "fleet-next/features/code/DesktopSession.tsx",
       "fleet-next/features/code/workspace.tsx",
       "fleet-next/features/cowork/Composer.tsx",
       "fleet-next/features/cowork/Cowork.tsx",
+      "fleet-next/features/cowork/DeliverablesCard.tsx",
+      "fleet-next/features/cowork/FolderScopePicker.tsx",
       "fleet-next/features/cowork/LiveStream.tsx",
       "fleet-next/features/cowork/Markdown.tsx",
       "fleet-next/features/cowork/Search.tsx",
+      "fleet-next/features/cowork/shared.ts",
+      "fleet-next/features/cowork/TaskChecklist.tsx",
       "fleet-next/features/cowork/Timeline.tsx",
       "fleet-next/features/cowork/WorkLog.tsx",
-      "fleet-next/features/cowork/shared.ts",
       "fleet-next/features/duet/Duet.tsx",
+      "fleet-next/features/duet/livePair.tsx",
+      "fleet-next/features/duet/pairComments.tsx",
+      "fleet-next/features/duet/pairSupport.ts",
+      "fleet-next/features/duet/pairWorkbench.tsx",
       "fleet-next/features/duet/reviewPair.tsx",
       "fleet-next/features/fleet/Activity.tsx",
       "fleet-next/features/fleet/AgentDetails.tsx",
@@ -47,22 +72,33 @@
       "fleet-next/features/fleet/LiveWall.tsx",
       "fleet-next/features/fleet/OrgChart.tsx",
       "fleet-next/features/fleet/Routines.tsx",
-      "fleet-next/features/fleet/Tasks.tsx",
       "fleet-next/features/fleet/support.ts",
+      "fleet-next/features/fleet/Tasks.tsx",
       "fleet-next/features/onboarding/HelpCenter.tsx",
       "fleet-next/features/onboarding/Onboarding.tsx",
-      "fleet-next/features/onboarding/SetupChecklist.tsx",
       "fleet-next/features/onboarding/progress.ts",
+      "fleet-next/features/onboarding/SetupChecklist.tsx",
+      "fleet-next/features/settings/AppearanceAccessibilityPanels.tsx",
+      "fleet-next/features/settings/AutomationPanels.tsx",
+      "fleet-next/features/settings/CapabilitiesPanels.tsx",
+      "fleet-next/features/settings/LibraryDeliverablesPanels.tsx",
+      "fleet-next/features/settings/ModelsProvidersPanels.tsx",
+      "fleet-next/features/settings/PermissionsSecurityPanels.tsx",
       "fleet-next/features/settings/PreferencesSettings.tsx",
+      "fleet-next/features/settings/PrivacyDataPanels.tsx",
       "fleet-next/features/settings/ProvidersSettings.tsx",
       "fleet-next/features/settings/SecuritySettings.tsx",
       "fleet-next/features/settings/Settings.tsx",
-      "fleet-next/features/settings/SystemSettings.tsx",
+      "fleet-next/features/settings/SettingsPanels.tsx",
       "fleet-next/features/settings/settingsShared.tsx",
+      "fleet-next/features/settings/SystemDiagnosticsPanels.tsx",
+      "fleet-next/features/settings/SystemSettings.tsx",
+      "fleet-next/features/settings/WorkspaceProjectsPanels.tsx",
       "fleet-next/lib/api.ts",
       "fleet-next/lib/client.ts",
       "fleet-next/lib/state.tsx",
       "fleet-next/lib/types.ts",
+      "fleet-next/lib/utils.ts",
       "fleet-next/next-env.d.ts",
       "fleet-next/next.config.mjs",
       "fleet-next/playwright.config.ts",
@@ -73,8 +109,21 @@
     "cssFiles": [
       "fleet-next/app/globals.css",
       "fleet-next/app/ui.css",
+      "fleet-next/components/desktop/desktop.module.css",
       "fleet-next/features/capabilities/capabilities.module.css",
       "fleet-next/features/code/code.module.css",
+      "fleet-next/features/code/CodeRedesign.module.css",
+      "fleet-next/features/code/components/ChatPanel.module.css",
+      "fleet-next/features/code/components/CodeHeader.module.css",
+      "fleet-next/features/code/components/ContextPanel.module.css",
+      "fleet-next/features/code/components/Editor.module.css",
+      "fleet-next/features/code/components/EnvironmentPanel.module.css",
+      "fleet-next/features/code/components/FileTree.module.css",
+      "fleet-next/features/code/components/PlanPanel.module.css",
+      "fleet-next/features/code/components/ReviewPanel.module.css",
+      "fleet-next/features/code/components/RightDock.module.css",
+      "fleet-next/features/code/components/TerminalPanel.module.css",
+      "fleet-next/features/code/desktopSession.module.css",
       "fleet-next/features/code/workspace.module.css",
       "fleet-next/features/cowork/cowork.module.css",
       "fleet-next/features/duet/duet.module.css",
@@ -85,612 +134,619 @@
   },
   "frontendEndpoints": [
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/features/code/workspace.tsx",
-      "line": 1145,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\features\\code\\components\\EnvironmentPanel.tsx",
+      "line": 84,
       "raw": "/api/fleet/shells",
       "path": "/api/fleet/shells",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/features/cowork/Composer.tsx",
-      "line": 134,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\features\\code\\workspace.tsx",
+      "line": 1155,
+      "raw": "/api/fleet/shells",
+      "path": "/api/fleet/shells",
+      "method": "GET"
+    },
+    {
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\features\\cowork\\Composer.tsx",
+      "line": 141,
       "raw": "/api/bridge/library",
       "path": "/api/fleet/library",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/features/fleet/Board.tsx",
-      "line": 75,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\features\\fleet\\Board.tsx",
+      "line": 95,
       "raw": "tasks/${id}/assign",
       "path": "/api/fleet/tasks/*/assign",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/features/fleet/Tasks.tsx",
-      "line": 92,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\features\\fleet\\Tasks.tsx",
+      "line": 105,
       "raw": "tasks/${id}/assign",
       "path": "/api/fleet/tasks/*/assign",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/features/fleet/Tasks.tsx",
-      "line": 103,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\features\\fleet\\Tasks.tsx",
+      "line": 116,
       "raw": "tasks/${id}/cancel",
       "path": "/api/fleet/tasks/*/cancel",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/features/settings/SystemSettings.tsx",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\features\\settings\\SystemDiagnosticsPanels.tsx",
+      "line": 165,
+      "raw": "mcp/health",
+      "path": "/api/fleet/mcp/health",
+      "method": "POST"
+    },
+    {
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\features\\settings\\SystemSettings.tsx",
       "line": 93,
       "raw": "mcp/health",
       "path": "/api/fleet/mcp/health",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 60,
       "raw": "bots",
       "path": "/api/fleet/bots",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 61,
       "raw": "bots/${id}/rows",
       "path": "/api/fleet/bots/*/rows",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 62,
       "raw": "bots",
       "path": "/api/fleet/bots",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 63,
       "raw": "bots/${id}/update",
       "path": "/api/fleet/bots/*/update",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 64,
       "raw": "bots/${id}/delete",
       "path": "/api/fleet/bots/*/delete",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 65,
       "raw": "bots/${id}/fork",
       "path": "/api/fleet/bots/*/fork",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 66,
       "raw": "bots/${id}/messages",
       "path": "/api/fleet/bots/*/messages",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 67,
       "raw": "bots/${id}/cancel",
       "path": "/api/fleet/bots/*/cancel",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 70,
       "raw": "bots/${id}/approvals/${approvalId}/decide",
       "path": "/api/fleet/bots/*/approvals/*/decide",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 72,
       "raw": "bots/${id}/asks/${askId}/answer",
       "path": "/api/fleet/bots/*/asks/*/answer",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 73,
       "raw": "bots/${id}/rewind",
       "path": "/api/fleet/bots/*/rewind",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 74,
       "raw": "bots/${id}/restore",
       "path": "/api/fleet/bots/*/restore",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 75,
       "raw": "bots/${id}/policies",
       "path": "/api/fleet/bots/*/policies",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 76,
       "raw": "bots/${id}/audit?limit=${limit}",
       "path": "/api/fleet/bots/*/audit",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 78,
       "raw": "bots/${id}/policies/revoke",
       "path": "/api/fleet/bots/*/policies/revoke",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 81,
       "raw": "groups",
       "path": "/api/fleet/groups",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 82,
       "raw": "groups",
       "path": "/api/fleet/groups",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 83,
       "raw": "groups/${id}",
       "path": "/api/fleet/groups/*",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 84,
       "raw": "groups/${id}/rows",
       "path": "/api/fleet/groups/*/rows",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 86,
       "raw": "groups/${id}/messages",
       "path": "/api/fleet/groups/*/messages",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 87,
       "raw": "groups/${id}/delete",
       "path": "/api/fleet/groups/*/delete",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 90,
       "raw": "providers",
       "path": "/api/fleet/providers",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 91,
       "raw": "providers/catalog",
       "path": "/api/fleet/providers/catalog",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 92,
       "raw": "providers/credential",
       "path": "/api/fleet/providers/credential",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 93,
       "raw": "providers/credential/clear",
       "path": "/api/fleet/providers/credential/clear",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 94,
       "raw": "providers/save",
       "path": "/api/fleet/providers/save",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 95,
       "raw": "providers/remove",
       "path": "/api/fleet/providers/remove",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 98,
       "raw": "projects",
       "path": "/api/fleet/projects",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 99,
       "raw": "projects",
       "path": "/api/fleet/projects",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 100,
       "raw": "projects/${id}/trust",
       "path": "/api/fleet/projects/*/trust",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 101,
       "raw": "projects/${id}/remove",
       "path": "/api/fleet/projects/*/remove",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 102,
       "raw": "projects/${id}/open",
       "path": "/api/fleet/projects/*/open",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 103,
       "raw": "projects/${id}/chat",
       "path": "/api/fleet/projects/*/chat",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 104,
       "raw": "projects/${id}/tree",
       "path": "/api/fleet/projects/*/tree",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 105,
       "raw": "projects/${id}/file/read?path=${encodeURIComponent(path)}",
       "path": "/api/fleet/projects/*/file/read",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 107,
       "raw": "projects/${id}/file/write",
       "path": "/api/fleet/projects/*/file/write",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 108,
       "raw": "projects/${id}/review",
       "path": "/api/fleet/projects/*/review",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 110,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 109,
+      "raw": "projects/${id}/git-init",
+      "path": "/api/fleet/projects/*/git-init",
+      "method": "GET"
+    },
+    {
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 111,
       "raw": "projects/${id}/terminal/exec",
       "path": "/api/fleet/projects/*/terminal/exec",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 112,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 113,
       "raw": "projects/${id}/model",
       "path": "/api/fleet/projects/*/model",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 115,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 116,
       "raw": "shells",
       "path": "/api/fleet/shells",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 116,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 117,
       "raw": "shells/${handle}/output",
       "path": "/api/fleet/shells/*/output",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 117,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 118,
       "raw": "shells/${handle}/kill",
       "path": "/api/fleet/shells/*/kill",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 119,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 120,
       "raw": "shells/clear/finished",
       "path": "/api/fleet/shells/clear/finished",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 122,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 123,
       "raw": "tasks",
       "path": "/api/fleet/tasks",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 123,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 124,
       "raw": "tasks",
       "path": "/api/fleet/tasks",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 124,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 125,
       "raw": "tasks/${id}/update",
       "path": "/api/fleet/tasks/*/update",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 125,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 126,
       "raw": "tasks/${id}/undo",
       "path": "/api/fleet/tasks/*/undo",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 126,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 127,
       "raw": "tasks/${id}/delete",
       "path": "/api/fleet/tasks/*/delete",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 127,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 128,
       "raw": "tasks/reorder",
       "path": "/api/fleet/tasks/reorder",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 128,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 129,
       "raw": "routines",
       "path": "/api/fleet/routines",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 129,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 130,
       "raw": "routines",
       "path": "/api/fleet/routines",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 130,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 131,
       "raw": "routines/${id}",
       "path": "/api/fleet/routines/*",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 131,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 132,
       "raw": "routines/${id}/runs",
       "path": "/api/fleet/routines/*/runs",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 133,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 134,
       "raw": "routines/${id}/${action}",
       "path": "/api/fleet/routines/*/*",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 134,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 135,
       "raw": "routines/${id}/run",
       "path": "/api/fleet/routines/*/run",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 135,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 136,
       "raw": "tasks/${id}/events",
       "path": "/api/fleet/tasks/*/events",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 136,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 137,
       "raw": "library",
       "path": "/api/fleet/library",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 137,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 138,
       "raw": "library",
       "path": "/api/fleet/library",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 138,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 139,
       "raw": "library/${id}/delete",
       "path": "/api/fleet/library/*/delete",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 141,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 142,
       "raw": "skills",
       "path": "/api/fleet/skills",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 142,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 143,
       "raw": "skills/manage",
       "path": "/api/fleet/skills/manage",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 143,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 144,
       "raw": "skills/install",
       "path": "/api/fleet/skills/install",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 144,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 145,
       "raw": "skills/remove",
       "path": "/api/fleet/skills/remove",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 145,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 146,
       "raw": "skills/enable",
       "path": "/api/fleet/skills/enable",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 146,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 147,
       "raw": "commands",
       "path": "/api/fleet/commands",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 147,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 148,
       "raw": "commands/execute",
       "path": "/api/fleet/commands/execute",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 148,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 149,
       "raw": "workflows",
       "path": "/api/fleet/workflows",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 149,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 150,
       "raw": "workflows/execute",
       "path": "/api/fleet/workflows/execute",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 150,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 151,
       "raw": "mcp/servers",
       "path": "/api/fleet/mcp/servers",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 151,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 152,
       "raw": "mcp/health",
       "path": "/api/fleet/mcp/health",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 152,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 153,
       "raw": "connectors",
       "path": "/api/fleet/connectors",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 153,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 154,
       "raw": "connectors/add",
       "path": "/api/fleet/connectors/add",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 154,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 155,
       "raw": "connectors/remove",
       "path": "/api/fleet/connectors/remove",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 155,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 156,
       "raw": "connectors/test",
       "path": "/api/fleet/connectors/test",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 158,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 159,
       "raw": "usage",
       "path": "/api/fleet/usage",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 161,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 162,
       "raw": "keep-awake",
       "path": "/api/fleet/keep-awake",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 162,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 163,
       "raw": "keep-awake",
       "path": "/api/fleet/keep-awake",
       "method": "POST"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
       "line": 2,
       "raw": "/api/bridge/*",
       "path": "/api/fleet/*",
       "method": "GET"
     },
     {
-      "file": "/vercel/share/v0-project/keel/fleet-next/lib/api.ts",
-      "line": 174,
+      "file": "C:\\Users\\Admin\\Desktop\\Claude clone\\keel\\fleet-next\\lib\\api.ts",
+      "line": 175,
       "raw": "/api/bridge/events",
       "path": "/api/fleet/events",
-      "method": "GET"
-    },
-    {
-      "file": "/vercel/share/v0-project/keel/fleet-next/scripts/verify-standalone.mjs",
-      "line": 79,
-      "raw": "/api/fleet/events",
-      "path": "/api/fleet/events",
-      "method": "GET"
-    },
-    {
-      "file": "/vercel/share/v0-project/keel/fleet-next/scripts/verify-standalone.mjs",
-      "line": 138,
-      "raw": "/api/fleet/providers?x=1",
-      "path": "/api/fleet/providers",
       "method": "GET"
     }
   ],
@@ -699,7 +755,7 @@
       "id": "INV-01",
       "check": "Source inventory",
       "status": "info",
-      "detail": "61 source files, 10 css files discovered",
+      "detail": "96 source files, 23 css files discovered",
       "evidence": [
         "fleet-next/app/api/bridge/[...path]/route.ts",
         "fleet-next/app/globals.css",
@@ -707,32 +763,69 @@
         "fleet-next/app/manifest.ts",
         "fleet-next/app/page.tsx",
         "fleet-next/app/ui.css",
+        "fleet-next/components/desktop/desktop.module.css",
+        "fleet-next/components/desktop/DesktopDialogs.tsx",
+        "fleet-next/components/desktop/DesktopPages.tsx",
+        "fleet-next/components/desktop/DesktopSidebar.tsx",
         "fleet-next/components/ErrorBoundary.tsx",
-        "fleet-next/components/PwaRegister.tsx",
         "fleet-next/components/icons.tsx",
+        "fleet-next/components/keel-updater.d.ts",
+        "fleet-next/components/PwaRegister.tsx",
         "fleet-next/components/ui.tsx",
+        "fleet-next/components/UpdateControl.tsx",
+        "fleet-next/features/capabilities/capabilities.module.css",
         "fleet-next/features/capabilities/Capabilities.tsx",
+        "fleet-next/features/capabilities/capabilitiesShared.tsx",
         "fleet-next/features/capabilities/McpPanel.tsx",
         "fleet-next/features/capabilities/SkillsPanel.tsx",
         "fleet-next/features/capabilities/ToolsCommandsPanel.tsx",
         "fleet-next/features/capabilities/WorkflowsExtensionsPanel.tsx",
-        "fleet-next/features/capabilities/capabilities.module.css",
-        "fleet-next/features/capabilities/capabilitiesShared.tsx",
-        "fleet-next/features/code/Code.tsx",
         "fleet-next/features/code/code.module.css",
+        "fleet-next/features/code/Code.tsx",
+        "fleet-next/features/code/CodeRedesign.module.css",
+        "fleet-next/features/code/CodeRedesign.tsx",
+        "fleet-next/features/code/components/ChatPanel.module.css",
+        "fleet-next/features/code/components/ChatPanel.tsx",
+        "fleet-next/features/code/components/CodeHeader.module.css",
+        "fleet-next/features/code/components/CodeHeader.tsx",
+        "fleet-next/features/code/components/ContextPanel.module.css",
+        "fleet-next/features/code/components/ContextPanel.tsx",
+        "fleet-next/features/code/components/Editor.module.css",
+        "fleet-next/features/code/components/Editor.tsx",
+        "fleet-next/features/code/components/EnvironmentPanel.module.css",
+        "fleet-next/features/code/components/EnvironmentPanel.tsx",
+        "fleet-next/features/code/components/FileTree.module.css",
+        "fleet-next/features/code/components/FileTree.tsx",
+        "fleet-next/features/code/components/PlanPanel.module.css",
+        "fleet-next/features/code/components/PlanPanel.tsx",
+        "fleet-next/features/code/components/ReviewPanel.module.css",
+        "fleet-next/features/code/components/ReviewPanel.tsx",
+        "fleet-next/features/code/components/RightDock.module.css",
+        "fleet-next/features/code/components/RightDock.tsx",
+        "fleet-next/features/code/components/TerminalPanel.module.css",
+        "fleet-next/features/code/components/TerminalPanel.tsx",
+        "fleet-next/features/code/desktopSession.module.css",
+        "fleet-next/features/code/DesktopSession.tsx",
         "fleet-next/features/code/workspace.module.css",
         "fleet-next/features/code/workspace.tsx",
         "fleet-next/features/cowork/Composer.tsx",
+        "fleet-next/features/cowork/cowork.module.css",
         "fleet-next/features/cowork/Cowork.tsx",
+        "fleet-next/features/cowork/DeliverablesCard.tsx",
+        "fleet-next/features/cowork/FolderScopePicker.tsx",
         "fleet-next/features/cowork/LiveStream.tsx",
         "fleet-next/features/cowork/Markdown.tsx",
         "fleet-next/features/cowork/Search.tsx",
+        "fleet-next/features/cowork/shared.ts",
+        "fleet-next/features/cowork/TaskChecklist.tsx",
         "fleet-next/features/cowork/Timeline.tsx",
         "fleet-next/features/cowork/WorkLog.tsx",
-        "fleet-next/features/cowork/cowork.module.css",
-        "fleet-next/features/cowork/shared.ts",
-        "fleet-next/features/duet/Duet.tsx",
         "fleet-next/features/duet/duet.module.css",
+        "fleet-next/features/duet/Duet.tsx",
+        "fleet-next/features/duet/livePair.tsx",
+        "fleet-next/features/duet/pairComments.tsx",
+        "fleet-next/features/duet/pairSupport.ts",
+        "fleet-next/features/duet/pairWorkbench.tsx",
         "fleet-next/features/duet/reviewPair.tsx",
         "fleet-next/features/fleet/Activity.tsx",
         "fleet-next/features/fleet/AgentDetails.tsx",
@@ -741,31 +834,42 @@
         "fleet-next/features/fleet/Bits.tsx",
         "fleet-next/features/fleet/Board.tsx",
         "fleet-next/features/fleet/CostPanel.tsx",
+        "fleet-next/features/fleet/fleet.module.css",
         "fleet-next/features/fleet/Fleet.tsx",
         "fleet-next/features/fleet/Groups.tsx",
         "fleet-next/features/fleet/Library.tsx",
         "fleet-next/features/fleet/LiveWall.tsx",
         "fleet-next/features/fleet/OrgChart.tsx",
         "fleet-next/features/fleet/Routines.tsx",
-        "fleet-next/features/fleet/Tasks.tsx",
-        "fleet-next/features/fleet/fleet.module.css",
         "fleet-next/features/fleet/support.ts",
+        "fleet-next/features/fleet/Tasks.tsx",
         "fleet-next/features/onboarding/HelpCenter.tsx",
-        "fleet-next/features/onboarding/Onboarding.tsx",
-        "fleet-next/features/onboarding/SetupChecklist.tsx",
         "fleet-next/features/onboarding/onboarding.module.css",
+        "fleet-next/features/onboarding/Onboarding.tsx",
         "fleet-next/features/onboarding/progress.ts",
+        "fleet-next/features/onboarding/SetupChecklist.tsx",
+        "fleet-next/features/settings/AppearanceAccessibilityPanels.tsx",
+        "fleet-next/features/settings/AutomationPanels.tsx",
+        "fleet-next/features/settings/CapabilitiesPanels.tsx",
+        "fleet-next/features/settings/LibraryDeliverablesPanels.tsx",
+        "fleet-next/features/settings/ModelsProvidersPanels.tsx",
+        "fleet-next/features/settings/PermissionsSecurityPanels.tsx",
         "fleet-next/features/settings/PreferencesSettings.tsx",
+        "fleet-next/features/settings/PrivacyDataPanels.tsx",
         "fleet-next/features/settings/ProvidersSettings.tsx",
         "fleet-next/features/settings/SecuritySettings.tsx",
-        "fleet-next/features/settings/Settings.tsx",
-        "fleet-next/features/settings/SystemSettings.tsx",
         "fleet-next/features/settings/settings.module.css",
+        "fleet-next/features/settings/Settings.tsx",
+        "fleet-next/features/settings/SettingsPanels.tsx",
         "fleet-next/features/settings/settingsShared.tsx",
+        "fleet-next/features/settings/SystemDiagnosticsPanels.tsx",
+        "fleet-next/features/settings/SystemSettings.tsx",
+        "fleet-next/features/settings/WorkspaceProjectsPanels.tsx",
         "fleet-next/lib/api.ts",
         "fleet-next/lib/client.ts",
         "fleet-next/lib/state.tsx",
         "fleet-next/lib/types.ts",
+        "fleet-next/lib/utils.ts",
         "fleet-next/next-env.d.ts",
         "fleet-next/next.config.mjs",
         "fleet-next/playwright.config.ts",
@@ -778,14 +882,14 @@
       "id": "API-00",
       "check": "Backend route vocabulary extracted",
       "status": "pass",
-      "detail": "32 exact route lists from src/keel/fleet/routes.py, src/keel/webapp.py",
+      "detail": "39 exact route lists from src/keel/fleet/routes.py, src/keel/webapp.py",
       "evidence": []
     },
     {
       "id": "API-01",
       "check": "Every frontend bridge call maps to a backend route",
       "status": "pass",
-      "detail": "87 call sites inspected; 0 unmapped endpoints",
+      "detail": "88 call sites inspected; 0 unmapped endpoints",
       "evidence": []
     },
     {
@@ -798,9 +902,88 @@
     {
       "id": "FAB-01",
       "check": "No placeholder / fabricated-data patterns in source",
-      "status": "pass",
-      "detail": "0 matches across scanned source files",
-      "evidence": []
+      "status": "warn",
+      "detail": "13 pattern match(es) — manual triage required (some may be legitimate)",
+      "evidence": [
+        {
+          "fileLine": "fleet-next/features/code/components/FileTree.tsx:0218",
+          "label": "alert() control",
+          "match": "alert(",
+          "snippet": "alert(`Failed to create file: ${errMessage(err)}`);"
+        },
+        {
+          "fileLine": "fleet-next/features/code/components/FileTree.tsx:0231",
+          "label": "alert() control",
+          "match": "alert(",
+          "snippet": "alert(`Failed to create folder: ${errMessage(err)}`);"
+        },
+        {
+          "fileLine": "fleet-next/features/code/components/FileTree.tsx:0247",
+          "label": "alert() control",
+          "match": "alert(",
+          "snippet": "alert(`Failed to rename: ${errMessage(err)}`);"
+        },
+        {
+          "fileLine": "fleet-next/features/code/components/FileTree.tsx:0259",
+          "label": "alert() control",
+          "match": "alert(",
+          "snippet": "alert(`Failed to delete: ${errMessage(err)}`);"
+        },
+        {
+          "fileLine": "fleet-next/features/code/components/ReviewPanel.tsx:0153",
+          "label": "alert() control",
+          "match": "alert(",
+          "snippet": "alert(`Hunk ${action} not yet implemented. Would ${action} hunk ${hunkIndex} of ${filePath}`);"
+        },
+        {
+          "fileLine": "fleet-next/features/code/components/ReviewPanel.tsx:0254",
+          "label": "alert() control",
+          "match": "alert(",
+          "snippet": "catch (e) { alert(`Could not initialize Git: ${errMessage(e)}`); }"
+        },
+        {
+          "fileLine": "fleet-next/features/duet/livePair.tsx:0106",
+          "label": "TODO marker",
+          "match": "TODO",
+          "snippet": "\"// TODO: implement this function\","
+        },
+        {
+          "fileLine": "fleet-next/features/onboarding/Onboarding.tsx:0651",
+          "label": "fabricated provider/model",
+          "match": "OpenAI",
+          "snippet": "<p className={s.fine}>The following local inference engines were found running on this machine. You can use them as a provider by selecting \"OpenAI-compatible\" with the appropriate"
+        },
+        {
+          "fileLine": "fleet-next/features/settings/ModelsProvidersPanels.tsx:0610",
+          "label": "fabricated provider/model",
+          "match": "gpt-4o",
+          "snippet": "placeholder=\"e.g. claude-3-5-sonnet-20241022, gpt-4o, gemini-1.5-pro\""
+        },
+        {
+          "fileLine": "fleet-next/features/settings/PrivacyDataPanels.tsx:0546",
+          "label": "empty arrow handler",
+          "match": "onChange={() => {}}",
+          "snippet": "<Toggle checked={true} onChange={() => {}} label=\"Temporary files\" />"
+        },
+        {
+          "fileLine": "fleet-next/features/settings/PrivacyDataPanels.tsx:0549",
+          "label": "empty arrow handler",
+          "match": "onChange={() => {}}",
+          "snippet": "<Toggle checked={true} onChange={() => {}} label=\"Old logs (>30 days)\" />"
+        },
+        {
+          "fileLine": "fleet-next/features/settings/PrivacyDataPanels.tsx:0552",
+          "label": "empty arrow handler",
+          "match": "onChange={() => {}}",
+          "snippet": "<Toggle checked={true} onChange={() => {}} label=\"Orphaned library files\" />"
+        },
+        {
+          "fileLine": "fleet-next/features/settings/PrivacyDataPanels.tsx:0555",
+          "label": "empty arrow handler",
+          "match": "onChange={() => {}}",
+          "snippet": "<Toggle checked={false} onChange={() => {}} label=\"Bridge cache\" />"
+        }
+      ]
     },
     {
       "id": "A11Y-01",
@@ -812,9 +995,70 @@
     {
       "id": "A11Y-02",
       "check": "Inputs have labels (static heuristics)",
-      "status": "pass",
-      "detail": "all inputs carry aria-label / aria-labelledby / id",
-      "evidence": []
+      "status": "warn",
+      "detail": "12 input(s) need manual label verification",
+      "evidence": [
+        {
+          "fileLine": "fleet-next/features/code/components/ChatPanel.tsx:0388",
+          "kind": "input-no-label",
+          "snippet": "<input type=\"text\" value={query} onChange={(e) => handleSearch(e.target.value)} placeholder=\"Search conversation"
+        },
+        {
+          "fileLine": "fleet-next/features/code/components/Editor.tsx:0369",
+          "kind": "input-no-label",
+          "snippet": "<input ref={searchInputRef} type=\"text\" value={searchState.query} onChange={handleSearchInput} "
+        },
+        {
+          "fileLine": "fleet-next/features/code/components/FileTree.tsx:0280",
+          "kind": "input-no-label",
+          "snippet": "<input ref={renameInputRef} type=\"text\" defaultValue={renameState.name} className={s.renameInput} "
+        },
+        {
+          "fileLine": "fleet-next/features/code/components/FileTree.tsx:0299",
+          "kind": "input-no-label",
+          "snippet": "<input ref={newItemInputRef} type=\"text\" placeholder={newItemState.type === \"file\" ? \"New file name…\" : \"New folder na"
+        },
+        {
+          "fileLine": "fleet-next/features/settings/AppearanceAccessibilityPanels.tsx:0448",
+          "kind": "input-no-label",
+          "snippet": "<input className={s.select} value={newKeys} onChange={(e) => setNewKeys(e.target.value)} "
+        },
+        {
+          "fileLine": "fleet-next/features/settings/AutomationPanels.tsx:0216",
+          "kind": "input-no-label",
+          "snippet": "<input type=\"search\" className={s.searchInput} placeholder=\"Filter by schedule name, status...\" value={filter} "
+        },
+        {
+          "fileLine": "fleet-next/features/settings/LibraryDeliverablesPanels.tsx:0056",
+          "kind": "input-no-label",
+          "snippet": "<input type=\"search\" className={s.searchInput} placeholder=\"Filter by name, task, session...\" value={filter} o"
+        },
+        {
+          "fileLine": "fleet-next/features/settings/ModelsProvidersPanels.tsx:0159",
+          "kind": "input-no-label",
+          "snippet": "<input type=\"password\" className={s.select} placeholder=\"Paste API key (writ"
+        },
+        {
+          "fileLine": "fleet-next/features/settings/PermissionsSecurityPanels.tsx:0423",
+          "kind": "input-no-label",
+          "snippet": "<input type=\"search\" className={s.searchInput} placeholder=\"Filter by tool, action, outcome...\" value={filter} "
+        },
+        {
+          "fileLine": "fleet-next/features/settings/PrivacyDataPanels.tsx:0295",
+          "kind": "input-no-label",
+          "snippet": "<input type=\"file\" accept=\".zip\" onChange={(e) => setImportFile(e.target.files?.[0] ?? null)} />"
+        },
+        {
+          "fileLine": "fleet-next/features/settings/ProvidersSettings.tsx:0159",
+          "kind": "input-no-label",
+          "snippet": "<input type=\"password\" className={s.select} placeholder=\"Paste API key (w"
+        },
+        {
+          "fileLine": "fleet-next/features/settings/SystemDiagnosticsPanels.tsx:0374",
+          "kind": "input-no-label",
+          "snippet": "<input type=\"search\" className={s.searchInput} placeholder=\"Search logs...\" value={search} onChange={(e) => se"
+        }
+      ]
     },
     {
       "id": "A11Y-03",
@@ -840,9 +1084,28 @@
     {
       "id": "RESP-01",
       "check": "No fixed width/min-width likely to overflow a 360px viewport",
-      "status": "pass",
-      "detail": "no risky fixed widths outside @media",
-      "evidence": []
+      "status": "warn",
+      "detail": "3 candidate(s) to review",
+      "evidence": [
+        {
+          "fileLine": "fleet-next/app/globals.css:1189",
+          "prop": "width",
+          "value": 520,
+          "snippet": ".glass i:nth-child(1) { width: 520px; height: 520px; left: -80px; top: 50%; background: var(--o1); }"
+        },
+        {
+          "fileLine": "fleet-next/app/globals.css:1190",
+          "prop": "width",
+          "value": 600,
+          "snippet": ".glass i:nth-child(2) { width: 600px; height: 600px; right: -120px; bottom: -200px; background: var(--o2); animation-delay: -6s; }"
+        },
+        {
+          "fileLine": "fleet-next/app/globals.css:1191",
+          "prop": "width",
+          "value": 420,
+          "snippet": ".glass i:nth-child(3) { width: 420px; height: 420px; left: 42%; top: -140px; background: var(--o3); animation-delay: -12s; }"
+        }
+      ]
     },
     {
       "id": "LIVE-01",
@@ -850,24 +1113,57 @@
       "status": "pass",
       "detail": "11 endpoint(s) probed; 0 anomalous",
       "evidence": [
-        { "path": "bots", "status": 200 },
-        { "path": "providers", "status": 200 },
-        { "path": "projects", "status": 200 },
-        { "path": "shells", "status": 200 },
-        { "path": "tasks", "status": 200 },
-        { "path": "routines", "status": 200 },
-        { "path": "library", "status": 200 },
-        { "path": "skills", "status": 200 },
-        { "path": "connectors", "status": 200 },
-        { "path": "usage", "status": 200 },
-        { "path": "keep-awake", "status": 200 }
+        {
+          "path": "bots",
+          "status": 200
+        },
+        {
+          "path": "providers",
+          "status": 200
+        },
+        {
+          "path": "projects",
+          "status": 200
+        },
+        {
+          "path": "shells",
+          "status": 200
+        },
+        {
+          "path": "tasks",
+          "status": 200
+        },
+        {
+          "path": "routines",
+          "status": 200
+        },
+        {
+          "path": "library",
+          "status": 200
+        },
+        {
+          "path": "skills",
+          "status": 200
+        },
+        {
+          "path": "connectors",
+          "status": 200
+        },
+        {
+          "path": "usage",
+          "status": 200
+        },
+        {
+          "path": "keep-awake",
+          "status": 200
+        }
       ]
     },
     {
       "id": "API-03",
       "check": "shells/clear/finished call method matches the backend dispatcher",
       "status": "pass",
-      "detail": "backend=GET, frontend=GET at fleet-next/lib/api.ts:0119",
+      "detail": "backend=GET, frontend=GET at fleet-next/lib/api.ts:0120",
       "evidence": [
         {
           "backendEvidence": "routes.py:528 (GET dispatcher)",

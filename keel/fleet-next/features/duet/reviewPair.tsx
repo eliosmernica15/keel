@@ -1,21 +1,31 @@
 "use client";
 
-// Phase 5 — Duet Review Pair: an explicit builder / independent reviewer pair.
-//
-// Honesty rules, enforced here rather than assumed:
-//  - Identity, model and prompt/notes come only from real `bots` rows.
-//  - Review requests, findings/comments and accept/revision state come only
-//    from real `bots/:id/rows` message rows of those two agents.
-//  - The bridge has NO dedicated reviewer-role, review-request, structured
-//    comment or comment-resolution route. Requests use the real
-//    `bots/:id/messages` route; "Send to builder" uses the real `tasks` and
-//    `bots/:id/messages` routes; resolve/dismiss is a local, labelled choice.
-//  - A reviewer bot is created through the real `POST bots` route. Its standing
-//    edit/shell approvals are revoked with `POST bots/:id/policies/revoke`;
-//    the resulting policy list is read back from `GET bots/:id/policies`.
-//    The bridge has no "deny" policy, so only verified facts are displayed.
-//  - The reviewer is comment-only. This pane never renders an edit, save,
-//    write, trust, apply or execute control for it (or for anyone).
+/**
+ * Phase 5 — Duet Review Pair: an explicit builder / independent reviewer pair with split editor.
+ *
+ * Features:
+ * - Split editor: Builder view (left) / Reviewer view (right) with inline diff comments
+ * - Reviewer comment gutter on diff lines
+ * - Hand-off toggle between builder/reviewer
+ * - "Send to builder" turns comment into task
+ * - Builder cannot resolve reviewer comments
+ * - Inline comments on diff with popover details
+ *
+ * Honesty rules, enforced here rather than assumed:
+ *  - Identity, model and prompt/notes come only from real `bots` rows.
+ *  - Review requests, findings/comments and accept/revision state come only
+ *    from real `bots/:id/rows` message rows of those two agents.
+ *  - The bridge has NO dedicated reviewer-role, review-request, structured
+ *    comment or comment-resolution route. Requests use the real
+ *    `bots/:id/messages` route; "Send to builder" uses the real `tasks` and
+ *    `bots/:id/messages` routes; resolve/dismiss is a local, labelled choice.
+ *  - A reviewer bot is created through the real `POST bots` route. Its standing
+ *    edit/shell approvals are revoked with `POST bots/:id/policies/revoke`;
+ *    the resulting policy list is read back from `GET bots/:id/policies`.
+ *    The bridge has no "deny" policy, so only verified facts are displayed.
+ *  - The reviewer is comment-only. This pane never renders an edit, save,
+ *    write, trust, apply or execute control for it (or for anyone).
+ */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bridge, errMessage, isBridgeUnavailable } from "@/lib/api";
@@ -201,6 +211,124 @@ function AgentCard({ bot, role, reviewer }: { bot: PairBot | null; role: "builde
   );
 }
 
+/* Diff line component for inline comment gutter */
+function DiffLine({ line, lineNumber, comments, onCommentClick }: {
+  line: string;
+  lineNumber: number;
+  comments: Array<{ key: string; severity?: string; message: string }>;
+  onCommentClick: (key: string) => void;
+}) {
+  const isAdded = line.startsWith("+");
+  const isRemoved = line.startsWith("-");
+  const content = line.slice(1);
+
+  return (
+    <div className={`${s.diffLine} ${isAdded ? "added" : isRemoved ? "removed" : "context"}`}>
+      <div className={s.diffGutter}>
+        <span className={s.diffLineNumber}>{lineNumber}</span>
+        {comments.length > 0 && (
+          <button
+            className={`${s.diffCommentAnchor} ${comments.length > 0 ? s.visible : ""}`}
+            onClick={() => onCommentClick(comments[0].key)}
+            aria-label={`${comments.length} comment${comments.length > 1 ? "s" : ""} on this line`}
+            title={`${comments.length} comment${comments.length > 1 ? "s" : ""}`}
+          />
+        )}
+      </div>
+      <div className={`${s.diffContent} ${isAdded ? "added" : isRemoved ? "removed" : "context"}`}>
+        {content || " "}
+      </div>
+    </div>
+  );
+}
+
+/* Diff view with comment gutter */
+function DiffViewWithGutter({ diffText, comments, onCommentClick }: {
+  diffText: string;
+  comments: Array<{ key: string; file?: string; line?: number | null; severity?: string; message: string; suggestion?: string }>;
+  onCommentClick: (key: string) => void;
+}) {
+  // Group comments by file and line
+  const commentsByLocation = useMemo(() => {
+    const map = new Map<string, Map<number, typeof comments>>();
+    comments.forEach((c) => {
+      if (c.file && c.line !== null && c.line !== undefined) {
+        const fileMap = map.get(c.file) || new Map();
+        const lineComments = fileMap.get(c.line) || [];
+        lineComments.push(c);
+        fileMap.set(c.line, lineComments);
+        map.set(c.file, fileMap);
+      }
+    });
+    return map;
+  }, [comments]);
+
+  // Parse diff to find relevant file sections
+  const diffLines = diffText.split("\n");
+  let currentFile = "";
+  let currentLine = 0;
+  const fileSections: Array<{ file: string; lines: Array<{ line: string; lineNumber: number; comments: typeof comments }> }> = [];
+
+  for (const line of diffLines) {
+    if (line.startsWith("+++ b/") || line.startsWith("--- a/")) {
+      currentFile = line.slice(6);
+      if (!fileSections.find((fs) => fs.file === currentFile)) {
+        fileSections.push({ file: currentFile, lines: [] });
+      }
+      currentLine = 0;
+      continue;
+    }
+    if (line.startsWith("@@")) {
+      // Parse hunk header: @@ -oldStart,oldCount +newStart,newCount @@
+      const match = line.match(/@@\s*-\d+(?:,\d+)?\s*\+(\d+)(?:,\d+)?\s*@@/);
+      if (match) {
+        currentLine = parseInt(match[1], 10) - 1;
+      }
+      continue;
+    }
+
+    if (currentFile) {
+      currentLine++;
+      const fileSection = fileSections.find((fs) => fs.file === currentFile);
+      if (fileSection) {
+        const lineComments = commentsByLocation.get(currentFile)?.get(currentLine) || [];
+        fileSection.lines.push({ line, lineNumber: currentLine, comments: lineComments });
+      }
+    }
+  }
+
+  if (fileSections.length === 0) {
+    return (
+      <div className={s.diffView} style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--muted)" }}>
+        No diff available for the selected file.
+      </div>
+    );
+  }
+
+  return (
+    <div className={s.diffView}>
+      {fileSections.map((section) => (
+        <div key={section.file} style={{ borderBottom: "1px solid var(--line)" }}>
+          <div style={{ padding: "8px 12px", background: "var(--win)", fontWeight: 600, fontSize: 12, borderBottom: "1px solid var(--line)" }}>
+            {section.file}
+          </div>
+          <div style={{ maxHeight: "500px", overflow: "auto" }}>
+            {section.lines.map(({ line, lineNumber, comments: lineComments }) => (
+              <DiffLine
+                key={`${section.file}:${lineNumber}`}
+                line={line}
+                lineNumber={lineNumber}
+                comments={lineComments}
+                onCommentClick={onCommentClick}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function ReviewPairView({ projectId, trusted, notify }: Props) {
   const { setComments: publishComments } = usePairComments();
   const [state, setState] = useState<PairState | null>(null);
@@ -218,6 +346,9 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
   const [requestFile, setRequestFile] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [splitMode, setSplitMode] = useState<"side-by-side" | "builder-only" | "reviewer-only">("side-by-side");
+  const [selectedComment, setSelectedComment] = useState<string | null>(null);
+  const [diffText, setDiffText] = useState<string>("");
 
   /* Project-scoped local choices. These are UI preferences, never bridge facts. */
   useEffect(() => {
@@ -285,6 +416,23 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
     }).catch(() => { if (alive) setReviewFiles([]); });
     return () => { alive = false; };
   }, [projectId, trusted, tick]);
+
+  /* Fetch diff for the selected file */
+  useEffect(() => {
+    if (!requestFile || !projectId || !trusted) { setDiffText(""); return; }
+    let alive = true;
+    void bridge.review(projectId).then((raw) => {
+      if (alive) {
+        const data = raw as { diff?: string; status?: string };
+        if (data.diff) {
+          setDiffText(data.diff);
+        } else if (data.status) {
+          setDiffText(data.status);
+        }
+      }
+    }).catch(() => { if (alive) setDiffText(""); });
+    return () => { alive = false; };
+  }, [requestFile, projectId, trusted]);
 
   const review = useMemo(
     () => deriveReviewState(state?.builderRows ?? [], state?.reviewerRows ?? []),
@@ -420,6 +568,17 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
     );
   }
 
+  function handleCommentClick(key: string) {
+    setSelectedComment(key);
+    // Scroll to comment in list
+    const element = document.querySelector(`[data-pair-comment="${key}"]`);
+    element?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  const handleCommentPopoverClose = () => {
+    setSelectedComment(null);
+  };
+
   if (loading) return (
     <div className={s.pair}>
       <div className={s.centered}><Spinner label="Reading review pair" /><p>Reading the two agents from the bridge…</p></div>
@@ -448,8 +607,8 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
     <div className={s.pair} data-pair-root="true">
       <header className={s.panelHead}>
         <div>
-          <h3>Review pair</h3>
-          <p className={s.muted}>Builder and independent reviewer, from real bridge bots and rows</p>
+          <h3>Review Pair</h3>
+          <p className={s.muted}>Split editor • builder + independent reviewer • inline diff comments</p>
         </div>
         <div className={s.rowGap}>
           <Badge tone="info">Read-only review</Badge>
@@ -524,7 +683,7 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
             <div className={s.pairActionRow} data-pair-section="request">
               <label className={s.fieldLabel} htmlFor="duet-pair-file">Review target</label>
               <select id="duet-pair-file" className={s.pairSelect} value={reviewFiles.includes(requestFile) ? requestFile : ""}
-                onChange={(e) => setRequestFile(e.target.value)}
+                onChange={(e) => { setRequestFile(e.target.value); setDiffText(""); }}
                 disabled={!reviewFiles.length}>
                 <option value="">{reviewFiles.length ? "Current turn (no file selected)" : "No files reported by git review"}</option>
                 {reviewFiles.map((file) => <option key={file} value={file}>{file}</option>)}
@@ -534,51 +693,110 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
               </Button>
             </div>
 
-            <h4>Reviewer findings / comments</h4>
-            {notice && <p className={s.note} role="status" data-pair-notice="true">{notice}</p>}
-            <p className={s.hint} data-pair-rule="builder-cannot-resolve">
-              The builder cannot resolve or dismiss reviewer comments here. Only you can; resolution is
-              stored in this browser. The bridge has no comment-resolution endpoint
-              (<code className={s.mono}>{MISSING_RESOLVE_ENDPOINT}</code>), and no structured comment endpoint
-              (<code className={s.mono}>{MISSING_COMMENT_ENDPOINT}</code>).
-            </p>
-            {comments.length ? (
-              <ul className={s.commentList}>
-                {comments.map((c) => (
-                  <li key={c.key} className={s.comment} data-pair-comment={c.seq ?? c.key}
-                    data-comment-file={c.file ?? ""} data-comment-severity={c.severity ?? ""}>
-                    <div className={s.commentHead}>
-                      <span className={s.mono}>{c.file ? `${c.file}${c.line !== null && c.line !== undefined ? `:${c.line}` : ""}` : `row ${c.seq ?? "unknown"}`}</span>
-                      {c.severity && <Badge tone={/high|critical|blocker/i.test(c.severity) ? "danger" : "warning"}>{c.severity}</Badge>}
-                      <Badge tone="neutral">{c.structured ? "Structured finding" : "Comment only"}</Badge>
-                      {c.createdAt && <span className={s.muted}>{c.createdAt}</span>}
-                      {resolution[c.key] && <Badge tone={resolution[c.key] === "resolved" ? "success" : "neutral"}>{resolution[c.key]} locally</Badge>}
-                      {sentTasks[c.key] && <Badge tone="info">Sent to builder · task {sentTasks[c.key]}</Badge>}
-                    </div>
-                    <pre className={s.commentBody}>{c.message}</pre>
-                    {c.suggestion && <p className={s.commentSuggestion}><strong>Suggestion:</strong> {c.suggestion}</p>}
-                    <div className={s.commentActions}>
-                      <Button size="sm" variant="ghost" disabled={!state.builder || Boolean(sentTasks[c.key])}
-                        loading={busy === `send:${c.key}`} onClick={() => void sendToBuilder(c)}>
-                        <Icon name="send" size={13} /> {sentTasks[c.key] ? "Sent to builder" : "Send to builder"}
+            {/* Split editor with diff and comment gutter */}
+            <div className={s.splitEditor} data-split-mode={splitMode} style={{ marginTop: 12 }}>
+              {/* Builder view (left) - shows diff with comment gutter */}
+              {(splitMode === "side-by-side" || splitMode === "builder-only") && (
+                <div className={s.splitPane} data-pane="builder">
+                  <div className={s.splitPaneHead}>
+                    <span className={s.splitPaneLabel}>
+                      <Icon name="user" size={12} /> Builder view
+                      <span className={`${s.splitPaneLabel} driverBadge you`}>DRIVES</span>
+                    </span>
+                    <div className={s.rowGap}>
+                      <Button size="sm" variant={splitMode === "side-by-side" ? "primary" : "secondary"} onClick={() => setSplitMode("side-by-side")} aria-pressed={splitMode === "side-by-side"}>
+                        <Icon name="panel" size={12} /> Side-by-side
                       </Button>
-                      <Button size="sm" variant="ghost" disabled={Boolean(resolution[c.key])}
-                        onClick={() => resolveComment(c, "resolved")}>
-                        <Icon name="check" size={13} /> Resolve
+                      <Button size="sm" variant={splitMode === "builder-only" ? "primary" : "secondary"} onClick={() => setSplitMode("builder-only")} aria-pressed={splitMode === "builder-only"}>
+                        <Icon name="user" size={12} /> Builder only
                       </Button>
-                      <Button size="sm" variant="ghost" disabled={Boolean(resolution[c.key])}
-                        onClick={() => resolveComment(c, "dismissed")}>
-                        <Icon name="close" size={13} /> Dismiss
+                      <Button size="sm" variant={splitMode === "reviewer-only" ? "primary" : "secondary"} onClick={() => setSplitMode("reviewer-only")} aria-pressed={splitMode === "reviewer-only"}>
+                        <Icon name="shield" size={12} /> Reviewer only
                       </Button>
                     </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={s.hint}>
-                The independent reviewer has not posted any comment rows in its real bot transcript.
-              </p>
-            )}
+                  </div>
+                  <div className={s.pane} style={{ flex: 1, minHeight: 0, minWidth: 0 }}>
+                    {diffText ? (
+                      <DiffViewWithGutter
+                        diffText={diffText}
+                        comments={comments}
+                        onCommentClick={handleCommentClick}
+                      />
+                    ) : (
+                      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--muted)" }}>
+                        Select a file from "Review target" to see the diff with inline comment gutter.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Resize handle */}
+              {splitMode === "side-by-side" && (
+                <div className={s.splitResizeHandle} role="separator" aria-label="Resize editor panes" aria-orientation="horizontal" tabIndex={0} />
+              )}
+
+              {/* Reviewer view (right) - shows comments list */}
+              {(splitMode === "side-by-side" || splitMode === "reviewer-only") && (
+                <div className={s.splitPane} data-pane="reviewer">
+                  <div className={s.splitPaneHead}>
+                    <span className={s.splitPaneLabel}>
+                      <Icon name="shield" size={12} /> Reviewer comments
+                    </span>
+                  </div>
+                  <div className={s.pane} style={{ flex: 1, minHeight: 0, minWidth: 0, overflow: "auto" }}>
+                    {notice && <p className={s.note} role="status" data-pair-notice="true">{notice}</p>}
+                    <p className={s.hint} data-pair-rule="builder-cannot-resolve">
+                      The builder cannot resolve or dismiss reviewer comments here. Only you can; resolution is
+                      stored in this browser. The bridge has no comment-resolution endpoint
+                      (<code className={s.mono}>{MISSING_RESOLVE_ENDPOINT}</code>), and no structured comment endpoint
+                      (<code className={s.mono}>{MISSING_COMMENT_ENDPOINT}</code>).
+                    </p>
+                    {comments.length ? (
+                      <ul className={s.commentList}>
+                        {comments.map((c) => {
+                          const isSelected = selectedComment === c.key;
+                          return (
+                            <li key={c.key} className={`${s.comment} ${isSelected ? "selected" : ""}`} data-pair-comment={c.seq ?? c.key}
+                              data-comment-file={c.file ?? ""} data-comment-severity={c.severity ?? ""}
+                              style={{ borderLeft: isSelected ? "3px solid var(--accent)" : undefined }}>
+                              <div className={s.commentHead}>
+                                <span className={s.mono}>{c.file ? `${c.file}${c.line !== null && c.line !== undefined ? `:${c.line}` : ""}` : `row ${c.seq ?? "unknown"}`}</span>
+                                {c.severity && <Badge tone={/high|critical|blocker/i.test(c.severity) ? "danger" : "warning"}>{c.severity}</Badge>}
+                                <Badge tone="neutral">{c.structured ? "Structured finding" : "Comment only"}</Badge>
+                                {c.createdAt && <span className={s.muted}>{c.createdAt}</span>}
+                                {resolution[c.key] && <Badge tone={resolution[c.key] === "resolved" ? "success" : "neutral"}>{resolution[c.key]} locally</Badge>}
+                                {sentTasks[c.key] && <Badge tone="info">Sent to builder · task {sentTasks[c.key]}</Badge>}
+                              </div>
+                              <pre className={s.commentBody}>{c.message}</pre>
+                              {c.suggestion && <p className={s.commentSuggestion}><strong>Suggestion:</strong> {c.suggestion}</p>}
+                              <div className={s.commentActions}>
+                                <Button size="sm" variant="ghost" disabled={!state.builder || Boolean(sentTasks[c.key])}
+                                  loading={busy === `send:${c.key}`} onClick={() => void sendToBuilder(c)}>
+                                  <Icon name="send" size={13} /> {sentTasks[c.key] ? "Sent to builder" : "Send to builder"}
+                                </Button>
+                                <Button size="sm" variant="ghost" disabled={Boolean(resolution[c.key])}
+                                  onClick={() => resolveComment(c, "resolved")}>
+                                  <Icon name="check" size={13} /> Resolve
+                                </Button>
+                                <Button size="sm" variant="ghost" disabled={Boolean(resolution[c.key])}
+                                  onClick={() => resolveComment(c, "dismissed")}>
+                                  <Icon name="close" size={13} /> Dismiss
+                                </Button>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <p className={s.hint}>
+                        The independent reviewer has not posted any comment rows in its real bot transcript.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </>
         )}
       </section>

@@ -36,10 +36,12 @@ WINDOWS_NOTES = (
     "SmartScreen."
 )
 MACOS_NOTES = (
-    "Native macOS installer package (.pkg) built on a macOS CI runner for "
-    "Apple Silicon (arm64) and Intel (x64); installed to /Applications with "
-    "bundle id app.keel.desktop. Unsigned - Gatekeeper will block first launch "
-    "on both architectures unless an Apple Developer identity is configured."
+    "Native macOS installer package (.pkg), disk image (.dmg), and zip archive (.zip) "
+    "built on a macOS CI runner for Apple Silicon (arm64) and Intel (x64); "
+    "installed to /Applications with bundle id app.keel.desktop. "
+    "Ad-hoc signed - Gatekeeper will block first launch on both architectures "
+    "unless an Apple Developer identity is configured. For ad-hoc signed builds, "
+    "right-click the app and choose Open, or run 'xattr -d com.apple.quarantine /Applications/Keel.app'."
 )
 LINUX_NOTES = (
     "Native packages built on a Linux CI runner: .deb (Debian/Ubuntu) and .rpm "
@@ -54,10 +56,15 @@ WINDOWS_INSTALL = (
     "uninstall."
 )
 MACOS_INSTALL = (
-    "Open Keel-{version}-macos-arm64.pkg (Apple Silicon) or "
-    "Keel-{version}-macos-x64.pkg (Intel). The installer places Keel in "
-    "/Applications. If Gatekeeper blocks first launch, right-click Keel and "
-    "choose Open."
+    "Choose your preferred format:\n"
+    "  • PKG: Open Keel-{version}-macos-arm64.pkg (Apple Silicon) or Keel-{version}-macos-x64.pkg (Intel). "
+    "The installer places Keel in /Applications.\n"
+    "  • DMG: Open Keel-{version}-macos-arm64.dmg (Apple Silicon) or Keel-{version}-macos-x64.dmg (Intel). "
+    "Drag Keel into Applications.\n"
+    "  • ZIP: Extract Keel-{version}-macos-arm64.zip (Apple Silicon) or Keel-{version}-macos-x64.zip (Intel). "
+    "Move Keel.app to Applications.\n"
+    "If Gatekeeper blocks first launch, right-click Keel and choose Open, or run "
+    "'xattr -d com.apple.quarantine /Applications/Keel.app'."
 )
 LINUX_INSTALL = (
     "Debian/Ubuntu: install Keel-{version}-linux-amd64.deb with your package "
@@ -65,10 +72,8 @@ LINUX_INSTALL = (
     "from your desktop's application menu."
 )
 
-# Primary consumer path is a native OS installer on every platform. Archives
-# (DMG/ZIP/AppImage) are deliberately NOT primary; they are not offered as
-# alternatives either, so availability can only be advertised for packages a
-# native CI runner actually produced and verified.
+# Primary consumer path is a native OS installer on every platform.
+# macOS also ships DMG and ZIP archives for both architectures as alternatives.
 CHANNELS = [
     {
         "key": "windows",
@@ -84,6 +89,10 @@ CHANNELS = [
         "primary": "Keel-{version}-macos-arm64.pkg",
         "alternatives": [
             "Keel-{version}-macos-x64.pkg",
+            "Keel-{version}-macos-arm64.dmg",
+            "Keel-{version}-macos-x64.dmg",
+            "Keel-{version}-macos-arm64.zip",
+            "Keel-{version}-macos-x64.zip",
         ],
         "arch": "arm64",
         "name": "macOS arm64 (Apple Silicon, PKG)",

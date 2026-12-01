@@ -210,7 +210,8 @@ def message_history(sid: str) -> List[Dict[str, Any]]:
 
 def run_message(sid: str, text: str, workdir: Optional[str] = None,
                 permission_mode: Optional[str] = None,
-                images: Optional[list] = None) -> Dict[str, Any]:
+                images: Optional[list] = None,
+                steering_mode: Optional[str] = None) -> Dict[str, Any]:
     """Append the user message and start the provider-backed turn.
 
     Returns immediately (202 semantics); the turn streams into the fan-out
@@ -228,9 +229,11 @@ def run_message(sid: str, text: str, workdir: Optional[str] = None,
                             "images": len(images or [])})
 
     from .fleet import provider_turn
+    from .steering import SteeringMode
+    mode = SteeringMode(steering_mode) if steering_mode else None
     lock, started = provider_turn.start_provider_turn(
         store, bot, text, permission_mode=permission_mode, workdir=workdir,
-        images=images)
+        images=images, steering_mode=mode)
     if not started:
         return {"ok": False, "error": "a turn is already in progress for this session",
                 "terminal_reason": "busy", "runId": None}
@@ -345,3 +348,148 @@ def pending_approvals(sid: str) -> List[Dict[str, Any]]:
         "expires_at": a.get("expires_at"),
         "created_at": a.get("created_at"),
     } for a in _pending_approvals(sid)]
+
+
+def get_session_context(sid: str) -> Optional[Dict[str, Any]]:
+    """Get the context for a session, including prompt sources and token counts.
+
+    Returns a dict with:
+    - sources: list of prompt sources with their content and token estimates
+    - total_tokens: total estimated tokens for the initial prompt
+    - transcript_path: path to the transcript file if available
+    """
+    try:
+        bot = _bot_or_raise(sid)
+    except SessionNotFound:
+        return None
+
+    store = _store()
+    rows = store.list_rows(sid, after_seq=0, limit=20000)
+
+    # Find the attachment entry (stores prompt sources)
+    attachment_entry = None
+    first_user_message = None
+
+    for row in rows:
+        body = row.get("body") or {}
+        kind = row.get("kind", "")
+
+        # Look for the attachment entry that records context sources
+        if kind == "attachment":
+            attach_kind = body.get("kind")
+            if attach_kind == "context":
+                attachment_entry = body
+                break
+
+        # Find the first user message (the combined prompt)
+        if kind == "message" and body.get("role") == "user" and first_user_message is None:
+            first_user_message = body
+
+    # Build context from attachment and first message
+    sources = []
+    total_tokens = 0
+
+    if attachment_entry and first_user_message:
+        attach_sources = attachment_entry.get("sources", [])
+
+        from .context import estimate_tokens
+
+        # Get the first user message content
+        content = first_user_message.get("content", "")
+        if isinstance(content, list):
+            # Handle block content
+            text_parts = []
+            for block in content:
+                if isinstance(block, dict) and block.get("type") == "text":
+                    text_parts.append(block.get("text", ""))
+            full_text = "\n".join(text_parts)
+        else:
+            full_text = str(content)
+
+        # Split by the separator used in session.py
+        separator = "\n\n---\n\n"
+        parts = full_text.split(separator)
+
+        # The last part is the user prompt
+        # The preceding parts are the attachment sources
+        prompt_text = parts[-1] if parts else ""
+        attachment_parts = parts[:-1] if len(parts) > 1 else []
+
+        # Estimate tokens for each attachment source
+        # Only process as many sources as we have attachment parts
+        num_attachment_sources = min(len(attach_sources), len(attachment_parts))
+        for i in range(num_attachment_sources):
+            source_name = attach_sources[i]
+            source_content = attachment_parts[i]
+
+            tokens = estimate_tokens([{"role": "user", "content": source_content}])
+            sources.append({
+                "name": source_name,
+                "content": source_content,
+                "tokens": tokens,
+                "characters": len(source_content)
+            })
+            total_tokens += tokens
+
+        # Add the user prompt as a source (last part)
+        prompt_tokens = estimate_tokens([{"role": "user", "content": prompt_text}])
+        sources.append({
+            "name": "user_prompt",
+            "content": prompt_text,
+            "tokens": prompt_tokens,
+            "characters": len(prompt_text)
+        })
+        total_tokens += prompt_tokens
+
+    # Also include recent messages for context
+    recent_messages = []
+    message_count = 0
+    for row in rows:
+        body = row.get("body") or {}
+        kind = row.get("kind", "")
+        if kind == "message":
+            message_count += 1
+            role = body.get("role", "assistant")
+            content = body.get("content", "")
+            if isinstance(content, list):
+                text_parts = []
+                for block in content:
+                    if isinstance(block, dict) and block.get("type") == "text":
+                        text_parts.append(block.get("text", ""))
+                content = "\n".join(text_parts)
+            # Truncate for display
+            preview = str(content)[:500] + ("..." if len(str(content)) > 500 else "")
+            recent_messages.append({
+                "role": role,
+                "content": preview,
+                "full_content": str(content),
+                "seq": row.get("seq"),
+                "created_at": row.get("created_at")
+            })
+
+    # Get transcript path
+    from .settings import default_state_root
+    from .transcript import project_slug
+    import os
+
+    project_path = bot.get("project_id") or ""
+    state_root = default_state_root()
+    if project_path:
+        project = store.get_project(project_path)
+        if project:
+            cwd = project.get("path", "")
+            transcript_path = os.path.join(state_root, "projects", project_slug(cwd), f"{sid}.jsonl")
+        else:
+            transcript_path = ""
+    else:
+        transcript_path = ""
+
+    return {
+        "session_id": sid,
+        "session_name": bot.get("name", ""),
+        "sources": sources,
+        "total_tokens": total_tokens,
+        "recent_messages": recent_messages[-10:],  # Last 10 messages
+        "message_count": message_count,
+        "transcript_path": transcript_path if transcript_path and os.path.exists(transcript_path) else None
+    }

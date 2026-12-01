@@ -83,6 +83,7 @@ def check_packaging_config() -> list[str]:
             errors.append(f"missing NSIS asset build/{asset}")
 
     # macOS: native .pkg is the primary consumer path, on both architectures.
+# DMG and ZIP are also produced as alternatives for both architectures.
     mac = build.get("mac", {})
     mac_targets = mac.get("target", [])
     pkg_targets = [t for t in mac_targets
@@ -116,6 +117,8 @@ def check_packaging_config() -> list[str]:
         errors.append("linux.maintainer must be set")
     if not isinstance(linux.get("category"), str) or not linux["category"]:
         errors.append("linux.category must be set (drives desktop entry)")
+    if not isinstance(linux.get("desktopName"), str) or not linux["desktopName"]:
+        errors.append("linux.desktopName must be set (window association for X11/Wayland)")
     depends = build.get("deb", {}).get("depends", [])
     for runtime_dep in ("libgtk-3-0", "libnss3", "libasound2"):
         if runtime_dep not in depends:
@@ -128,17 +131,19 @@ def check_packaging_config() -> list[str]:
                 errors.append(f"missing Linux icon build/icons/{size}x{size}.png")
 
     # Release channel contract must mirror what the packaging config produces.
-    filenames = expected_filenames("0.1.1")
-    for required in ("Keel-Setup-0.1.1.exe",
-                     "Keel-0.1.1-macos-arm64.pkg",
-                     "Keel-0.1.1-macos-x64.pkg",
-                     "Keel-0.1.1-linux-amd64.deb",
-                     "Keel-0.1.1-linux-x86_64.rpm"):
+    from .common import read_version
+    expected_version = read_version()
+    filenames = expected_filenames(expected_version)
+    for required in (f"Keel-Setup-{expected_version}.exe",
+                     f"Keel-{expected_version}-macos-arm64.pkg",
+                     f"Keel-{expected_version}-macos-x64.pkg",
+                     f"Keel-{expected_version}-linux-amd64.deb",
+                     f"Keel-{expected_version}-linux-x86_64.rpm"):
         if required not in filenames:
             errors.append(f"release CHANNELS missing required artifact {required}")
-    if any("AppImage" in name or ".dmg" in name or ".zip" in name
-           for name in filenames):
-        errors.append("release CHANNELS still advertise archives (DMG/ZIP/AppImage)")
+    # macOS now ships DMG and ZIP as alternatives (not primary)
+    if any("AppImage" in name for name in filenames):
+        errors.append("release CHANNELS still advertise AppImage")
     mac_channel = next((c for c in CHANNELS if c["key"] == "macos"), None)
     linux_channel = next((c for c in CHANNELS if c["key"] == "linux"), None)
     if not mac_channel or not mac_channel["primary"].endswith(".pkg"):
@@ -182,7 +187,8 @@ def check_built_inventory(dist_dir: str | Path, platform_name: str) -> list[str]
     channel = next((c for c in CHANNELS if c["key"] == platform_name), None)
     if channel is None:
         return [f"unknown platform {platform_name}"]
-    version = "0.1.1"
+    from .common import read_version
+    version = read_version()
     expected = [channel["primary"].format(version=version)]
     expected += [a.format(version=version) for a in channel["alternatives"]]
     errors: list[str] = []

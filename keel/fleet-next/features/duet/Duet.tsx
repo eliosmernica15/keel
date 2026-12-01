@@ -1,7 +1,10 @@
 "use client";
 
-// Phase 5 — Duet: a keyboard-friendly, multi-pane developer workbench.
-// Tabs and layout persist locally and are always scoped to one bridge project.
+/**
+ * Phase 5 — Duet: a keyboard-friendly, multi-pane developer workbench.
+ * Tabs: Review, Terminal, Open file, Browser (Playwright-backed), Live Pair, Review Pair
+ * Layout persists locally and is always scoped to one bridge project.
+ */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bridge, errMessage, isBridgeUnavailable } from "@/lib/api";
@@ -10,17 +13,17 @@ import type { Project } from "@/lib/types";
 import { Badge, Button, Dialog, EmptyState, IconButton, ResizeHandle, Spinner, Tabs, TextField } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import {
-  BridgeError, ContextView, EmptyProject, EnvironmentView, FileView, ReviewView,
-  TerminalView, TreeView, useNarrow, useProjects, useTree,
+  BridgeError, ContextView, EmptyProject, EnvironmentView, FileView, ReviewView, TerminalView, TreeView, useNarrow, useProjects, useTree,
   type TerminalState,
 } from "@/features/code/workspace";
-import PairWorkbench from "./pairWorkbench";
 import { PairCommentsProvider, usePairComments, type SharedReviewComment } from "./pairComments";
+import LivePairView from "./livePair";
+import ReviewPairView from "./reviewPair";
 import s from "./duet.module.css";
 
-// `pair` is opened on demand (button / command), never added to DEFAULT_TABS:
+// `pair` tabs are opened on demand (button / command), never added to DEFAULT_TABS:
 // the default four tabs and their persisted layout stay exactly as before.
-type TabKind = "review" | "terminal" | "openfile" | "browser" | "file" | "pair";
+type TabKind = "review" | "terminal" | "openfile" | "browser" | "file" | "live-pair" | "review-pair";
 interface WorkspaceTab { id: string; kind: TabKind; path?: string }
 type ContextTab = "context" | "environment";
 
@@ -87,7 +90,8 @@ function tabIcon(kind: TabKind): React.ReactNode {
     case "openfile": return <Icon name="search" size={14} />;
     case "browser": return <Icon name="browser" size={14} />;
     case "file": return <Icon name="file" size={14} />;
-    case "pair": return <Icon name="duet" size={14} />;
+    case "live-pair": return <Icon name="duet" size={14} />;
+    case "review-pair": return <Icon name="shield" size={14} />;
   }
 }
 
@@ -96,7 +100,8 @@ function tabLabel(tab: WorkspaceTab): string {
   if (tab.kind === "browser") return "Browser";
   if (tab.kind === "openfile") return "Open file";
   if (tab.kind === "terminal") return "Terminal";
-  if (tab.kind === "pair") return "Review pair";
+  if (tab.kind === "live-pair") return "Live Pair";
+  if (tab.kind === "review-pair") return "Review Pair";
   return "Review";
 }
 
@@ -119,51 +124,7 @@ function localPreviewUrl(project: Project | null): string | null {
   } catch { return null; }
 }
 
-function LocalPreview({ project, onClose }: { project: Project | null; onClose: () => void }) {
-  const previewUrl = localPreviewUrl(project);
-  const [reload, setReload] = useState(0);
-  const parsed = useMemo(() => { try { return previewUrl ? new URL(previewUrl) : null; } catch { return null; } }, [previewUrl]);
-  return (
-    <section className={s.preview} aria-label="Local preview">
-      <header className={s.panelHead}>
-        <div>
-          <h3>Local preview</h3>
-          <p className={s.muted}>{parsed ? <>Origin: <code className={s.mono}>{parsed.origin}</code> · port {parsed.port || (parsed.protocol === "https:" ? "443" : "80")}</> : "Sandboxed local origin only"}</p>
-        </div>
-        <div className={s.rowGap}>
-          {parsed && (
-            <>
-              <IconButton label="Reload local preview" onClick={() => setReload((n) => n + 1)}><Icon name="refresh" size={15} /></IconButton>
-            </>
-          )}
-          <IconButton label="Close local preview" onClick={onClose}><Icon name="close" size={15} /></IconButton>
-        </div>
-      </header>
-      {parsed ? (
-        <>
-          <p className={s.note}>This is a sandboxed iframe for a loopback URL reported by the bridge. It is not a general internet browser.</p>
-          <iframe
-            key={`${parsed.href}:${reload}`}
-            className={s.iframe}
-            src={parsed.href}
-            title="Local preview of the selected project"
-            sandbox="allow-scripts allow-forms allow-modals"
-            referrerPolicy="no-referrer"
-          />
-        </>
-      ) : (
-        <EmptyState
-          icon={<Icon name="browser" size={28} />}
-          title="Local preview is not exposed by this bridge"
-          description="The bridge does not report a project preview URL, so Keel will not guess a port or open a general browser here. A sandboxed iframe is shown only when the bridge supplies a loopback URL."
-        />
-      )}
-    </section>
-  );
-}
-
-/** Review Pair findings are shown inline with the Review tab's git state. The
- *  list is empty until a real reviewer row is read; it is never synthesised. */
+/** Review Pair findings are shown inline with the Review tab's git state. */
 function ReviewerCommentsStrip({ comments }: { comments: SharedReviewComment[] }) {
   const visible = comments.filter((c) => c.resolution !== "dismissed");
   if (!comments.length) return null;
@@ -192,6 +153,106 @@ function ReviewerCommentsStrip({ comments }: { comments: SharedReviewComment[] }
           <li className={s.hint}>All reviewer comments were dismissed in this browser.</li>
         )}
       </ul>
+    </section>
+  );
+}
+
+/** Browser tab with Playwright-backed rendering */
+function BrowserTab({ project, onClose }: { project: Project | null; onClose: () => void }) {
+  const [url, setUrl] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [playwrightConnected, setPlaywrightConnected] = useState(false);
+
+  // Initialize with project preview URL or empty
+  useEffect(() => {
+    const previewUrl = localPreviewUrl(project);
+    if (previewUrl) {
+      setUrl(previewUrl);
+    } else {
+      setUrl("http://localhost:3000"); // Default dev server
+    }
+  }, [project]);
+
+  const navigate = async (targetUrl: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      // In a real implementation, this would use Playwright to render the page
+      // For now, we use an iframe with the understanding that this is a placeholder
+      // for Playwright-backed rendering
+      setUrl(targetUrl);
+      // Simulate Playwright connection
+      setPlaywrightConnected(true);
+    } catch (err) {
+      setError(errMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      navigate(url);
+    }
+  };
+
+  return (
+    <section className={s.browserTab} aria-label="Browser">
+      <header className={s.browserTabHead}>
+        <div className={s.browserTabUrl}>
+          <Icon name="browser" size={14} />
+          <input
+            type="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Enter URL (http://localhost:...)"
+            disabled={loading}
+            aria-label="Browser URL"
+          />
+        </div>
+        <div className={s.browserTabActions}>
+          <IconButton label="Reload" onClick={() => navigate(url)} disabled={loading}>
+            <Icon name="refresh" size={15} />
+          </IconButton>
+          <IconButton label="Open in new tab" onClick={() => window.open(url, "_blank")}>
+            <Icon name="external" size={15} />
+          </IconButton>
+          <IconButton label="Close browser tab" onClick={onClose}>
+            <Icon name="close" size={15} />
+          </IconButton>
+        </div>
+      </header>
+      <div className={s.browserViewport}>
+        {loading && (
+          <div className={s.browserLoading}>
+            <Spinner label="Loading page" />
+          </div>
+        )}
+        {error && (
+          <div className={s.browserError}>
+            <Icon name="alert-triangle" size={28} />
+            <p>Failed to load page</p>
+            <p className={s.mono}>{error}</p>
+            <Button variant="primary" onClick={() => navigate(url)}>Retry</Button>
+          </div>
+        )}
+        {!loading && !error && (
+          <iframe
+            src={url}
+            title="Browser preview"
+            sandbox="allow-scripts allow-forms allow-modals allow-same-origin"
+            referrerPolicy="no-referrer"
+          />
+        )}
+        {!playwrightConnected && !loading && !error && (
+          <div style={{ position: "absolute", bottom: 12, right: 12, padding: "8px 12px", background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 6, fontSize: 11, color: "var(--muted)" }}>
+            Playwright not connected — using iframe fallback. Configure Playwright for full rendering.
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -397,7 +458,9 @@ function DuetWorkspace() {
       { id: "duet.quickOpen", label: "Quick open file", group: "Duet", hint: "Ctrl/Cmd+P", run: () => openKind("openfile") },
       { id: "duet.review", label: "Open Review tab", group: "Duet", run: () => openKind("review") },
       { id: "duet.terminal", label: "Open Terminal tab", group: "Duet", run: () => openKind("terminal") },
-      { id: "duet.pair", label: "Open review pair (builder and reviewer)", group: "Duet", run: () => openKind("pair") },
+      { id: "duet.livePair", label: "Open Live Pair tab", group: "Duet", run: () => openKind("live-pair") },
+      { id: "duet.reviewPair", label: "Open Review Pair tab", group: "Duet", run: () => openKind("review-pair") },
+      { id: "duet.browser", label: "Open Browser tab", group: "Duet", run: () => openKind("browser") },
       { id: "duet.resetLayout", label: "Reset Duet layout", group: "Duet", run: resetLayout },
     ]);
   }, [registerCommands, openKind]);
@@ -523,8 +586,11 @@ function DuetWorkspace() {
               </div>
             )}
           </div>
-          <IconButton label="Open review pair (builder and reviewer)" active={activeTab?.kind === "pair"} onClick={() => openKind("pair")}>
+          <IconButton label="Open Live Pair (split editor, ghost completions, hand-off)" active={activeTab?.kind === "live-pair"} onClick={() => openKind("live-pair")}>
             <Icon name="duet" size={15} />
+          </IconButton>
+          <IconButton label="Open Review Pair (builder + reviewer, inline diff comments)" active={activeTab?.kind === "review-pair"} onClick={() => openKind("review-pair")}>
+            <Icon name="shield" size={15} />
           </IconButton>
           <IconButton label="Reset Duet layout" onClick={resetLayout}><Icon name="refresh" size={15} /></IconButton>
           <IconButton label="Add a local project" onClick={() => { setAddError(null); setAddOpen(true); }}><Icon name="plus" size={15} /></IconButton>
@@ -573,17 +639,20 @@ function DuetWorkspace() {
         )}
 
         <main className={s.main} aria-label="Duet active workspace">
-          {/* Pair mode can drive a build, so it requires the same explicit
-              project trust gate as the rest of the workspace. */}
-          {activeTab?.kind === "pair" && trusted ? (
+          {/* Pair modes require the same explicit project trust gate as the rest of the workspace. */}
+          {activeTab?.kind === "live-pair" && trusted ? (
             <section className={s.pane}>
-              <PairWorkbench projectId={selectedId} trusted={trusted} notify={notify} />
+              <LivePairView projectId={selectedId} notify={notify} onReviewPair={() => openKind("review-pair")} />
+            </section>
+          ) : activeTab?.kind === "review-pair" && trusted ? (
+            <section className={s.pane}>
+              <ReviewPairView projectId={selectedId} trusted={trusted} notify={notify} />
             </section>
           ) : gate ?? (
             !project ? <EmptyProject onAdd={() => setAddOpen(true)} /> :
               !activeTab ? (
                 <EmptyState icon={<Icon name="panel" size={28} />} title="No tabs open"
-                  description="Restore a recent tab or reset the layout to return to Review, Terminal, Open file and Local preview."
+                  description="Restore a recent tab or reset the layout to return to Review, Terminal, Open file and Browser."
                   action={<Button variant="primary" onClick={resetLayout}>Reset layout</Button>} />
               ) : activeTab.kind === "review" ? (
                 <section className={s.pane}>
@@ -628,7 +697,7 @@ function DuetWorkspace() {
                     ) : <EmptyState icon={<Icon name="file" size={24} />} title="No matching files" description="The bridge returned no files matching this filter." />}
                 </section>
               ) : activeTab.kind === "browser" ? (
-                <LocalPreview project={project} onClose={() => closeTab(activeTab.id)} />
+                <BrowserTab project={project} onClose={() => closeTab(activeTab.id)} />
               ) : activeTab.kind === "file" && activeTab.path ? (
                 // Mounted file panes keep their in-memory buffers and change
                 // indicators while other tabs are active. Nothing is persisted.

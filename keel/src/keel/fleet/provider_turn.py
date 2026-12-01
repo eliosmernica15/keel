@@ -28,6 +28,7 @@ import threading
 
 from .echo import try_lock, unlock
 from .turn_core import execute_turn
+from ..steering import SteeringController, SteeringMode
 
 _log = logging.getLogger(__name__)
 
@@ -40,11 +41,15 @@ _CONTINUE_PROMPT = ("Continue the task until it is fully complete. Do not "
 def start_provider_turn(store, bot: dict, content: str, *,
                         permission_mode: str | None = None,
                         workdir: str | None = None,
-                        images: list | None = None):
+                        images: list | None = None,
+                        steering_mode: SteeringMode | str | None = None):
     bot_id = bot["id"]
     lock = try_lock(bot_id)
     if lock is None:
         return lock, False
+
+    # Create a steering controller for this turn
+    steering = SteeringController(mode=steering_mode or SteeringMode.QUEUE)
 
     def _run():
         bot_start_seq = None
@@ -71,7 +76,8 @@ def start_provider_turn(store, bot: dict, content: str, *,
                                   executor=None,
                                   permission_mode=permission_mode,
                                   workdir=workdir,
-                                  images=images)
+                                  images=images,
+                                  steering=steering)
             # provider hit the round cap but wasn't erroring — let it keep
             # working instead of leaving the operator to type "go on".
             # Bounded: billing and infinite loops stay impossible.
@@ -107,7 +113,8 @@ def start_provider_turn(store, bot: dict, content: str, *,
                                       exclude_last_from_history=False,
                                       permission_mode=permission_mode,
                                       workdir=workdir,
-                                      images=images)
+                                      images=images,
+                                      steering=steering)
         except Exception as exc:  # never strand the UI
             _log.exception("provider turn failed")
             try:

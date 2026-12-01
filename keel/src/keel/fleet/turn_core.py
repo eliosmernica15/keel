@@ -38,6 +38,7 @@ _DELEGATE_REPLY_CAP = 4000
 
 _ACTIVE_LOCK = threading.Lock()
 _ACTIVE_CANCEL: dict[str, threading.Event] = {}
+_ACTIVE_STEERING: dict[str, "SteeringController"] = {}
 
 
 def _register_active_turn(bot_id: str) -> threading.Event:
@@ -51,6 +52,20 @@ def _unregister_active_turn(bot_id: str, ev: threading.Event) -> None:
     with _ACTIVE_LOCK:
         if _ACTIVE_CANCEL.get(bot_id) is ev:
             _ACTIVE_CANCEL.pop(bot_id, None)
+        # Also clean up steering controller
+        _ACTIVE_STEERING.pop(bot_id, None)
+
+
+def _register_steering(bot_id: str, controller: "SteeringController") -> None:
+    """Register a steering controller for an active turn."""
+    with _ACTIVE_LOCK:
+        _ACTIVE_STEERING[bot_id] = controller
+
+
+def _get_steering(bot_id: str) -> "SteeringController | None":
+    """Get the steering controller for an active turn."""
+    with _ACTIVE_LOCK:
+        return _ACTIVE_STEERING.get(bot_id)
 
 
 def cancel_active_turn(bot_id: str) -> bool:
@@ -214,7 +229,8 @@ def execute_turn(store, bot: dict, content: str, *,
                  row_sink=None,
                  permission_mode: str | None = None,
                  workdir: str | None = None,
-                 images: list[dict] | None = None) -> dict:
+                 images: list[dict] | None = None,
+                 steering: "SteeringController | None" = None) -> dict:
     """Run one agent turn synchronously and return a summary dict.
 
     Returns `{ok, assistant_text, terminal_reason, permission_denials,
@@ -350,7 +366,12 @@ def execute_turn(store, bot: dict, content: str, *,
             approval_decider=broker.decider(bot),
             approval_audit=broker.outcome_audit(bot_id),
             delegation_chain=tuple(chain or ()),
+            # X1.13: steering controller for mid-turn message injection
+            steering=steering,
         )
+        # Register steering controller for external access (e.g., webapp steer endpoint)
+        if steering is not None:
+            _register_steering(bot_id, steering)
         mcp_manager = _mcp_manager(store, bot_id)
         try:
             session = Session(model_client=client,

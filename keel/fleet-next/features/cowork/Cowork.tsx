@@ -1,19 +1,20 @@
 "use client";
 
-// Cowork — a calm task workspace built entirely on the real bridge contract.
-// No invented bots, rows, files, statuses or successful outcomes.
-
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, IconButton, KeelMark } from "@/components/icons";
 import { Badge, Button, Skeleton, TextField } from "@/components/ui";
 import { bridge, errMessage, isBridgeUnavailable, subscribeEvents } from "@/lib/api";
+import { formatShortcut, formatRelativeTime } from "@/lib/utils";
 import { useApp } from "@/lib/state";
-import type { Bot, CatalogResponse, Notice, Provider, Usage } from "@/lib/types";
+import type { Bot, CatalogResponse, Notice, Provider, Usage, FileNode } from "@/lib/types";
 import Composer, { COMPOSER_MODES, type ComposerMode, type UploadedFile } from "./Composer";
 import Timeline from "./Timeline";
 import WorkLog from "./WorkLog";
 import SearchPanel from "./Search";
 import { LiveBubble, StreamBuffer } from "./LiveStream";
+import FolderScopePicker from "./FolderScopePicker";
+import DeliverablesCard from "./DeliverablesCard";
+import TaskChecklist from "./TaskChecklist";
 import {
   deriveStatus, findRowMatches, formatTime, textOf, toBots, toLibrary, toProjects, toRows,
   type LibraryView, type ProjectView, type RowView,
@@ -87,7 +88,7 @@ function normalizeProviders(input: unknown): Provider[] {
 }
 
 export default function Cowork() {
-  const { notify, reduceMotion } = useApp();
+  const { notify, reduceMotion, registerCommands } = useApp();
 
   const [bots, setBots] = useState<Bot[]>([]);
   const [botsLoading, setBotsLoading] = useState(true);
@@ -124,6 +125,12 @@ export default function Cowork() {
   const [catalogModels, setCatalogModels] = useState<string[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+
+  // Folder scope picker state
+  const [folderScope, setFolderScope] = useState<string | null>(null);
+  const [projectTree, setProjectTree] = useState<FileNode[]>([]);
+  const [projectTreeLoading, setProjectTreeLoading] = useState(false);
+  const [projectTreeError, setProjectTreeError] = useState<string | null>(null);
 
   // Permission mode is a user preference shared with Settings and Onboarding.
   // Read it after mount (localStorage is unavailable during prerender) and
@@ -193,6 +200,25 @@ export default function Cowork() {
     };
   }, []);
 
+  // Load project tree when folder scope changes
+  const loadProjectTree = useCallback(async (projectId: string | null) => {
+    if (!projectId) {
+      setProjectTree([]);
+      return;
+    }
+    setProjectTreeLoading(true);
+    setProjectTreeError(null);
+    try {
+      const result = await bridge.projectTree(projectId);
+      const tree = Array.isArray(result) ? result : (result && typeof result === "object" ? (result as Record<string, unknown>).tree : null);
+      setProjectTree(Array.isArray(tree) ? tree as FileNode[] : []);
+    } catch (err) {
+      setProjectTreeError(errMessage(err));
+    } finally {
+      setProjectTreeLoading(false);
+    }
+  }, []);
+
   const selectBot = useCallback((id: string | null) => {
     setBotId(id);
     try {
@@ -240,7 +266,7 @@ export default function Cowork() {
       setBots(toBots(await bridge.listBots()));
     } catch (err) {
       setBotsError(isBridgeUnavailable(err)
-        ? "The local bridge is unavailable. Start Keel's local bridge and retry."
+        ? "The local backend is unavailable. Start Keel's local backend and retry."
         : errMessage(err));
     } finally { setBotsLoading(false); }
   }, []);
@@ -256,7 +282,7 @@ export default function Cowork() {
     } catch (err) {
       if (req === rowsReq.current) {
         setRowsError(isBridgeUnavailable(err)
-          ? "Conversation could not load — the local bridge is unavailable."
+          ? "Conversation could not load — the local backend is unavailable."
           : errMessage(err));
       }
     } finally { if (req === rowsReq.current) setRowsLoading(false); }
@@ -273,7 +299,7 @@ export default function Cowork() {
     ]);
     if (providersResult.status === "fulfilled") setProviders(normalizeProviders(providersResult.value));
     else setMetaError(isBridgeUnavailable(providersResult.reason)
-      ? "The local bridge is unavailable — workspace and provider status are unknown."
+      ? "The local backend is unavailable — workspace and provider status are unknown."
       : errMessage(providersResult.reason));
     if (projectsResult.status === "fulfilled") setProjects(toProjects(projectsResult.value));
     if (libraryResult.status === "fulfilled") setLibrary(toLibrary(libraryResult.value));
@@ -308,6 +334,11 @@ export default function Cowork() {
       setAnsweredAsks(new Set(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []));
     } catch { setAnsweredAsks(new Set()); }
   }, [botId, loadRows, stream]);
+
+  // Load project tree when folder scope changes
+  useEffect(() => {
+    void loadProjectTree(folderScope);
+  }, [folderScope, loadProjectTree]);
 
   /* --------------------------- live event stream ------------------------ */
 
@@ -526,6 +557,7 @@ export default function Cowork() {
         engine: "provider",
         provider: selectedProviderId ?? undefined,
         model: selectedModel ?? undefined,
+        project_id: folderScope ?? undefined,
       }));
       if (!created?.id) throw new Error("The bridge did not return a new task id.");
       setBots((prev) => [created, ...prev]);
@@ -536,7 +568,16 @@ export default function Cowork() {
       notify(`Could not create a task: ${errMessage(err)}`, "error");
       return null;
     }
-  }, [notify, selectBot, selectedProviderId, selectedModel]);
+  }, [notify, selectBot, selectedProviderId, selectedModel, folderScope]);
+
+  // Register Cowork commands for the global command palette.
+  useEffect(() => {
+    registerCommands([
+      { id: "cowork.newTask", label: "New task", group: "Cowork", hint: formatShortcut("cmd+n"), run: () => { void createTask(); } },
+      { id: "cowork.search", label: "Search conversation", group: "Cowork", hint: formatShortcut("cmd+f"), run: openSearch },
+      { id: "cowork.openHome", label: "Open Cowork home", group: "Cowork", run: () => selectBot(null) },
+    ]);
+  }, [registerCommands, createTask, openSearch, selectBot]);
 
   // The composer ensures a real bot exists before uploading files to its library.
   const ensureBot = useCallback(async (): Promise<string | null> => {
@@ -552,7 +593,7 @@ export default function Cowork() {
       content += `\n\n[Library files added to this agent's library and referenced by name (not attached to the model prompt): ${names}]`;
     }
     if (content.length > 32000) {
-      setSendError("Message is too long — the bridge accepts at most 32,000 characters.");
+      setSendError("Message is too long — the local backend accepts at most 32,000 characters.");
       return false;
     }
     lastAttempt.current = { text, uploaded, botId: id };
@@ -561,7 +602,7 @@ export default function Cowork() {
     const currentBot = bots.find((item) => item.id === id);
     const needsAutoTitle = !rowsLoading && rows.length === 0 && (!currentBot?.name || /^(?:untitled task|cowork task|new task(?:\s*[·.-].*)?)$/i.test(currentBot.name));
     try {
-      const result = await bridge.sendMessage(id, { content, mode }) as { queued?: boolean; busy?: boolean } | null;
+      const result = await bridge.sendMessage(id, { content, mode, project_id: folderScope }) as { queued?: boolean; busy?: boolean } | null;
       if (result && result.queued === false) {
         await loadRows(id); // the bridge still records the user row on a busy turn
         setSendError("The agent is busy — your message was not queued. Retry after this turn ends.");
@@ -591,7 +632,7 @@ export default function Cowork() {
       notify(busyTurn ? "Agent is busy — message not queued." : `Message failed: ${msg}`, busyTurn ? "info" : "error");
       return false;
     }
-  }, [bots, loadRows, mode, notify, rows.length, rowsLoading, stream]);
+  }, [bots, loadRows, mode, notify, rows.length, rowsLoading, stream, folderScope]);
 
   const stop = useCallback(() => {
     const id = botIdRef.current;
@@ -612,7 +653,7 @@ export default function Cowork() {
   const decide = useCallback(async (row: RowView, decision: "once" | "always" | "never") => {
     const id = botIdRef.current;
     const approvalId = textOf(row.body.approval_id);
-    if (!id || !approvalId) { notify("No approval id was reported by the bridge.", "error"); return false; }
+    if (!id || !approvalId) { notify("No approval id was reported by the local backend.", "error"); return false; }
     try {
       await bridge.decideApproval(id, approvalId, decision);
       await loadRows(id);
@@ -627,7 +668,7 @@ export default function Cowork() {
   const answer = useCallback(async (row: RowView, value: string) => {
     const id = botIdRef.current;
     const askId = textOf(row.body.ask_id ?? row.body.id);
-    if (!id || !askId) { notify("No question id was reported by the bridge.", "error"); return false; }
+    if (!id || !askId) { notify("No question id was reported by the local backend.", "error"); return false; }
     try {
       await bridge.answerAsk(id, askId, value);
       // The bridge does not rewrite the ask row on answer. Remember only the
@@ -728,6 +769,9 @@ export default function Cowork() {
   const workspace = projects[0];
   const activeSince = status.state === "running" ? runStart : null;
 
+  // Find the last turn_end row for per-turn deliverables and checklist
+  const lastTurnEnd = useMemo(() => [...rows].reverse().find((r) => r.kind === "turn_end"), [rows]);
+
   // Memoised so parent state changes (and stream status flips) cannot
   // re-render the durable transcript; only LiveBubble subscribes to tokens.
   const liveBubble = useMemo(
@@ -759,6 +803,9 @@ export default function Cowork() {
       seed={seed}
       focusSignal={focusSignal}
       notify={notify}
+      availableFiles={projectTree}
+      projectId={folderScope}
+      onFileMention={(path) => notify(`Referenced @${path}`, "info")}
     />
   );
 
@@ -768,8 +815,16 @@ export default function Cowork() {
         <div className={s.home}>
           <div className={s.homeInner}>
             <div className={s.homeMark}><KeelMark size={34} /></div>
-            <h1 className={s.homeTitle}>You&apos;re here!</h1>
+            <h1 className={s.homeTitle}>You're here!</h1>
             <p className={s.homeSub}>Choose your AI provider and model, then start typing.</p>
+
+            {/* Folder scope picker on home */}
+            <FolderScopePicker
+              value={folderScope}
+              onChange={setFolderScope}
+              label="Folder scope (optional)"
+              placeholder="No folder selected — agent sees all workspace files"
+            />
 
             {composer}
             <div className={s.homeFoot} style={{ marginTop: 0 }}>
@@ -777,7 +832,7 @@ export default function Cowork() {
                 type="button"
                 className={s.quick}
                 onClick={() => window.dispatchEvent(new CustomEvent("keel:new-project"))}
-                title="Attach a project folder using the real bridge project endpoint"
+                title="Attach a project folder using the real local backend project endpoint"
               >
                 <span className={s.quickIcon}><Icon name="folder" size={16} /></span>
                 <span>Project or folder</span>
@@ -891,7 +946,7 @@ export default function Cowork() {
 
             {providerReady === false && (
               <p className={s.warnBanner} role="status">
-                <Icon name="warning" size={15} /> No configured provider was reported by the bridge. Add a provider key in Keel settings before starting a task.
+                <Icon name="warning" size={15} /> No configured provider was reported by the local backend. Add a provider key in Keel settings before starting a task.
               </p>
             )}
             {metaError && (
@@ -915,13 +970,23 @@ export default function Cowork() {
             {botsLoading ? <Skeleton width={130} /> : <h1>{bot?.name ?? "Cowork task"}</h1>}
             <Badge tone={TONE[status.state] || "neutral"} dot>{status.label}</Badge>
             {status.reason && <span className={s.statusReason}>{status.reason}</span>}
+
+            {/* Folder scope picker in session header */}
+            <FolderScopePicker
+              value={folderScope}
+              onChange={setFolderScope}
+              compact
+              label="Folder scope"
+              placeholder="All workspace files"
+            />
+
             <button
               type="button"
               className={s.searchBtn}
               onClick={openSearch}
               aria-label="Search conversation"
               aria-keyshortcuts="Control+F Meta+F"
-              title="Search this conversation (Ctrl/⌘+F)"
+              title={`Search this conversation (${formatShortcut("cmd+f")})`}
             >
               <Icon name="search" size={15} /> <span>Search</span>
             </button>
@@ -987,6 +1052,26 @@ export default function Cowork() {
               onToggle={() => setWorkLogOpen((v) => !v)}
             />
 
+            {/* Per-turn deliverables and task checklist */}
+            {lastTurnEnd && (
+              <div className={s.turnCards}>
+                <DeliverablesCard
+                  library={library}
+                  turnDeliverables={[lastTurnEnd]}
+                  botId={botId}
+                  title="Deliverables this turn"
+                  perTurn
+                  maxVisible={5}
+                />
+                <TaskChecklist
+                  turnEndRow={lastTurnEnd}
+                  rows={rows}
+                  title="Checklist this turn"
+                  perTurn
+                />
+              </div>
+            )}
+
             {hiddenCount > 0 && (
               <div className={s.windowBar}>
                 <button type="button" className={s.windowEarlier} onClick={showEarlier}>
@@ -1004,7 +1089,10 @@ export default function Cowork() {
               <div className={s.sessionEmpty}>
                 <Icon name="cowork" size={26} />
                 <h2>No messages yet</h2>
-                <p>Send a message below. Tool activity and results will appear here as the bridge reports them.</p>
+                <p>Send a message below. Tool activity and results will appear here as the local backend reports them.</p>
+                <button type="button" className={s.primaryAction} onClick={() => { void createTask(); }}>
+                  <Icon name="plus" size={16} /> Start a new task
+                </button>
               </div>
             ) : (
               <Timeline
@@ -1032,7 +1120,7 @@ export default function Cowork() {
 
           <div className={s.composerWrap}>{composer}</div>
           <p className={s.footerNote}>
-            {bot?.last_activity ? `Last activity ${formatTime(bot.last_activity) || textOf(bot.last_activity)}` : "Local-first — transcripts stay with your Keel bridge."}
+            {bot?.last_activity ? `Last activity ${formatTime(bot.last_activity) || textOf(bot.last_activity)}` : "Local-first — transcripts stay with your Keel backend."}
           </p>
         </div>
       )}
