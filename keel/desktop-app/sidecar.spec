@@ -20,9 +20,27 @@ hiddenimports += ["keel.__main__", "keel.webapp", "keel.cli.main"]
 # Initialise the pinned ECC submodule before building the sidecar:
 #   git submodule update --init --recursive
 ECC_ROOT = ROOT / "vendor" / "ecc"
-if not (ECC_ROOT / "LICENSE").is_file():
+
+# FAIL CLOSED. A partial / uninitialised submodule must never produce a
+# half-bundled sidecar. Require the pinned LICENSE plus every ECC category
+# directory Keel packages. (matches keel.ecc.ASSET_CATEGORIES; see
+# keel/src/keel/ecc.py and keel.vendor.ecc @ pinned revision)
+ECC_REQUIRED_LICENSE = ECC_ROOT / "LICENSE"
+ECC_REQUIRED_DIRS = (
+    "agents", "skills", "commands", "rules", "hooks", "contexts",
+    "workflows", "integrations", "plugins", "manifests", "mcp-configs",
+)
+_ecc_missing = []
+if not ECC_REQUIRED_LICENSE.is_file():
+    _ecc_missing.append("LICENSE")
+for _name in ECC_REQUIRED_DIRS:
+    if not (ECC_ROOT / _name).is_dir():
+        _ecc_missing.append(_name)
+if _ecc_missing:
     raise SystemExit(
-        "ECC submodule is missing. Run: git submodule update --init --recursive"
+        "ECC submodule is incomplete; failing closed. "
+        "Run: git submodule update --init --recursive. "
+        "Missing under keel/vendor/ecc: " + ", ".join(sorted(_ecc_missing))
     )
 
 # Keel's own resources and selected ECC data-only catalogs ship inside the
