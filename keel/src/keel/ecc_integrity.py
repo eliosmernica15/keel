@@ -93,11 +93,10 @@ def _check_component(path: Path) -> None:
     if _is_symlink_st(st):
         raise ValueError(ERR_UNSAFE_PATH)
     mode = st.st_mode
-    if stat_module.S_ISREG(mode):
-        # hard link (nlink > 1) escapes containment; reject.
-        if st.st_nlink > 1:
-            raise ValueError(ERR_UNSAFE_PATH)
-    elif not stat_module.S_ISDIR(mode):
+    # hard link (nlink > 1) escapes containment; reject for ANY component.
+    if st.st_nlink > 1:
+        raise ValueError(ERR_UNSAFE_PATH)
+    if not (stat_module.S_ISREG(mode) or stat_module.S_ISDIR(mode)):
         # sockets, fifos, devices, ... are never assets
         raise ValueError(ERR_UNSAFE_PATH)
 
@@ -1055,6 +1054,7 @@ def verify_integrity(
 def tree_sha256(root: Path, *, max_depth: int = MAX_SCAN_DEPTH) -> str | None:
     """Optional whole-tree content hash over allowlisted-safe files (unused gate)."""
     return None
+
 
 
 
