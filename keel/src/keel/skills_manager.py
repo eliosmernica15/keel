@@ -32,10 +32,13 @@ def is_enabled(name: str) -> bool:
     state = _state()
     if name in state:
         return bool(state[name])
-    # Imported ECC prompts are review material and stay disabled until the
-    # operator explicitly enables each skill in the Skills Manager.
-    return not skills_mod.is_ecc_skill(name)
-
+    # Resolve the winning skill first so a user/project override of an ECC
+    # name keeps Keel's original default-enabled behavior.
+    try:
+        skill = skills_mod.show(name)
+    except SkillError:
+        return True
+    return skill.source != "ecc"
 
 def set_enabled(name: str, enabled: bool) -> None:
     state = _state()

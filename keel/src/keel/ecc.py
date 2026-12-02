@@ -251,6 +251,5 @@ def summary() -> dict[str, Any]:
         "revision": UPSTREAM_REVISION,
         "license": "MIT" if installed else None,
         "counts": counts,
-        "root": str(root) if root is not None else None,
         "execution": "read-only catalog; upstream hooks and workflows are not auto-executed",
     }

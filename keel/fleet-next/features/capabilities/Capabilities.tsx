@@ -18,7 +18,7 @@ type Tab = "skills" | "agent-library" | "mcp" | "connectors" | "tools" | "comman
 
 const TABS: Array<{ value: Tab; label: string; icon: IconName }> = [
   { value: "skills", label: "Skills", icon: "spark" },
-  { value: "agent-library", label: "Agent templates", icon: "agents" },
+  { value: "agent-library", label: "ECC library", icon: "agents" },
   { value: "mcp", label: "MCP servers", icon: "link" },
   { value: "connectors", label: "Connectors", icon: "capabilities" },
   { value: "tools", label: "Tools", icon: "terminal" },
