@@ -701,7 +701,8 @@ def dispatch_get(handler, *, _authorized, _origin_ok, _token=""):
             return True
         if len(parts) >= 6 and parts[:4] == ["api", "fleet", "ecc", "assets"]:
             category = parts[4]
-            identifier = "/".join(parts[5:])
+            from urllib.parse import unquote as _unquote
+            identifier = "/".join(_unquote(part) for part in parts[5:])
             try:
                 _send(handler, {"asset": _ecc.read_asset(category, identifier)})
             except FileNotFoundError as exc:

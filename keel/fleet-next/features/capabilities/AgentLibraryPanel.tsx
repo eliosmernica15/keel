@@ -26,7 +26,7 @@ interface EccAsset {
   id: string;
   name: string;
   description: string;
-  category: Category;
+  category: string;
   model?: string | null;
   tools?: string | null;
   sha256?: string;
@@ -58,7 +58,7 @@ export default function AgentLibraryPanel() {
     try {
       const [status, listing] = await Promise.all([
         bridge.eccSummary() as Promise<EccSummary>,
-        bridge.eccAssets(category) as Promise<{ assets?: EccAsset[] }>,
+        bridge.eccAssets(category),
       ]);
       setSummary(status);
       setAssets(Array.isArray(listing?.assets) ? listing.assets : []);
@@ -89,7 +89,7 @@ export default function AgentLibraryPanel() {
       if (!result?.asset || typeof result.asset.content !== "string") {
         throw new Error("The bridge did not return the requested ECC asset.");
       }
-      setDetail(result.asset as EccAsset);
+      setDetail(result.asset);
     } catch (err) {
       notify(errMessage(err), "error");
       setSelected(null);
