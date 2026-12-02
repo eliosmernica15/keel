@@ -17,7 +17,7 @@ After cloning Keel, initialise the pinned upstream content before running tests 
 
 - **Skills:** upstream skills are discovered in Keel's Skills Manager. They are labelled as ECC content, cannot be removed from the bundled library, are untrusted, and start disabled. A user must explicitly enable an individual skill before Keel can select it for a prompt.
 - **Commands:** upstream Markdown command templates are listed with Keel's existing built-in, project, and user commands. Keel renders them as prompt text; it does not run shell code from a command file.
-- **Agent templates:** the desktop Capability Hub offers a read-only catalog of upstream agent prompts. Tool and model hints remain informational; Keel does not import Claude-specific tool names or override its own tool permissions.
+- **Agent templates and reference assets:** the desktop Capability Hub offers a read-only catalog for agents, commands, skills, rules, hooks, contexts, workflows, integrations, plugins, manifests, and MCP configuration examples. Tool and model hints remain informational; Keel does not import Claude-specific tool names or override its own tool permissions.
 - **Rules, contexts, hooks, workflows, integrations, plugins, manifests, and MCP configuration examples:** these are shipped as reference assets and may be inspected through the local bridge. They are not automatically activated.
 - **Desktop packaging:** the selected upstream content folders and MIT license are bundled into the Python sidecar. No ECC installer, Node installer script, or separate Rust runtime is launched by Keel.
 

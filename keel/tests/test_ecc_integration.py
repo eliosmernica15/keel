@@ -52,6 +52,13 @@ def test_ecc_library_catalog_reads_pinned_assets_without_executing(tmp_path, mon
     with pytest.raises(ValueError):
         ecc.read_asset("agents", "../LICENSE")
 
+    (root / "workflows").mkdir()
+    (root / "workflows" / "orch-review.workflow.js").write_text(
+        "module.exports = {};\n", encoding="utf-8"
+    )
+    workflow = ecc.read_asset("workflows", "orch-review.workflow")
+    assert workflow["path"] == "orch-review.workflow.js"
+
 
 def test_ecc_summary_reports_library_presence_and_counts(tmp_path, monkeypatch):
     root = _seed_ecc(tmp_path / "ecc")

@@ -214,10 +214,21 @@ def read_asset(category: str, identifier: str) -> dict[str, Any]:
             raise ValueError("skill identifier must be a simple skill name")
         target = base / rel.name / "SKILL.md"
     else:
-        if len(rel.parts) == 1 and not rel.suffix:
-            extension = ".json" if category in {"hooks", "mcp-configs", "manifests"} else ".md"
-            rel = rel.with_suffix(extension)
-        target = base.joinpath(*rel.parts)
+        # Resolve public catalog IDs (which may omit a suffix or retain a
+        # compound stem such as "orch-review.workflow") before trying paths.
+        target = next(
+            (
+                path for path in _files(category)
+                if raw_id == _asset_id(category, base, path)
+                or raw_id == path.relative_to(base).as_posix()
+            ),
+            None,
+        )
+        if target is None:
+            if len(rel.parts) == 1 and not rel.suffix:
+                extension = ".json" if category in {"hooks", "mcp-configs", "manifests"} else ".md"
+                rel = rel.with_suffix(extension)
+            target = base.joinpath(*rel.parts)
 
     try:
         target.resolve().relative_to(base.resolve())

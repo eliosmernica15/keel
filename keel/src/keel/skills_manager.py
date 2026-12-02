@@ -28,14 +28,14 @@ def _save_state(state: dict[str, bool]) -> None:
     STATE_PATH.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
 
 
-def is_enabled(name: str) -> bool:
+def is_enabled(name: str, project_root: Path | None = None) -> bool:
     state = _state()
     if name in state:
         return bool(state[name])
-    # Resolve the winning skill first so a user/project override of an ECC
+    # Resolve the winning skill first so a project/user override of an ECC
     # name keeps Keel's original default-enabled behavior.
     try:
-        skill = skills_mod.show(name)
+        skill = skills_mod.show(name, project_root)
     except SkillError:
         return True
     return skill.source != "ecc"
@@ -70,7 +70,7 @@ def select_skills(task: str, project_root: Path | None = None, limit: int = 5) -
     task_terms = set(w.lower() for w in task.replace("/", " ").split() if len(w) > 2)
     scored = []
     for skill in discover(project_root):
-        if not is_enabled(skill.name):
+        if not is_enabled(skill.name, project_root):
             continue
         haystack = f"{skill.name} {skill.description}".lower()
         score = sum(1 for t in task_terms if t in haystack)
@@ -225,7 +225,7 @@ def list_managed(project_root: Path | None = None) -> list[dict[str, Any]]:
                     continue
                 seen.add(child.name)
                 out.append({"name": child.name, "scope": scope, "error": str(exc),
-                            "enabled": is_enabled(child.name)})
+                            "enabled": is_enabled(child.name, project_root)})
                 continue
             if skill.name in seen:
                 continue
