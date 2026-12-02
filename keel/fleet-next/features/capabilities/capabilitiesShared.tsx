@@ -116,6 +116,7 @@ export function scopeLabel(scope: unknown): string {
   if (scope === "bundled" || scope === "builtin" || scope === "built-in") return "Built-in (bundled)";
   if (scope === "user") return "User";
   if (scope === "project") return "Project";
+  if (scope === "ecc") return "ECC library";
   return scope;
 }
 

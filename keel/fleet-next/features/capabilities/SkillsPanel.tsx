@@ -29,7 +29,7 @@ interface SkillRow {
 }
 
 function isBundledScope(scope: unknown): boolean {
-  return scope === "bundled" || scope === "builtin" || scope === "built-in";
+  return scope === "bundled" || scope === "builtin" || scope === "built-in" || scope === "ecc";
 }
 
 function suspectCount(value: number | string[] | undefined): number {
@@ -39,6 +39,11 @@ function suspectCount(value: number | string[] | undefined): number {
 
 function skillState(row: SkillRow): { state: CapabilityState; label?: string; reason: string } {
   if (row.error) return { state: "blocked", reason: `Skill could not be loaded: ${row.error}` };
+  if (row.source === "ecc") {
+    if (row.enabled === false) return { state: "unconfigured", label: "Review to enable", reason: "ECC upstream content is untrusted and disabled by default. Review the prompt before enabling it." };
+    const suspects = suspectCount(row.injection_suspects);
+    return { state: "requires-setup", label: "ECC · Review", reason: `Enabled from ECC; continue treating this prompt as untrusted${suspects ? ` (${suspects} injection suspect(s) reported)` : ""}.` };
+  }
   if (row.trusted === false) return { state: "blocked", reason: "Untrusted source — review provenance before relying on this skill." };
   if (suspectCount(row.injection_suspects) > 0) {
     return { state: "requires-setup", reason: `${suspectCount(row.injection_suspects)} injection suspect(s) reported — review before use.` };
@@ -184,7 +189,7 @@ export default function SkillsPanel() {
             />
             {visible.length === 0 ? (
               <EmptyState icon={<Icon name="spark" />} title={rows.length ? "No skills match your search" : "No skills discovered"}
-                description={rows.length ? "Try a different term." : "Keel found no SKILL.md files in the bundled or user skill folders."} />
+                description={rows.length ? "Try a different term." : "Keel found no SKILL.md files in its own or the imported ECC skill library."} />
             ) : (
               <ul className={s.list}>
                 {visible.map((row, i) => {
@@ -198,6 +203,7 @@ export default function SkillsPanel() {
                           <h3 className={s.rowTitle}>{row.name ?? "Unnamed skill"}</h3>
                           <StateBadge state={status.state} label={status.label} />
                           <Badge tone="neutral">{scopeLabel(row.scope)}</Badge>
+                          {row.source === "ecc" && <Badge tone="neutral">ECC</Badge>}
                           {row.version && <Badge tone="neutral">v{row.version}</Badge>}
                         </div>
                         <p className={s.rowDesc}>{row.description ?? "No description reported by the bridge."}</p>

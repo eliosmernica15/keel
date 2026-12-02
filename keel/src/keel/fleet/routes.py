@@ -667,6 +667,51 @@ def dispatch_get(handler, *, _authorized, _origin_ok, _token=""):
         _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
         return True
 
+    # ---------------- pinned ECC catalog (read-only; Keel remains the runtime)
+    if parts[:3] == ["api", "fleet", "ecc"]:
+        from .. import ecc as _ecc
+
+        if handler.command != "GET":
+            _send(handler, {"error": "method_not_allowed"}, HTTPStatus.METHOD_NOT_ALLOWED)
+            return True
+        if parts == ["api", "fleet", "ecc"]:
+            _send(handler, _ecc.summary())
+            return True
+        if parts == ["api", "fleet", "ecc", "agents"]:
+            try:
+                _send(handler, {"agents": _ecc.list_assets("agents"),
+                                "revision": _ecc.UPSTREAM_REVISION})
+            except Exception as exc:
+                _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        if len(parts) == 5 and parts[:4] == ["api", "fleet", "ecc", "agents"]:
+            try:
+                _send(handler, {"agent": _ecc.read_asset("agents", parts[4])})
+            except FileNotFoundError as exc:
+                _send(handler, {"error": str(exc)}, HTTPStatus.NOT_FOUND)
+            except (ValueError, OSError) as exc:
+                _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        if len(parts) == 5 and parts[:4] == ["api", "fleet", "ecc", "assets"]:
+            category = parts[4]
+            try:
+                _send(handler, {"assets": _ecc.list_assets(category)})
+            except ValueError as exc:
+                _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        if len(parts) >= 6 and parts[:4] == ["api", "fleet", "ecc", "assets"]:
+            category = parts[4]
+            identifier = "/".join(parts[5:])
+            try:
+                _send(handler, {"asset": _ecc.read_asset(category, identifier)})
+            except FileNotFoundError as exc:
+                _send(handler, {"error": str(exc)}, HTTPStatus.NOT_FOUND)
+            except (ValueError, OSError) as exc:
+                _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return True
+        _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
+        return True
+
     if parts == ["api", "fleet", "skills"]:
         from .. import skills as skills_mod
         try:
@@ -680,6 +725,7 @@ def dispatch_get(handler, *, _authorized, _origin_ok, _token=""):
                 "name": s.name,
                 "description": (s.description or "")[:300],
                 "scope": s.scope,
+                "source": s.source,
                 "trusted": bool(s.trusted),
                 "injection_suspects": len(s.injection_suspects),
             })

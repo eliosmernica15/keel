@@ -140,6 +140,10 @@ export const bridge = {
 
   /* capabilities — all backed by real bridge routes */
   skills: () => api<Skill[] | { skills?: Skill[] }>("skills"),
+  eccSummary: () => api("ecc"),
+  eccAgents: () => api<{ agents?: Array<Record<string, unknown>> }>("ecc/agents"),
+  eccAgent: (id: string) => api<{ agent?: Record<string, unknown> }>(`ecc/agents/${encodeURIComponent(id)}`),
+  eccAssets: (category: string) => api(`ecc/assets/${encodeURIComponent(category)}`),
   skillsManage: () => api("skills/manage"),
   installSkill: (payload: unknown) => api("skills/install", { method: "POST", body: JSON.stringify(payload) }),
   removeSkill: (payload: unknown) => api("skills/remove", { method: "POST", body: JSON.stringify(payload) }),

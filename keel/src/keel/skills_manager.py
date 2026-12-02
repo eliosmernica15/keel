@@ -29,7 +29,12 @@ def _save_state(state: dict[str, bool]) -> None:
 
 
 def is_enabled(name: str) -> bool:
-    return bool(_state().get(name, True))
+    state = _state()
+    if name in state:
+        return bool(state[name])
+    # Imported ECC prompts are review material and stay disabled until the
+    # operator explicitly enables each skill in the Skills Manager.
+    return not skills_mod.is_ecc_skill(name)
 
 
 def set_enabled(name: str, enabled: bool) -> None:
@@ -226,6 +231,7 @@ def list_managed(project_root: Path | None = None) -> list[dict[str, Any]]:
                 "name": skill.name,
                 "description": skill.description,
                 "scope": scope,
+                "source": skill.source,
                 "path": str(skill.path),
                 "sha256": skill.sha256,
                 "trusted": skill.trusted,

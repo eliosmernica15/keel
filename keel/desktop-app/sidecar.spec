@@ -17,12 +17,29 @@ hiddenimports = sorted(
 )
 hiddenimports += ["keel.__main__", "keel.webapp", "keel.cli.main"]
 
-# Bundled SKILL.md files must ship inside the sidecar, next to keel/skills.py
-# in the extraction directory. skills.bundled_root() resolves this layout.
+# Initialise the pinned ECC submodule before building the sidecar:
+#   git submodule update --init --recursive
+ECC_ROOT = ROOT / "vendor" / "ecc"
+if not (ECC_ROOT / "LICENSE").is_file():
+    raise SystemExit(
+        "ECC submodule is missing. Run: git submodule update --init --recursive"
+    )
+
+# Keel's own resources and selected ECC data-only catalogs ship inside the
+# sidecar. Upstream hooks/workflows are packaged as reference files only.
 datas = [
     (str(ROOT / "resources" / "default-skills"), "keel/resources/default-skills"),
     (str(ROOT / "resources" / "schema"), "keel/resources/schema"),
     (str(ROOT / "resources" / "catalog"), "keel/resources/catalog"),
+    (str(ECC_ROOT / "LICENSE"), "keel/resources/ecc"),
+    *[
+        (str(ECC_ROOT / name), f"keel/resources/ecc/{name}")
+        for name in (
+            "skills", "agents", "commands", "rules", "hooks", "contexts",
+            "workflows", "integrations", "plugins", "manifests", "mcp-configs",
+        )
+        if (ECC_ROOT / name).is_dir()
+    ],
     # The bridge serves the canonical desktop UI and PWA shell from
     # <bundle>/desktop. Without these datas the packaged sidecar answers 404
     # for '/' and the Electron window has nothing to load.

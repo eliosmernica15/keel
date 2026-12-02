@@ -1,0 +1,3 @@
+[submodule "keel/vendor/ecc"]
+	path = keel/vendor/ecc
+	url = https://github.com/affaan-m/ECC.git

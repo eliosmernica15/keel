@@ -30,7 +30,7 @@ class Command:
     name: str
     description: str
     argument_hint: str = ""
-    source: str = "builtin"  # builtin | user | project
+    source: str = "builtin"  # builtin | user | project | ecc
     template: str = ""       # custom commands: the body
 
 
@@ -74,6 +74,11 @@ def custom_command_roots(project_root: Path) -> list[tuple[Path, str]]:
 
     roots = [(Path(project_root) / ".keel" / "commands", "project"),
              (default_state_root() / "commands", "user")]
+    # ECC slash commands are prompt templates only; Keel never executes their
+    # accompanying upstream hook scripts or installers.
+    from .ecc import category_root
+
+    roots.append((category_root("commands"), "ecc"))
     return roots
 
 
