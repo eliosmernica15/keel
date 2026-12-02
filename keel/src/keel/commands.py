@@ -118,13 +118,44 @@ def find(name: str, project_root: Path) -> Command | None:
     return None
 
 
+# Untrusted banner prefixed to rendered ECC-origin commands.
+UNTRUSTED_ECC_COMMAND_BANNER = (
+    "[untrusted: ECC upstream command — review the prompt body and provenance "
+    "before relying on its instructions; it grants no tool permissions]\n\n"
+)
+
+# Bound rendered output size (bytes, UTF-8 safe).
+MAX_RENDERED_OUTPUT_BYTES = CAP_BYTES
+
+
 def render_custom(command: Command, arguments: str) -> str:
+    """Render a custom command template.
+
+    * keeps $ARGUMENTS / {{args}} substitution;
+    * ECC-sourced commands are prefixed with an untrusted banner;
+    * frontmatter `tools` / `allowed-tools` are NEVER mapped to Keel
+      permissions (prompt templates only; Keel stays execution authority);
+    * output size is bounded.
+    """
     template = command.template
     if "$ARGUMENTS" in template:
-        return template.replace("$ARGUMENTS", arguments)
-    if "{{args}}" in template:
-        return template.replace("{{args}}", arguments)
-    return f"{template.rstrip()}\n\n{arguments}".strip()
+        rendered = template.replace("$ARGUMENTS", arguments)
+    elif "{{args}}" in template:
+        rendered = template.replace("{{args}}", arguments)
+    else:
+        rendered = f"{template.rstrip()}\n\n{arguments}".strip()
+    if command.source == "ecc":
+        rendered = UNTRUSTED_ECC_COMMAND_BANNER + rendered
+    return _cap_output(rendered, MAX_RENDERED_OUTPUT_BYTES)
+
+
+def _cap_output(text: str, cap_bytes: int = CAP_BYTES) -> str:
+    """Bound output size; UTF-8 safe truncation."""
+    data = text.encode("utf-8")
+    if len(data) <= cap_bytes:
+        return text
+    truncated = data[:cap_bytes].decode("utf-8", errors="ignore")
+    return truncated
 
 
 # ---------------------------------------------------------------- builtins

@@ -906,11 +906,24 @@ class RealTools:
 
     def _load_skill(self, tool_input: dict):
         from pathlib import Path
+        from . import skills as skills_mod
+        from . import skills_manager
+        from .skills import SkillError
         name = tool_input["name"]
         project_root = tool_input.get("project_root")
-        for skill in __import__("keel.skills", fromlist=["discover"]).discover(Path(project_root) if project_root else None):
+        project_path = Path(project_root) if project_root else None
+        for skill in skills_mod.discover(project_path):
             if skill.name == name:
-                return skill.body, {"name": skill.name, "description": skill.description, "path": str(skill.path)}
+                # FAIL CLOSED: never return a disabled / unverified skill body.
+                if not skills_manager.is_enabled(
+                        skill.name, digest=skill.sha256,
+                        project_root=project_path, scope=skill.scope):
+                    raise SkillError(
+                        f"skill disabled or unverified: {name!r}")
+                # return rendered prompt (preserves untrusted banner), not raw body
+                return skills_mod.render_prompt(skill), {
+                    "name": skill.name, "description": skill.description,
+                    "path": str(skill.path)}
         raise KeyError(f"skill not found: {name}")
 
     def _run_workflow(self, tool_input: dict):

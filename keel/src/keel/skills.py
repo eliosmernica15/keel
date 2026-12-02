@@ -14,7 +14,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+_NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 
 @dataclass(frozen=True)
 class Skill:
@@ -28,6 +28,10 @@ class Skill:
     injection_suspects: tuple[str, ...] = ()
     trusted: bool = True            # project and imported ECC content are untrusted
     source: str = "keel"             # keel | ecc
+    # --- provenance (backward-compatible defaults; never elevates trust) ---
+    origin_id: str = ""             # stable origin identity, e.g. ecc:<name>
+    source_revision: str = ""       # pinned upstream revision for ECC origins
+    provenance: dict | None = None  # parsed .keel-provenance.json, if any
 
 
 class SkillError(Exception):
@@ -103,6 +107,14 @@ def scan_injections(body: str) -> tuple[str, ...]:
     return tuple(suspects)
 
 
+def _provenance_file_present(skill_dir: Path) -> bool:
+    try:
+        p = skill_dir / ".keel-provenance.json"
+        return p.is_file() and not p.is_symlink()
+    except OSError:
+        return False
+
+
 def _load_file(path: Path, scope: str) -> Skill:
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
@@ -110,19 +122,66 @@ def _load_file(path: Path, scope: str) -> Skill:
     fm, body = _parse_frontmatter(text)
     name = str(fm.get("name", "")).strip().lower()
     description = str(fm.get("description", "")).strip()
-    if not _NAME_RE.match(name):
+    if not _NAME_RE.fullmatch(name):
         raise SkillError(f"{path}: invalid skill name {name!r} "
                          "(lowercase letters, digits, hyphens)")
     if not description:
         raise SkillError(f"{path}: missing description")
     from .ecc import is_ecc_path
+    from .ecc_provenance import (
+        PROVENANCE_SOURCE_ECC,
+        pinned_ecc_revision,
+        read_provenance,
+    )
 
-    source = "ecc" if is_ecc_path(path) else "keel"
+    provenance = read_provenance(path.parent)
+    # The presence of a .keel-provenance.json sidecar marks ECC origin; it can
+    # only force source='ecc' + untrusted, never launder to trusted.  A
+    # tampered `source` field cannot downgrade an ECC-origin copy to native.
+    prov_present = _provenance_file_present(path.parent)
+    prov_ecc = bool(provenance and provenance.get("source") == PROVENANCE_SOURCE_ECC)
+    source = "ecc" if (is_ecc_path(path) or prov_present or prov_ecc) else "keel"
+
+    if source == "ecc":
+        # Provenance can only force untrusted + ECC source; it can never
+        # launder an ECC skill into trusted, regardless of scope or any
+        # attacker-controlled sidecar contents.
+        trusted = False
+    else:
+        trusted = scope != "project"
+
+    metadata = fm.get("metadata") if isinstance(fm.get("metadata"), dict) else {}
+    if source == "ecc":
+        origin_id = (
+            (provenance or {}).get("origin_id")
+            or metadata.get("origin_id")
+            or f"ecc:{name}"
+        )
+        source_revision = (
+            (provenance or {}).get("source_revision")
+            or metadata.get("source_revision")
+            or pinned_ecc_revision()
+        )
+        origin_id = str(origin_id or f"ecc:{name}")
+        source_revision = str(source_revision or pinned_ecc_revision())
+    else:
+        origin_id = str(
+            (provenance or {}).get("origin_id") or metadata.get("origin_id") or ""
+        )
+        source_revision = str(
+            (provenance or {}).get("source_revision")
+            or metadata.get("source_revision")
+            or ""
+        )
+
     return Skill(name=name, description=description, path=path, scope=scope,
                  sha256=digest, frontmatter=fm, body=body,
                  injection_suspects=scan_injections(body),
-                 trusted=(scope != "project" and source != "ecc"),
-                 source=source)
+                 trusted=trusted,
+                 source=source,
+                 origin_id=origin_id,
+                 source_revision=source_revision,
+                 provenance=provenance)
 
 
 def bundled_root() -> Path:
