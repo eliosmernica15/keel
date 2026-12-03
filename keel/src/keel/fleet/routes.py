@@ -710,6 +710,50 @@ def dispatch_get(handler, *, _authorized, _origin_ok, _token=""):
             except (ValueError, OSError) as exc:
                 _send(handler, {"error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return True
+        # ---- verified, additive ECC capability + Agentic Harness read surface
+        if parts[:4] == ["api", "fleet", "ecc", "harness"] and len(parts) == 5:
+            from .. import ecc as _ecc
+            from .. import ecc_harness as _eh
+            from urllib.parse import urlparse, parse_qs
+            qs = parse_qs(urlparse(getattr(handler, "path", "")).query)
+            view = parts[4]
+            try:
+                if view == "overview":
+                    _send(handler, {
+                        "ecc": _ecc.summary(),
+                        "imported_agents": len(_eh.list_imported_agents()),
+                        "tasks": len(_eh.list_tasks()),
+                        "agents": len(_eh.list_hierarchy().get("roots", [])),
+                        "activity": len(_eh.list_activity(limit=100)),
+                        "note": "counts are recorded data only; no fabricated progress",
+                    })
+                    return True
+                if view == "agents":
+                    _send(handler, {"agents": _eh.list_imported_agents()})
+                    return True
+                if view == "tasks":
+                    status = qs.get("status", [None])[0]
+                    _send(handler, {"tasks": _eh.list_tasks(status=status)})
+                    return True
+                if view == "activity":
+                    limit = qs.get("limit", ["100"])[0]
+                    _send(handler, {"activity": _eh.list_activity(limit=int(limit))})
+                    return True
+                if view == "hierarchy":
+                    _send(handler, _eh.list_hierarchy())
+                    return True
+                if view == "ecc2":
+                    _send(handler, _eh.ecc2_info())
+                    return True
+            except (ValueError, OSError) as exc:
+                _send(handler, {"error": "invalid_request"}, HTTPStatus.BAD_REQUEST)
+                return True
+            _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
+            return True
+        if parts == ["api", "fleet", "ecc", "security"]:
+            from .. import agentshield as _shield
+            _send(handler, _shield.status(query_version=False))
+            return True
         _send(handler, {"error": "not_found"}, HTTPStatus.NOT_FOUND)
         return True
 
@@ -944,6 +988,73 @@ def dispatch_post(handler, *, _authorized, _origin_ok):
         return True
 
     parts = _path_parts(path)
+
+    # ---- verified, additive ECC capability + Agentic Harness actions
+    # Only an explicit whitelist of (function, allowed body keys) is reachable.
+    if parts[:4] == ["api", "fleet", "ecc", "harness"] and len(parts) == 5 \
+            and parts[4] == "action":
+        from .. import ecc_harness as _eh
+        _harness_actions = {
+            "import_agent": ("asset_id", "project_id", "name"),
+            "list_imported_agents": (),
+            "enable_agent": ("import_id", "enabled"),
+            "remove_agent": ("import_id",),
+            "import_rule": ("asset_id", "scope"),
+            "import_context": ("asset_id", "scope"),
+            "review_hook": ("asset_id", "approved", "argv"),
+            "workflow_compatibility": ("asset_id",),
+            "validate_mcp_config": ("asset_id",),
+            "import_mcp_config": ("asset_id", "approved"),
+            "inspect_integration": ("asset_id",),
+            "inspect_plugin": ("asset_id",),
+            "inspect_manifest": ("asset_id",),
+            "register_agent": ("name", "role", "parent_id", "worktree", "agent_id"),
+            "create_task": ("name", "description", "assigned_agent", "parent_task",
+                            "dependencies", "priority", "acceptance_criteria"),
+            "assign_task": ("task_id", "agent_id"),
+            "update_agent_state": ("agent_id", "state", "note"),
+            "append_event": ("agent_id", "kind", "summary", "task_id", "data"),
+            "record_handoff": ("task_id", "agent_id", "summary", "files_changed",
+                               "tests", "risks", "verification"),
+        }
+        payload, err = _read_json(handler, limit=8192)
+        if err:
+            _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+            return True
+        action = str(payload.get("action", "")).strip()
+        allowed = _harness_actions.get(action)
+        if allowed is None:
+            _send(handler, {"error": "unknown_action"}, HTTPStatus.BAD_REQUEST)
+            return True
+        kwargs = {key: payload[key] for key in allowed if key in payload}
+        try:
+            result = getattr(_eh, action)(**kwargs)
+        except (_eh.HarnessError, _eh.UnsupportedError, ValueError, KeyError,
+                TypeError, RuntimeError) as exc:
+            _send(handler, {"ok": False, "error": type(exc).__name__,
+                            "detail": str(exc)[:300]}, HTTPStatus.BAD_REQUEST)
+            return True
+        _send(handler, {"ok": True, "action": action, "result": result})
+        return True
+
+    if parts == ["api", "fleet", "ecc", "security", "scan"]:
+        from .. import agentshield as _shield
+        payload, err = _read_json(handler, limit=4096)
+        if err:
+            _send(handler, {"error": err}, HTTPStatus.BAD_REQUEST)
+            return True
+        paths = payload.get("paths")
+        if paths is not None and (not isinstance(paths, list) or len(paths) > 20):
+            _send(handler, {"error": "invalid_paths"}, HTTPStatus.BAD_REQUEST)
+            return True
+        try:
+            result = (_shield.scan(paths) if paths else _shield.scan_ecc_assets())
+        except (ValueError, OSError) as exc:
+            _send(handler, {"ok": False, "error": type(exc).__name__,
+                            "detail": str(exc)[:300]}, HTTPStatus.BAD_REQUEST)
+            return True
+        _send(handler, result)
+        return True
 
     if parts == ["api", "fleet", "providers", "catalog"]:
         from . import session_keys
