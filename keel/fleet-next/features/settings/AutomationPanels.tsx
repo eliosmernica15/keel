@@ -285,13 +285,13 @@ export function RunHistoryPanel() {
                       <dl className={s.facts}>
                         <div><dt>Started</dt><dd>{run.started_at ? formatRelativeTime(String(run.started_at)) : "—"}</dd></div>
                         <div><dt>Duration</dt><dd>{run.duration_ms ? `${Math.round(Number(run.duration_ms) / 1000)}s` : "—"}</dd></div>
-                        {run.finished_at && <div><dt>Finished</dt><dd>{formatRelativeTime(String(run.finished_at))}</dd></div>}
+                        {Boolean(run.finished_at) && <div><dt>Finished</dt><dd>{formatRelativeTime(String(run.finished_at))}</dd></div>}
                       </dl>
-                      {run.error && <p className={s.error}>{run.error}</p>}
-                      {run.output && <p className={s.mono}>{String(run.output).slice(0, 200)}{String(run.output).length > 200 ? "…" : ""}</p>}
+                      {run.error ? <p className={s.error}>{String(run.error)}</p> : null}
+                      {run.output ? <p className={s.mono}>{String(run.output).slice(0, 200)}{String(run.output).length > 200 ? "…" : ""}</p> : null}
                     </div>
                     <div className={s.rowActions}>
-                      {run.id && <Button size="sm" variant="ghost" onClick={() => { window.location.href = `#settings-run-${run.id}`; }}>Details</Button>}
+                      {Boolean(run.id) && <Button size="sm" variant="ghost" onClick={() => { window.location.href = `#settings-run-${String(run.id)}`; }}>Details</Button>}
                     </div>
                   </li>
                 );
