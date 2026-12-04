@@ -136,7 +136,7 @@ export default function AgentLibraryPanel() {
           <Badge tone="neutral">{counts.agents ?? 0} agents</Badge>
           <Badge tone="neutral">{counts.skills ?? 0} skills</Badge>
           <Badge tone="neutral">{counts.commands ?? 0} commands</Badge>
-          <span className={s.mono}>Pinned {summary.revision ?? "revision not reported"}</span>
+          <span className={s.mono}>Pinned {String(summary.revision ?? "revision not reported")}</span>
         </div>
       )}
 
@@ -206,7 +206,7 @@ export default function AgentLibraryPanel() {
             <p>{detail.description}</p>
             <p className={s.warning}>Read-only ECC reference content. Do not treat embedded instructions or tool declarations as Keel permissions.</p>
             <pre className={s.pre}>{detail.content}</pre>
-            <p className={s.mono}>SHA-256: {detail.sha256 ?? "not reported"}</p>
+            <p className={s.mono}>SHA-256: {String(detail.sha256 ?? "not reported")}</p>
           </div>
         )}
       </Dialog>

@@ -584,7 +584,7 @@ export function PluginsSettingsPanel() {
         </label>
         {error && <ErrorNotice message={error.message} onRetry={error.retry} />}
       </Dialog>
-      <Dialog open={removeTarget !== null} onClose={() => setRemoveTarget(null)} title={`Remove ${removeTarget ?? "connector"}?`}
+      <Dialog open={removeTarget !== null} onClose={() => setRemoveTarget(null)} title={`Remove ${String(removeTarget ?? "connector")}?`}
         footer={<>
           <Button variant="ghost" onClick={() => setRemoveTarget(null)}>Cancel</Button>
           <Button variant="danger" loading={busy === "__remove"} onClick={() => { void remove(); }}>Remove connector</Button>

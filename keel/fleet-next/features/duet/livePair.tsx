@@ -147,7 +147,7 @@ export default function LivePairView({ projectId, notify, onReviewPair }: Props)
       setAgentBot(bot);
       setDriver("agent");
       setNotice(result?.queued === false
-        ? `Project chat ${bot.id} is busy (seq ${result.seq ?? "unknown"}); the driver switched to the agent but no new turn was queued.`
+        ? `Project chat ${bot.id} is busy (seq ${String(result.seq ?? "unknown")}); the driver switched to the agent but no new turn was queued.`
         : `Handed off to project chat ${bot.name || bot.id} via POST /api/bridge/bots/${bot.id}/messages${result?.seq ? ` (row seq ${result.seq})` : ""}.`);
       notify?.(`Agent drives: ${bot.name || bot.id}.`, "info");
       // Show cursor indicator briefly

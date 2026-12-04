@@ -518,7 +518,7 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
       const result = await bridge.sendMessage(reviewer.id, { content, mode: "plan" }) as
         | { queued?: boolean; seq?: number; busy?: boolean } | null;
       setNotice(result?.queued === false
-        ? `Reviewer is busy (seq ${result.seq ?? "unknown"}); no review was queued.`
+        ? `Reviewer is busy (seq ${String(result.seq ?? "unknown")}); no review was queued.`
         : `Review requested through POST /api/bridge/bots/${reviewer.id}/messages${result?.seq ? ` (row seq ${result.seq})` : ""}.`);
       await load();
     } catch (err) {
@@ -545,13 +545,13 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
         assigned_bot_id: builder.id,
       }));
       const result = await bridge.sendMessage(builder.id, {
-        content: `Task ${task.id ?? "unknown"} assigned by you (from reviewer): ${detail}`.slice(0, 32000),
+        content: `Task ${String(task.id ?? "unknown")} assigned by you (from reviewer): ${detail}`.slice(0, 32000),
         mode: "build",
       }) as { queued?: boolean; seq?: number } | null;
       setSentTasks((prev) => ({ ...prev, [comment.key]: String(task.id ?? "unknown") }));
       setNotice(result?.queued === false
-        ? `Task ${task.id ?? "unknown"} created for ${builder.name || builder.id}; the builder is busy so no message was queued.`
-        : `Task ${task.id ?? "unknown"} created and queued to ${builder.name || builder.id}.`);
+        ? `Task ${String(task.id ?? "unknown")} created for ${builder.name || builder.id}; the builder is busy so no message was queued.`
+        : `Task ${String(task.id ?? "unknown")} created and queued to ${builder.name || builder.id}.`);
       notify?.(`Review finding sent to ${builder.name || builder.id}.`, "success");
       await load();
     } catch (err) {
@@ -586,7 +586,7 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
   );
   if (bridgeDown) return (
     <div className={s.pair}>
-      <BridgeError message={error ?? "The bridge is unavailable."} onRetry={() => setTick((t) => t + 1)} />
+      <BridgeError message={String(error ?? "The bridge is unavailable.")} onRetry={() => setTick((t) => t + 1)} />
     </div>
   );
   if (error || !state) return (
@@ -594,7 +594,7 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
       <EmptyState
         icon={<Icon name="error" size={26} />}
         title="Review pair could not be read"
-        description={error ?? "The bridge returned no bot data."}
+        description={String(error ?? "The bridge returned no bot data.")}
         action={<button type="button" onClick={() => setTick((t) => t + 1)}>Retry</button>}
       />
     </div>
@@ -677,7 +677,7 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
             <p className={s.hint}>
               {review.status === "not reported"
                 ? "The bridge has no review-status field. The reviewer's real messages contain no explicit accept or revision wording."
-                : `Inferred from the reviewer's last real message row (seq ${review.statusFromSeq ?? "unknown"}); the bridge does not expose a structured review-status field.`}
+                : `Inferred from the reviewer's last real message row (seq ${String(review.statusFromSeq ?? "unknown")}); the bridge does not expose a structured review-status field.`}
             </p>
 
             <div className={s.pairActionRow} data-pair-section="request">
@@ -760,10 +760,10 @@ export default function ReviewPairView({ projectId, trusted, notify }: Props) {
                           const isSelected = selectedComment === c.key;
                           return (
                             <li key={c.key} className={`${s.comment} ${isSelected ? "selected" : ""}`} data-pair-comment={c.seq ?? c.key}
-                              data-comment-file={c.file ?? ""} data-comment-severity={c.severity ?? ""}
+                              data-comment-file={String(c.file ?? "")} data-comment-severity={String(c.severity ?? "")}
                               style={{ borderLeft: isSelected ? "3px solid var(--accent)" : undefined }}>
                               <div className={s.commentHead}>
-                                <span className={s.mono}>{c.file ? `${c.file}${c.line !== null && c.line !== undefined ? `:${c.line}` : ""}` : `row ${c.seq ?? "unknown"}`}</span>
+                                <span className={s.mono}>{c.file ? `${c.file}${c.line !== null && c.line !== undefined ? `:${c.line}` : ""}` : `row ${String(c.seq ?? "unknown")}`}</span>
                                 {c.severity && <Badge tone={/high|critical|blocker/i.test(c.severity) ? "danger" : "warning"}>{c.severity}</Badge>}
                                 <Badge tone="neutral">{c.structured ? "Structured finding" : "Comment only"}</Badge>
                                 {c.createdAt && <span className={s.muted}>{c.createdAt}</span>}

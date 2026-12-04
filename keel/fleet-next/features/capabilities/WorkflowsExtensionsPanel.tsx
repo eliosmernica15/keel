@@ -100,11 +100,11 @@ export function WorkflowsPanel() {
                 <li className={s.row} key={String(wf.name ?? i)}>
                   <div className={s.rowMain}>
                     <div className={s.rowTitleLine}>
-                      <h3 className={s.rowTitle}>{wf.name ?? "Unnamed workflow"}</h3>
+                      <h3 className={s.rowTitle}>{String(wf.name ?? "Unnamed workflow")}</h3>
                       <Badge tone="neutral">{typeof wf.steps === "number" ? `${wf.steps} step${wf.steps === 1 ? "" : "s"}` : "step count not reported"}</Badge>
                       {wf.source && <Badge tone="neutral">{wf.source}</Badge>}
                     </div>
-                    <p className={s.rowDesc}>{wf.description ?? "No description reported by the bridge."}</p>
+                    <p className={s.rowDesc}>{String(wf.description ?? "No description reported by the bridge.")}</p>
                     <p className={s.rowMeta}>The bridge reports a step count, not the individual step definitions. Run it to see real per-step outcomes.</p>
                   </div>
                   <div className={s.rowActions}>

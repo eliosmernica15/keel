@@ -66,7 +66,7 @@ export function PanelState<T>({ query, children }: { query: BridgeData<T>; child
     return (
       <div className={s.errorBox} role="alert">
         <strong>{query.unavailable ? "The local bridge is unavailable" : "Could not load this setting"}</strong>
-        <p>{query.error ?? "No response from the bridge."}</p>
+        <p>{String(query.error ?? "No response from the bridge.")}</p>
         <p className={s.muted}>Start `keel fleet` and confirm this app's bridge token matches the bridge process.</p>
         <Button onClick={query.reload}>Retry</Button>
       </div>
@@ -113,7 +113,11 @@ export type SectionId =
   // Privacy & Data
   | "transcript-storage" | "retention" | "export-import" | "backups" | "storage-usage" | "cleanup"
   // System & Diagnostics
-  | "bridge" | "version" | "health" | "resource-budgets" | "logs" | "startup-state" | "diagnostic-export";
+  | "bridge" | "version" | "health" | "resource-budgets" | "logs" | "startup-state" | "diagnostic-export"
+  // Legacy section ids kept for backwards compatibility with saved UI state.
+  | "general" | "usage" | "appearance" | "accessibility" | "reset" | "privacy"
+  | "import-export" | "keel-code" | "keel-desktop" | "policies" | "admin"
+  | "system" | "developer";
 
 export interface SectionDef {
   id: SectionId;

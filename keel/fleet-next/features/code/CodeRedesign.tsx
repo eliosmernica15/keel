@@ -372,7 +372,7 @@ export default function CodeRedesign() {
         <div className={s.gateIcon}><Icon name="shield" size={30} /></div>
         <h2 id="trust-title">Trust this local folder?</h2>
         <p className={s.gateLead}>
-          Keel has not been granted access to <strong>{project.path ?? "(path not reported)"}</strong>.
+          Keel has not been granted access to <strong>{String(project.path ?? "(path not reported)")}</strong>.
           Nothing is read or run until you decide. Keel never trusts a folder automatically.
         </p>
         <dl className={s.scopeList}>

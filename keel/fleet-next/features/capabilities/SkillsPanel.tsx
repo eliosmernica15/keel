@@ -200,13 +200,13 @@ export default function SkillsPanel() {
                     <li className={s.row} key={key}>
                       <div className={s.rowMain}>
                         <div className={s.rowTitleLine}>
-                          <h3 className={s.rowTitle}>{row.name ?? "Unnamed skill"}</h3>
+                          <h3 className={s.rowTitle}>{String(row.name ?? "Unnamed skill")}</h3>
                           <StateBadge state={status.state} label={status.label} />
                           <Badge tone="neutral">{scopeLabel(row.scope)}</Badge>
                           {row.source === "ecc" && <Badge tone="neutral">ECC</Badge>}
                           {row.version && <Badge tone="neutral">v{row.version}</Badge>}
                         </div>
-                        <p className={s.rowDesc}>{row.description ?? "No description reported by the bridge."}</p>
+                        <p className={s.rowDesc}>{String(row.description ?? "No description reported by the bridge.")}</p>
                         <p className={s.rowMeta}>{status.reason}</p>
                         {suspectCount(row.injection_suspects) > 0 && (
                           <p className={s.warning}><Icon name="warning" size={14} /> Injection scan: {suspectCount(row.injection_suspects)} suspect(s)</p>
@@ -220,13 +220,13 @@ export default function SkillsPanel() {
                             checked={row.enabled !== false}
                             disabled={disabledToggle}
                             onChange={() => { void toggle(row); }}
-                            label={`Enable ${row.name ?? "skill"}`}
+                            label={`Enable ${String(row.name ?? "skill")}`}
                           />
                         </div>
                         {/* The bridge refuses removal from the bundled root; do not
                             render a control that can only produce an error. */}
                         {!isBundledScope(row.scope) && (
-                          <IconButton label={`Remove ${row.name ?? "skill"}`} onClick={() => setRemoveTarget(row)} disabled={busy !== null}>
+                          <IconButton label={`Remove ${String(row.name ?? "skill")}`} onClick={() => setRemoveTarget(row)} disabled={busy !== null}>
                             <Icon name="trash" size={15} />
                           </IconButton>
                         )}
@@ -245,14 +245,14 @@ export default function SkillsPanel() {
       <Dialog open={detail !== null} onClose={() => setDetail(null)} title={detail?.name ?? "Skill details"} footer={<Button onClick={() => setDetail(null)}>Close</Button>}>
         {detail && (
           <div className={s.detail}>
-            <p>{detail.description ?? "No description reported."}</p>
+            <p>{String(detail.description ?? "No description reported.")}</p>
             <dl className={s.dl}>
               <div><dt>Scope</dt><dd>{scopeLabel(detail.scope)}</dd></div>
               <div><dt>Trusted</dt><dd>{typeof detail.trusted === "boolean" ? (detail.trusted ? "Yes" : "No") : "Not reported"}</dd></div>
               <div><dt>Enabled</dt><dd>{typeof detail.enabled === "boolean" ? (detail.enabled ? "Yes" : "No") : "Not reported"}</dd></div>
-              <div><dt>Version</dt><dd>{detail.version ?? "Not reported"}</dd></div>
+              <div><dt>Version</dt><dd>{String(detail.version ?? "Not reported")}</dd></div>
               <div><dt>Source path</dt><dd className={s.mono}>{detail.path ?? detail.source ?? "Not reported"}</dd></div>
-              <div><dt>SHA-256</dt><dd className={s.mono}>{detail.sha256 ?? "Not reported"}</dd></div>
+              <div><dt>SHA-256</dt><dd className={s.mono}>{String(detail.sha256 ?? "Not reported")}</dd></div>
               <div><dt>Injection suspects</dt><dd>{safeResult(detail.injection_suspects ?? 0)}</dd></div>
               {detail.error && <div><dt>Load error</dt><dd className={s.error}>{detail.error}</dd></div>}
             </dl>

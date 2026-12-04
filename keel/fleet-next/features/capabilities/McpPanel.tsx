@@ -119,7 +119,7 @@ export function McpPanel() {
                   <li className={s.row} key={String(server.name ?? i)}>
                     <div className={s.rowMain}>
                       <div className={s.rowTitleLine}>
-                        <h3 className={s.rowTitle}>{server.name ?? "Unnamed server"}</h3>
+                        <h3 className={s.rowTitle}>{String(server.name ?? "Unnamed server")}</h3>
                         <StateBadge state={state} label={checked ? (ok ? "Healthy" : "Unhealthy") : "Not checked"} />
                         {server.transport && <Badge tone="neutral">{server.transport}</Badge>}
                         {server.scope && <Badge tone="neutral">{server.scope} scope</Badge>}
@@ -264,7 +264,7 @@ export function ConnectorsPanel() {
               <div className={s.preset} key={String(preset.name ?? i)}>
                 <div>
                   <strong>{preset.label ?? preset.name ?? "Unnamed preset"}</strong>
-                  <p className={s.rowMeta}>{preset.description ?? "No description reported."}</p>
+                  <p className={s.rowMeta}>{String(preset.description ?? "No description reported.")}</p>
                   {typeof preset.command === "string" && <code className={s.code}>{preset.command}</code>}
                 </div>
                 <Button size="sm" onClick={() => openAdd(preset)}>Add</Button>
@@ -288,7 +288,7 @@ export function ConnectorsPanel() {
                 <li className={s.row} key={name}>
                   <div className={s.rowMain}>
                     <div className={s.rowTitleLine}>
-                      <h3 className={s.rowTitle}>{row.name ?? "Unnamed connector"}</h3>
+                      <h3 className={s.rowTitle}>{String(row.name ?? "Unnamed connector")}</h3>
                       <StateBadge state={status.state} label={status.label} />
                       <Badge tone="neutral">{row.type ?? row.transport ?? (row.command ? "stdio" : "type not reported")}</Badge>
                     </div>
@@ -305,7 +305,7 @@ export function ConnectorsPanel() {
                         <strong>Verified tools ({String(test.tool_count ?? test.tools?.length ?? 0)})</strong>
                         {test.tools && test.tools.length > 0 ? (
                           <ul>{test.tools.map((tool, ti) => (
-                            <li key={String(tool.name ?? ti)}><code className={s.code}>{tool.name ?? "unnamed"}</code>{tool.description ? ` — ${tool.description}` : ""}</li>
+                            <li key={String(tool.name ?? ti)}><code className={s.code}>{String(tool.name ?? "unnamed")}</code>{tool.description ? ` — ${tool.description}` : ""}</li>
                           ))}</ul>
                         ) : <p className={s.muted}>No tools were listed by the test response.</p>}
                         {Array.isArray(test.resources) && <p className={s.muted}>Resources reported: {test.resources.length}</p>}

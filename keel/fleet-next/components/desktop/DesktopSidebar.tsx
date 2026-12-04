@@ -80,7 +80,7 @@ function projectKeyOf(item: BotItem, project: ProjectItem): string {
   const explicit = text(item.project_id);
   if (explicit) return explicit;
   const name = project.name ?? project.path ?? "";
-  return name && `${item.name ?? ""} ${text(item.notes)}`.toLowerCase().includes(name.toLowerCase()) ? project.id : "";
+  return name && `${String(item.name ?? "")} ${text(item.notes)}`.toLowerCase().includes(name.toLowerCase()) ? project.id : "";
 }
 
 function readPinned(): string[] {

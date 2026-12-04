@@ -17,7 +17,10 @@ export type IconName =
   | "more" | "trash" | "edit" | "download" | "play" | "pause" | "agents"
   | "tasks" | "library" | "routine" | "shield" | "sun" | "moon" | "command"
   | "user" | "bell" | "pin" | "link" | "copy" | "external" | "filter" | "at"
-  | "branch" | "message" | "list" | "alert" | "sparkles" | "sparkles-off" | "alert-triangle" | "minimize" | "maximize" | "layout" | "volume-x" | "volume" | "volume-2" | "wrench" | "calendar" | "chevron-down" | "chevron-up" | "chevron-left" | "chevron-right";
+  | "branch" | "message" | "list" | "alert" | "sparkles" | "sparkles-off" | "alert-triangle" | "minimize" | "maximize" | "layout" | "volume-x" | "volume" | "volume-2" | "wrench" | "calendar" | "chevron-down" | "chevron-up" | "chevron-left" | "chevron-right"
+  | "external-link" | "eye" | "permission-mode" | "pie" | "file-text" | "heart"
+  | "archive" | "broom" | "circle" | "cpu" | "database" | "eye-off" | "gauge"
+  | "keyboard" | "monitor" | "move" | "target" | "type";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   cowork: <><path d="M4 5h16v11H9l-5 4V5Z" /><path d="M8 9h8M8 12h5" /></>,
@@ -87,6 +90,26 @@ const PATHS: Record<IconName, React.ReactNode> = {
   "chevron-up": <path d="m18 15-6-6-6 6" />,
   "chevron-left": <path d="m15 18-6-6 6-6" />,
   "chevron-right": <path d="m9 18 6-6-6-6" />,
+  // Compatibility aliases used by existing feature panels.
+  "external-link": <><path d="M14 4h6v6M20 4l-9 9" /><path d="M20 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5" /></>,
+  eye: <><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="2.8" /></>,
+  "permission-mode": <path d="M12 3 4.5 6v6c0 4.5 3 7.8 7.5 9 4.5-1.2 7.5-4.5 7.5-9V6L12 3Z" />,
+  pie: <><path d="M12 3a9 9 0 1 0 9 9h-9V3Z" /><path d="M15 3.5A9 9 0 0 1 20.5 9H15V3.5Z" /></>,
+  "file-text": <><path d="M6 3h8l5 5v13H6V3Z" /><path d="M14 3v5h5M9 12h7M9 16h6" /></>,
+  heart: <path d="M12 20s-7.5-4.6-9.3-9A5 5 0 0 1 12 6.5 5 5 0 0 1 21.3 11c-1.8 4.4-9.3 9-9.3 9Z" />,
+  // Settings navigation glyphs (Keel-native line icons).
+  archive: <><rect x="3" y="4" width="18" height="4" rx="1" /><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4" /></>,
+  broom: <><path d="m14 4 6 6-8 8-6-6 8-8ZM6 14l-3 6 6-3" /></>,
+  circle: <circle cx="12" cy="12" r="9" />,
+  cpu: <><rect x="7" y="7" width="10" height="10" rx="1" /><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" /></>,
+  database: <><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></>,
+  "eye-off": <><path d="M3 3l18 18M10.6 6.2A9.9 9.9 0 0 1 12 6c6.4 0 10 6 10 6a16 16 0 0 1-3 3.5M6.5 8.2A16 16 0 0 0 2 12s3.6 6 10 6a9.8 9.8 0 0 0 3.4-.6" /></>,
+  gauge: <><path d="M4 18a9 9 0 1 1 16 0" /><path d="m12 14 4-4" /></>,
+  keyboard: <><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></>,
+  monitor: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></>,
+  move: <><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3" /></>,
+  target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
+  type: <><path d="M4 6V4h16v2M12 4v16M9 20h6" /></>,
 };
 
 export function Icon({ name, size = 18, className = "", ...rest }: React.SVGAttributes<SVGSVGElement> & { name: IconName; size?: number }) {

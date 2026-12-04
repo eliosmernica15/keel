@@ -137,10 +137,10 @@ function ReviewerCommentsStrip({ comments }: { comments: SharedReviewComment[] }
       <ul className={s.commentList}>
         {visible.length ? visible.map((c) => (
           <li key={c.key} className={s.comment} data-pair-comment={c.seq ?? c.key}
-            data-comment-file={c.file ?? ""} data-comment-severity={c.severity ?? ""}>
+            data-comment-file={String(c.file ?? "")} data-comment-severity={String(c.severity ?? "")}>
             <div className={s.commentHead}>
               <span className={s.mono}>
-                {c.file ? `${c.file}${c.line !== null && c.line !== undefined ? `:${c.line}` : ""}` : `row ${c.seq ?? "unknown"}`}
+                {c.file ? `${c.file}${c.line !== null && c.line !== undefined ? `:${c.line}` : ""}` : `row ${String(c.seq ?? "unknown")}`}
               </span>
               {c.severity && <Badge tone={/high|critical|blocker/i.test(c.severity) ? "danger" : "warning"}>{c.severity}</Badge>}
               {c.resolution === "resolved" && <Badge tone="success">resolved locally</Badge>}
@@ -496,7 +496,7 @@ function DuetWorkspace() {
       <div className={s.gateIcon}><Icon name="shield" size={28} /></div>
       <h2 id="duet-trust-title">Trust this folder before using Duet</h2>
       <p className={s.gateLead}>
-        <strong>{project.path ?? "(path not available)"}</strong> is not trusted. Keel will not list files, read files or run commands until you decide. There is no automatic trust.
+        <strong>{String(project.path ?? "(path not available)")}</strong> is not trusted. Keel will not list files, read files or run commands until you decide. There is no automatic trust.
       </p>
       <ul className={s.scopeList}>
         <li><strong>Read</strong> — list and view text files in this folder.</li>
@@ -517,7 +517,7 @@ function DuetWorkspace() {
       <header className={s.tabbar} role="tablist" aria-label="Duet workspace tabs">
         <span className={s.brand}><Icon name="duet" size={16} /> Duet</span>
         <label className={s.srOnly} htmlFor="duet-project">Active project</label>
-        <select id="duet-project" className={s.projectSelect} value={selectedId ?? ""}
+        <select id="duet-project" className={s.projectSelect} value={String(selectedId ?? "")}
           disabled={projects.loading || !projects.projects.length}
           onChange={(e) => selectProject(e.target.value || null)} aria-label="Active project">
           {!projects.projects.length && <option value="">{projects.loading ? "Loading…" : "No projects"}</option>}

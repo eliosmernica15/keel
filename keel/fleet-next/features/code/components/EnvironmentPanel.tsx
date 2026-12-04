@@ -17,7 +17,7 @@ function Fact({ label, value, missing }: { label: string; value?: string; missin
   return (
     <div className={s.fact}>
       <dt>{label}</dt>
-      <dd>{value ? <span className={s.mono}>{value}</span> : <span className={s.notReported}>{missing ?? "not reported by bridge"}</span>}</dd>
+      <dd>{value ? <span className={s.mono}>{value}</span> : <span className={s.notReported}>{String(missing ?? "not reported by bridge")}</span>}</dd>
     </div>
   );
 }
@@ -117,7 +117,7 @@ export default function EnvironmentPanel({ project, projectId }: EnvironmentPane
               const running = sh.running === true;
               return (
                 <li key={handle}>
-                  <code className={s.mono}>{handle}</code> — {running ? "running" : `exit ${sh.exit_code ?? "unknown"}`}
+                  <code className={s.mono}>{handle}</code> — {running ? "running" : `exit ${String(sh.exit_code ?? "unknown")}`}
                   <span className={s.muted}>{String(sh.command ?? "")}</span>
                 </li>
               );

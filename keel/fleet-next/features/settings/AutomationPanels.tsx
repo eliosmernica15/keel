@@ -161,7 +161,7 @@ export function SchedulesPanel() {
                         </div>
                         <dl className={s.facts}>
                           <div><dt>Type</dt><dd>{cronExpr}</dd></div>
-                          <div><dt>Timezone</dt><dd>{routine.timezone ?? "local"}</dd></div>
+                          <div><dt>Timezone</dt><dd>{String(routine.timezone ?? "local")}</dd></div>
                           <div><dt>Next run</dt><dd>{nextRun}</dd></div>
                         </dl>
                         {routine.description && <p className={s.rowMeta}>{String(routine.description).slice(0, 120)}{String(routine.description).length > 120 ? "…" : ""}</p>}
@@ -228,7 +228,7 @@ export function RunHistoryPanel() {
 
       <div className={s.controls}>
         <label className={s.selectLabel}>Routine
-          <select value={selectedRoutineId ?? ""} onChange={(e) => setSelectedRoutineId(e.target.value || null)}>
+          <select value={String(selectedRoutineId ?? "")} onChange={(e) => setSelectedRoutineId(e.target.value || null)}>
             <option value="">Select a routine</option>
           </select>
         </label>
@@ -245,7 +245,7 @@ export function RunHistoryPanel() {
         {(data) => {
           const routines = asArray<Routine>(data, "routines");
           return (
-            <select value={selectedRoutineId ?? ""} onChange={(e) => setSelectedRoutineId(e.target.value || null)}>
+            <select value={String(selectedRoutineId ?? "")} onChange={(e) => setSelectedRoutineId(e.target.value || null)}>
               <option value="">Select a routine</option>
               {routines.map((r) => (
                 <option key={r.id} value={r.id}>{label(r.name, "Unnamed")}</option>
@@ -351,7 +351,7 @@ export function AutomationSettingsPanel() {
           <h2>Automation settings</h2>
           <p className={s.muted}>Global automation controls: pause/resume, timezone, default project.</p>
         </div>
-        <Button onClick={saveSettings} loading={busy}><Icon name="save" size={14} /> Save</Button>
+        <Button onClick={saveSettings} loading={busy}><Icon name="check" size={14} /> Save</Button>
       </div>
 
       <Card className={s.settingCard}>

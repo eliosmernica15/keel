@@ -436,8 +436,8 @@ export default function AgentDetails({ bot, onClose, onChanged }: {
               </select>
             </div>
             <p className={s.itemMeta} role="status">
-              Exact history point: sequence <span className={s.mono}>{validSeq ?? "—"}</span>
-              {" · "}{rowsToDelete} row(s) deleted (seq {validSeq ?? "—"}–{maxSeq}).
+              Exact history point: sequence <span className={s.mono}>{String(validSeq ?? "—")}</span>
+              {" · "}{rowsToDelete} row(s) deleted (seq {String(validSeq ?? "—")}–{maxSeq}).
             </p>
           </>
         )}

@@ -162,7 +162,7 @@ export default function Settings({ onClose }: { onClose: () => void }) {
       case "diagnostic-export": return <DiagnosticExportPanel />;
 
       // Legacy sections (kept for compatibility)
-      case "general": return <GeneralPanel />;
+      case "general": return <GeneralPanel onSelect={select} />;
       case "usage": return <UsagePanel />;
       case "appearance": return <AppearancePanel />;
       case "accessibility": return <AccessibilityPanel />;
@@ -387,7 +387,7 @@ function UsagePanel() {
 }
 
 // General panel (kept for backward compatibility with hash links)
-function GeneralPanel() {
+function GeneralPanel({ onSelect }: { onSelect: (id: SectionId) => void }) {
   return (
     <div className={s.panel}>
       <AccountCard />
@@ -396,9 +396,9 @@ function GeneralPanel() {
         <h3>Appearance, accessibility and reset controls</h3>
         <p className={s.cardDesc}>Appearance and layout preferences stay on this device. Motion and keyboard behavior follow your operating system.</p>
         <div className={s.controls}>
-          <Button size="sm" variant="secondary" onClick={() => select("appearance")}>Appearance</Button>
-          <Button size="sm" variant="secondary" onClick={() => select("accessibility")}>Accessibility</Button>
-          <Button size="sm" variant="ghost" onClick={() => select("reset")}>Reset preferences</Button>
+          <Button size="sm" variant="secondary" onClick={() => onSelect("appearance")}>Appearance</Button>
+          <Button size="sm" variant="secondary" onClick={() => onSelect("accessibility")}>Accessibility</Button>
+          <Button size="sm" variant="ghost" onClick={() => onSelect("reset")}>Reset preferences</Button>
         </div>
       </Card>
     </div>

@@ -203,7 +203,7 @@ export default function DeliverablesCard({
               </div>
               <div className={s.fileActions}>
                 <IconButton
-                  label={`Preview ${item.name ?? "file"}`}
+                  label={`Preview ${String(item.name ?? "file")}`}
                   className={s.previewBtn}
                   onClick={(e) => { e.stopPropagation(); handlePreview(item); }}
                 >
@@ -213,7 +213,7 @@ export default function DeliverablesCard({
                   href={item.downloadUrl}
                   className={s.downloadLink}
                   download
-                  aria-label={`Download ${item.name ?? "file"}`}
+                  aria-label={`Download ${String(item.name ?? "file")}`}
                 >
                   <Icon name="download" size={12} />
                 </a>

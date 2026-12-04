@@ -88,7 +88,7 @@ export function SegmentedControl<T extends string>({
   };
 
   return (
-    <div className="keel-segmented" role="tablist" aria-label={label ?? "Options"}>
+    <div className="keel-segmented" role="tablist" aria-label={String(label ?? "Options")}>
       {options.map((o, i) => (
         <button
           key={o.value}
@@ -267,7 +267,7 @@ export function Tabs<T extends string>({
   };
 
   return (
-    <div className="keel-tabs" role="tablist" aria-label={label ?? "Tabs"}>
+    <div className="keel-tabs" role="tablist" aria-label={String(label ?? "Tabs")}>
       {tabs.map((t, i) => (
         <button
           key={t.value}
@@ -419,7 +419,7 @@ export function Progress({ value, label }: { value: number; label?: string }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuetext={`${Math.round(pct)}%`}
-      aria-label={label ?? "Progress"}
+      aria-label={String(label ?? "Progress")}
     >
       <span style={{ width: `${pct}%` }} aria-hidden="true" />
     </div>

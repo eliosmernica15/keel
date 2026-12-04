@@ -781,7 +781,7 @@ export default function Cowork() {
 
   const composer = (
     <Composer
-      key={botId ?? "home"}
+      key={String(botId ?? "home")}
       botId={botId}
       busy={busy || streaming}
       onSend={send}
@@ -854,7 +854,7 @@ export default function Cowork() {
                   <span>Provider</span>
                   <select
                     className={s.select}
-                    value={selectedProviderId ?? ""}
+                    value={String(selectedProviderId ?? "")}
                     onChange={(e) => {
                       setSelectedProviderId(e.target.value);
                       setSelectedModel(null);
@@ -877,7 +877,7 @@ export default function Cowork() {
                       <span>Model</span>
                       <select
                         className={s.select}
-                        value={selectedModel ?? ""}
+                        value={String(selectedModel ?? "")}
                         disabled={catalogLoading || catalogModels.length === 0}
                         onChange={(e) => setSelectedModel(e.target.value || null)}
                         aria-label="Model"

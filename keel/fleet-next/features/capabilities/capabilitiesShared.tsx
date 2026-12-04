@@ -92,7 +92,7 @@ export function PanelState<T>({
     return (
       <div className={s.errorBox} role="alert">
         <strong>{query.unavailable ? "The local bridge is unavailable" : "Could not load this capability"}</strong>
-        <p>{query.error ?? "No response from the bridge."}</p>
+        <p>{String(query.error ?? "No response from the bridge.")}</p>
         <p className={s.muted}>
           {query.unavailable
             ? "Start `keel fleet`, then make sure this app's KEEL_BRIDGE_TOKEN matches the token printed by the bridge."

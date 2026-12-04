@@ -146,8 +146,8 @@ export function ProvidersPanel() {
                         {p.opt_in && <Badge tone="neutral">Opt-in provider</Badge>}
                       </div>
                       <dl className={s.facts}>
-                        <div><dt>Key source</dt><dd className={s.mono}>{p.key_source ?? "none reported"}</dd></div>
-                        <div><dt>Default model (reported)</dt><dd className={s.mono}>{p.default_model ?? "not reported"}</dd></div>
+                        <div><dt>Key source</dt><dd className={s.mono}>{String(p.key_source ?? "none reported")}</dd></div>
+                        <div><dt>Default model (reported)</dt><dd className={s.mono}>{String(p.default_model ?? "not reported")}</dd></div>
                         {p.base_url && <div><dt>Base URL</dt><dd className={s.mono}>{p.base_url}</dd></div>}
                       </dl>
                       {p.notes && <p className={s.rowMeta}>{p.notes}</p>}
@@ -511,7 +511,7 @@ export function CredentialsPanel() {
                         {p.session && <Badge tone="info">Session key active</Badge>}
                         {hints[provider] && <Badge tone="neutral">Saved {hints[provider]}</Badge>}
                       </div>
-                      <p className={s.rowMeta}>Key source: <code className={s.code}>{p.key_source ?? "none"}</code>. Shell environment variables, when present, take precedence over saved keys.</p>
+                      <p className={s.rowMeta}>Key source: <code className={s.code}>{String(p.key_source ?? "none")}</code>. Shell environment variables, when present, take precedence over saved keys.</p>
                       <TextField
                         label={`API key for ${provider}`}
                         type="password"

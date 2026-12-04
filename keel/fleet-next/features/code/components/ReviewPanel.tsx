@@ -184,7 +184,7 @@ export default function ReviewPanel({ projectId }: ReviewPanelProps) {
       <div className={s.errorState}>
         <Icon name="warning" size={26} />
         <h4>Bridge unavailable</h4>
-        <p>{error ?? "The bridge could not be reached."}</p>
+        <p>{String(error ?? "The bridge could not be reached.")}</p>
         <Button variant="primary" onClick={refresh}>Retry</Button>
       </div>
     </div>

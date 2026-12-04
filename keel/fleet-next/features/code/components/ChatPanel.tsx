@@ -318,7 +318,7 @@ export default function ChatPanel({ projectId, project, trusted, narrow }: ChatP
 
   const composer = (
     <Composer
-      key={botId ?? "home"}
+      key={String(botId ?? "home")}
       botId={botId}
       busy={busy || streaming}
       onSend={send}
@@ -360,14 +360,14 @@ export default function ChatPanel({ projectId, project, trusted, narrow }: ChatP
       <div className={s.header}>
         <div className={s.headerLeft}>
           {!botId && !botsLoading && bots.length > 0 && (
-            <select className={s.botSelect} value={botId ?? ""} onChange={(e) => selectBot(e.target.value || null)} aria-label="Select task">
+            <select className={s.botSelect} value={String(botId ?? "")} onChange={(e) => selectBot(e.target.value || null)} aria-label="Select task">
               <option value="">New chat…</option>
               {bots.map((b) => <option key={b.id} value={b.id}>{b.name ?? b.id}</option>)}
             </select>
           )}
           {botId && bot && (
             <>
-              <h3>{bot.name ?? "Chat"}</h3>
+              <h3>{String(bot.name ?? "Chat")}</h3>
               <Badge tone="info" dot>{status.label}</Badge>
             </>
           )}

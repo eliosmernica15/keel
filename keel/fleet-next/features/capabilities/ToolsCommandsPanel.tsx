@@ -176,9 +176,9 @@ export function CommandsPanel() {
                     <div className={s.rowMain}>
                       <div className={s.rowTitleLine}>
                         <h3 className={s.rowTitle}><code className={s.code}>/{cmd.name}</code></h3>
-                        <Badge tone="neutral">{cmd.source ?? "source not reported"}</Badge>
+                        <Badge tone="neutral">{String(cmd.source ?? "source not reported")}</Badge>
                       </div>
-                      <p className={s.rowDesc}>{cmd.description ?? "No description reported."}</p>
+                      <p className={s.rowDesc}>{String(cmd.description ?? "No description reported.")}</p>
                       {(cmd.argument_hint ?? cmd.usage) && <p className={s.mono}>Usage: {cmd.argument_hint ?? cmd.usage}</p>}
                       {cmd.client_only === true && (
                         <p className={s.muted}>Client reference only — not runnable via bridge.</p>
