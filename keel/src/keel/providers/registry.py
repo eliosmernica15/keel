@@ -103,20 +103,8 @@ def capability(name: str | None) -> CapabilityRecord | None:
 
 def list_providers() -> list[dict]:
     out = []
-    # Local providers first (Ollama, etc.) — plan S2: local-first.
-    for name, cap in _LOCAL_PROVIDERS.items():
-        models = discover_ollama_models(base_url=cap.base_url)
-        out.append({
-            "name": name,
-            "configured": True,  # no key needed
-            "key_source": "local",
-            "key_hint": None,
-            "default_model": cap.default_model or (models[0] if models else ""),
-            "base_url": cap.base_url,
-            "opt_in": False,
-            "notes": cap.notes,
-            "detected_models": models,
-        })
+    # Only cloud _PROVIDERS are listed; opt-in local providers (Ollama) are
+    # resolved explicitly by name and are never auto-selected or probed here.
     for name, cap in _PROVIDERS.items():
         key = _key_for(cap)
         env_var = os.environ.get(cap.env_var, "").strip()
