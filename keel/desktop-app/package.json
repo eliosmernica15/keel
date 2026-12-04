@@ -112,22 +112,30 @@
       "category": "public.app-category.developer-tools",
       "icon": "build/icon.icns",
       "target": [
-        { "target": "pkg", "arch": ["arm64", "x64"] },
-        { "target": "dmg", "arch": ["arm64", "x64"] },
-        { "target": "zip", "arch": ["arm64", "x64"] }
+        {
+          "target": "pkg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
       ],
       "artifactName": "Keel-${version}-macos-${arch}.${ext}",
-      "darkModeSupport": true,
-      "dmg": {
-        "contents": [
-          { "x": 130, "y": 220, "type": "link", "path": "/Applications" },
-          { "x": 410, "y": 220, "type": "file" }
-        ],
-        "window": { "width": 540, "height": 380 },
-        "icon": "build/icon.icns",
-        "background": "build/dmg-background.png",
-        "sign": false
-      }
+      "darkModeSupport": true
     },
     "pkg": {
       "installLocation": "/Applications",
@@ -145,7 +153,7 @@
       "icon": "build/icons",
       "description": "Keel - local, private, multi-agent coding workspace. Your agents, your files, your machine.",
       "artifactName": "Keel-${version}-linux-${arch}.${ext}",
-      "desktopName": "keel-desktop"
+      "syncDesktopName": true
     },
     "deb": {
       "depends": [

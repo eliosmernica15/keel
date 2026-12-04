@@ -9,14 +9,16 @@ import { Icon, type IconName } from "@/components/icons";
 import { useApp } from "@/lib/state";
 import s from "./capabilities.module.css";
 import SkillsPanel from "./SkillsPanel";
+import AgentLibraryPanel from "./AgentLibraryPanel";
 import { ConnectorsPanel, McpPanel } from "./McpPanel";
 import { CommandsPanel, ToolsPanel } from "./ToolsCommandsPanel";
 import { ExtensionsPanel, WorkflowsPanel } from "./WorkflowsExtensionsPanel";
 
-type Tab = "skills" | "mcp" | "connectors" | "tools" | "commands" | "workflows" | "extensions";
+type Tab = "skills" | "agent-library" | "mcp" | "connectors" | "tools" | "commands" | "workflows" | "extensions";
 
 const TABS: Array<{ value: Tab; label: string; icon: IconName }> = [
   { value: "skills", label: "Skills", icon: "spark" },
+  { value: "agent-library", label: "ECC library", icon: "agents" },
   { value: "mcp", label: "MCP servers", icon: "link" },
   { value: "connectors", label: "Connectors", icon: "capabilities" },
   { value: "tools", label: "Tools", icon: "terminal" },
@@ -63,6 +65,7 @@ export default function Capabilities() {
       <div className={s.content}>
         <section role="tabpanel" aria-label={`${active.label} capabilities`} className={s.tabPanel}>
           {tab === "skills" && <SkillsPanel />}
+          {tab === "agent-library" && <AgentLibraryPanel />}
           {tab === "mcp" && <McpPanel />}
           {tab === "connectors" && <ConnectorsPanel />}
           {tab === "tools" && <ToolsPanel />}

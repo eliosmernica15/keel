@@ -17,12 +17,47 @@ hiddenimports = sorted(
 )
 hiddenimports += ["keel.__main__", "keel.webapp", "keel.cli.main"]
 
-# Bundled SKILL.md files must ship inside the sidecar, next to keel/skills.py
-# in the extraction directory. skills.bundled_root() resolves this layout.
+# Initialise the pinned ECC submodule before building the sidecar:
+#   git submodule update --init --recursive
+ECC_ROOT = ROOT / "vendor" / "ecc"
+
+# FAIL CLOSED. A partial / uninitialised submodule must never produce a
+# half-bundled sidecar. Require the pinned LICENSE plus every ECC category
+# directory Keel packages. (matches keel.ecc.ASSET_CATEGORIES; see
+# keel/src/keel/ecc.py and keel.vendor.ecc @ pinned revision)
+ECC_REQUIRED_LICENSE = ECC_ROOT / "LICENSE"
+ECC_REQUIRED_DIRS = (
+    "agents", "skills", "commands", "rules", "hooks", "contexts",
+    "workflows", "integrations", "plugins", "manifests", "mcp-configs",
+)
+_ecc_missing = []
+if not ECC_REQUIRED_LICENSE.is_file():
+    _ecc_missing.append("LICENSE")
+for _name in ECC_REQUIRED_DIRS:
+    if not (ECC_ROOT / _name).is_dir():
+        _ecc_missing.append(_name)
+if _ecc_missing:
+    raise SystemExit(
+        "ECC submodule is incomplete; failing closed. "
+        "Run: git submodule update --init --recursive. "
+        "Missing under keel/vendor/ecc: " + ", ".join(sorted(_ecc_missing))
+    )
+
+# Keel's own resources and selected ECC data-only catalogs ship inside the
+# sidecar. Upstream hooks/workflows are packaged as reference files only.
 datas = [
     (str(ROOT / "resources" / "default-skills"), "keel/resources/default-skills"),
     (str(ROOT / "resources" / "schema"), "keel/resources/schema"),
     (str(ROOT / "resources" / "catalog"), "keel/resources/catalog"),
+    (str(ECC_ROOT / "LICENSE"), "keel/resources/ecc"),
+    *[
+        (str(ECC_ROOT / name), f"keel/resources/ecc/{name}")
+        for name in (
+            "skills", "agents", "commands", "rules", "hooks", "contexts",
+            "workflows", "integrations", "plugins", "manifests", "mcp-configs",
+        )
+        if (ECC_ROOT / name).is_dir()
+    ],
     # The bridge serves the canonical desktop UI and PWA shell from
     # <bundle>/desktop. Without these datas the packaged sidecar answers 404
     # for '/' and the Electron window has nothing to load.

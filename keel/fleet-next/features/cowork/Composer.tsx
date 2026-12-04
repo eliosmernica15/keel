@@ -203,7 +203,7 @@ export interface ComposerProps {
   onFileMention?: (path: string) => void;
 }
 
-const draftKey = (id: string | null) => `keel-draft:${id ?? "home"}`;
+const draftKey = (id: string | null) => `keel-draft:${String(id ?? "home")}`;
 
 function readDraft(id: string | null): string {
   try { return localStorage.getItem(draftKey(id)) ?? ""; } catch { return ""; }
@@ -749,7 +749,7 @@ export default function Composer({
           {slashMatches.map((c) => (
             <button key={c.name} type="button" role="option" aria-selected={false} className={s.slashRow} onClick={() => insertCommand(c.usage ?? `/${c.name}`)}>
               <span className={s.slashName}>/{c.name}</span>
-              <span className={s.slashDesc}>{c.description ?? "Insert command"}</span>
+              <span className={s.slashDesc}>{String(c.description ?? "Insert command")}</span>
             </button>
           ))}
         </div>

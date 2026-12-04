@@ -592,7 +592,7 @@ export function FileView({ projectId, path, onDirtyChange }: {
     <EmptyState
       icon={<Icon name="warning" size={26} />}
       title="The local bridge is unavailable"
-      description={error ?? "The bridge could not be reached."}
+      description={String(error ?? "The bridge could not be reached.")}
       action={<Button onClick={() => setReload((n) => n + 1)} variant="primary"><Icon name="refresh" size={15} /> Retry</Button>}
     />
   );
@@ -786,7 +786,7 @@ export function ReviewView({ projectId }: { projectId: string }) {
   if (bridgeDown) return (
     <div className={s.panelBody}>{head}
       <EmptyState icon={<Icon name="warning" size={26} />} title="Bridge unavailable"
-        description={error ?? "The bridge could not be reached."}
+        description={String(error ?? "The bridge could not be reached.")}
         action={<Button variant="primary" onClick={refresh}>Retry</Button>} />
     </div>
   );
@@ -1004,7 +1004,7 @@ export function TerminalView({ projectId, cwd, onStateChange }: {
       <div className={s.panelHead}>
         <div>
           <h3>Terminal</h3>
-          <p className={s.muted}>Working directory: <code className={s.mono}>{cwd ?? "not reported by bridge"}</code></p>
+          <p className={s.muted}>Working directory: <code className={s.mono}>{String(cwd ?? "not reported by bridge")}</code></p>
         </div>
         <div className={s.rowGap}>
           <Badge tone={sessions.some((x) => x.running) ? "warning" : "neutral"} dot>
@@ -1042,7 +1042,7 @@ export function TerminalView({ projectId, cwd, onStateChange }: {
               <code className={s.mono}>$ {sess.command}</code>
               <div className={s.rowGap}>
                 <Badge tone={sess.running ? "warning" : sess.exitCode === 0 ? "success" : "danger"} dot>
-                  {sess.running ? "running" : `exit ${sess.exitCode ?? "unknown"}`}
+                  {sess.running ? "running" : `exit ${String(sess.exitCode ?? "unknown")}`}
                 </Badge>
                 {sess.running && (
                   <Button size="sm" variant="ghost" loading={killing === sess.handle} onClick={() => void stop(sess)}>
@@ -1073,7 +1073,7 @@ function Fact({ label, value, missing }: { label: string; value?: string; missin
   return (
     <div className={s.fact}>
       <dt>{label}</dt>
-      <dd>{value ? <span className={s.mono}>{value}</span> : <span className={s.notReported}>{missing ?? "not reported by bridge"}</span>}</dd>
+      <dd>{value ? <span className={s.mono}>{value}</span> : <span className={s.notReported}>{String(missing ?? "not reported by bridge")}</span>}</dd>
     </div>
   );
 }
@@ -1162,7 +1162,7 @@ export function EnvironmentView({ project, projectId }: { project: Project | nul
           {shells.map((sh) => {
             const handle = String(sh.handle ?? sh.id ?? "?");
             const running = sh.running === true;
-            return <li key={handle}><code className={s.mono}>{handle}</code> — {running ? "running" : `exit ${sh.exit_code ?? "unknown"}`} <span className={s.muted}>{String(sh.command ?? "")}</span></li>;
+            return <li key={handle}><code className={s.mono}>{handle}</code> — {running ? "running" : `exit ${String(sh.exit_code ?? "unknown")}`} <span className={s.muted}>{String(sh.command ?? "")}</span></li>;
           })}
         </ul>
       ) : <p className={s.hint}>No shells are tracked. Terminal sessions started from the Code panel may be excluded from this list by the bridge.</p>}

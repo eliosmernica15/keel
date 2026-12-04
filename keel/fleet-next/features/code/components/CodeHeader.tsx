@@ -98,7 +98,7 @@ export default function CodeHeader({
           <select
             id="code-project-select"
             className={s.select}
-            value={selectedProjectId ?? ""}
+            value={String(selectedProjectId ?? "")}
             onChange={(e) => onSelectProject(e.target.value || null)}
             disabled={projects.length === 0}
             aria-label="Active project"

@@ -117,8 +117,10 @@ def check_packaging_config() -> list[str]:
         errors.append("linux.maintainer must be set")
     if not isinstance(linux.get("category"), str) or not linux["category"]:
         errors.append("linux.category must be set (drives desktop entry)")
-    if not isinstance(linux.get("desktopName"), str) or not linux["desktopName"]:
-        errors.append("linux.desktopName must be set (window association for X11/Wayland)")
+    if linux.get("desktopName"):
+        pass  # legacy explicit window-association name
+    elif not linux.get("syncDesktopName"):
+        errors.append("linux.desktopName or linux.syncDesktopName must be set (window association for X11/Wayland)")
     depends = build.get("deb", {}).get("depends", [])
     for runtime_dep in ("libgtk-3-0", "libnss3", "libasound2"):
         if runtime_dep not in depends:

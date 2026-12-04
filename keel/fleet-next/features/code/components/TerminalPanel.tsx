@@ -138,7 +138,7 @@ export default function TerminalPanel({ projectId, cwd }: TerminalPanelProps) {
       <div className={s.header}>
         <div>
           <h3>Terminal</h3>
-          <p className={s.muted}>Working directory: <code className={s.mono}>{cwd ?? "not reported"}</code></p>
+          <p className={s.muted}>Working directory: <code className={s.mono}>{String(cwd ?? "not reported")}</code></p>
         </div>
         <div className={s.headerActions}>
           <Badge tone={sessions.some((x) => x.running) ? "warning" : "neutral"} dot>
@@ -207,7 +207,7 @@ export default function TerminalPanel({ projectId, cwd }: TerminalPanelProps) {
                 <code className={s.mono}>$ {sess.command}</code>
                 <div className={s.sessionActions}>
                   <Badge tone={sess.running ? "warning" : sess.exitCode === 0 ? "success" : "danger"} dot>
-                    {sess.running ? "running" : `exit ${sess.exitCode ?? "unknown"}`}
+                    {sess.running ? "running" : `exit ${String(sess.exitCode ?? "unknown")}`}
                   </Badge>
                   {sess.running && (
                     <Button size="sm" variant="ghost" onClick={() => stop(sess)}>
