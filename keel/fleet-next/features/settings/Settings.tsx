@@ -4,7 +4,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Button, Card, EmptyState } from "@/components/ui";
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { bridge } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import s from "./settings.module.css";
@@ -218,7 +218,7 @@ export default function Settings({ onClose }: { onClose: () => void }) {
                           aria-current={active === section.id ? "page" : undefined}
                           onClick={() => select(section.id)}
                         >
-                          <Icon name={section.icon} size={15} />
+                          <Icon name={section.icon as IconName} size={15} />
                           <span>{section.title}</span>
                         </button>
                       </li>

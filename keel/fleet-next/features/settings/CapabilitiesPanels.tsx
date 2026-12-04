@@ -6,7 +6,7 @@
 import React, { useMemo, useState } from "react";
 import { Badge, Button, Card, Dialog, EmptyState, Toggle } from "@/components/ui";
 import { Icon } from "@/components/icons";
-import { bridge, errMessage, isBridgeUnavailable } from "@/lib/api";
+import { api, bridge, errMessage, isBridgeUnavailable } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import { useBridgeResource, wrapped } from "@/features/fleet/support";
 import s from "./settings.module.css";
@@ -14,8 +14,8 @@ import { PanelState, readRecord, type BridgeData } from "./settingsShared";
 
 type Row = Record<string, unknown>;
 
-function rows(value: unknown, key: string): Row[] {
-  return wrapped<Row>(value as Record<string, unknown> | Row[] | null | undefined, key);
+function rows<T extends Row = Row>(value: unknown, key: string): T[] {
+  return wrapped<T>(value as Record<string, unknown> | T[] | null | undefined, key);
 }
 
 function useResource<T>(load: () => Promise<T>): BridgeData<T> {
@@ -283,18 +283,91 @@ export function McpServersPanel() {
 /* ---------------------------------------------------------------- Tools */
 
 export function ToolsPanel() {
-  // This bridge build has NO tool-catalogue route (bridge.tools/toolDetails do
-  // not exist). Show an honest empty state rather than a fake catalogue.
+  const toolsQ = useResource(() => api("tools"));
+  const [details, setDetails] = useState<Record<string, Row>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+
+  async function fetchDetails(name: string) {
+    setBusy(name);
+    try {
+      const body = readRecord(await api("tools/details", { method: "POST", body: JSON.stringify({ name }) }));
+      setDetails((prev) => ({ ...prev, [name]: body }));
+    } catch (err) {
+      setDetails((prev) => ({ ...prev, [name]: { error: errMessage(err) } }));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <PanelCard
       title="Tools"
-      description="Tool schemas are not exposed by this bridge build."
+      description="Tools available to agents. Status shows installed/enabled/requires-setup/blocked/not-supported."
+      action={<Button size="sm" variant="secondary" onClick={toolsQ.reload}>Refresh</Button>}
     >
-      <EmptyState icon={<Icon name="wrench" />} title="No tool catalogue in this build"
-        description="The local bridge does not expose a tool schema endpoint. Tools are managed by Keel's permission system and are visible in the agent transcript; no catalogue is fabricated here." />
+      <PanelState query={toolsQ}>
+        {() => {
+          const tools = rows(toolsQ.data, "tools");
+          return tools.length === 0 ? (
+            <EmptyState icon={<Icon name="wrench" />} title="No tools found"
+              description="The bridge reports no tools on this machine."
+              action={<Button size="sm" onClick={toolsQ.reload}>Refresh tools</Button>} />
+          ) : (
+            <ul className={s.list}>
+              {tools.map((row, i) => {
+                const name = label(row.name, "Unnamed tool");
+                const status = getStatus(row);
+                const detail = details[name];
+                const expanded = !!detail;
+                return (
+                  <li className={s.row} key={String(row.name ?? i)}>
+                    <div className={s.rowMain}>
+                      <div className={s.rowTitleLine}>
+                        <h4 className={s.rowTitle}>{name}</h4>
+                        <StatusBadge status={status} />
+                        {stringValue(row.source) && <Badge tone="neutral">{String(row.source)}</Badge>}
+                        {stringValue(row.category) && <Badge tone="neutral">{String(row.category)}</Badge>}
+                      </div>
+                      {stringValue(row.description) && <p className={s.muted}>{String(row.description)}</p>}
+                      <div className={s.actionRow}>
+                        <Button size="sm" variant={expanded ? "ghost" : "secondary"} onClick={() => {
+                          if (expanded) setDetails((prev) => { const next = { ...prev }; delete next[name]; return next; });
+                          else void fetchDetails(name);
+                        }} loading={busy === name}>
+                          {expanded ? "Hide details" : "Show details"}
+                        </Button>
+                      </div>
+                      {expanded && detail && (
+                        <div className={s.subPanel}>
+                          {detail.error ? (
+                            <p className={s.error}>{String(detail.error)}</p>
+                          ) : (
+                            <>
+                              {stringValue(detail.parameters) && (
+                                <p><strong>Parameters:</strong> <code className={s.code}>{JSON.stringify(detail.parameters, null, 2)}</code></p>
+                              )}
+                              {stringValue(detail.returns) && (
+                                <p><strong>Returns:</strong> <code className={s.code}>{JSON.stringify(detail.returns, null, 2)}</code></p>
+                              )}
+                              {stringValue(detail.permissions) && (
+                                <p><strong>Permissions:</strong> <code className={s.code}>{String(detail.permissions)}</code></p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          );
+        }}
+      </PanelState>
     </PanelCard>
   );
 }
+
 /* ---------------------------------------------------------------- Commands */
 
 interface CommandRow extends Row {
@@ -345,7 +418,10 @@ export function CommandsPanel() {
       )}
       <PanelState query={commandsQ}>
         {() => {
-          const commands = rows(commandsQ.data, "commands");
+          const commands = rows<CommandRow>(commandsQ.data, "commands").map((row) => ({
+            ...row,
+            status: row.enabled === false ? "blocked" : "enabled" as const,
+          }));
           return commands.length === 0 ? (
             <EmptyState icon={<Icon name="command" />} title="No commands found"
               description="The bridge catalogue is empty on this machine."
@@ -357,7 +433,7 @@ export function CommandsPanel() {
                   <div className={s.rowMain}>
                     <div className={s.rowTitleLine}>
                       <h4 className={s.rowTitle}><code className={s.code}>/{label(row.name, "command")}</code></h4>
-                      <StatusBadge status={row.enabled === false ? "blocked" : "enabled"} />
+                      <StatusBadge status={row.status} />
                       {stringValue(row.source) && <Badge tone="neutral">{String(row.source)}</Badge>}
                     </div>
                     {stringValue(row.description) && <p className={s.muted}>{String(row.description)}</p>}
@@ -446,7 +522,10 @@ export function WorkflowsPanel() {
       )}
       <PanelState query={workflowsQ}>
         {() => {
-          const workflows = rows(workflowsQ.data, "workflows");
+          const workflows = rows<WorkflowRow>(workflowsQ.data, "workflows").map((row) => ({
+            ...row,
+            status: row.enabled === false ? "blocked" : "enabled" as const,
+          }));
           return workflows.length === 0 ? (
             <EmptyState icon={<Icon name="routine" />} title="No workflows found"
               description="Keel found no workflow definitions in the bundled or user folders."
@@ -458,7 +537,7 @@ export function WorkflowsPanel() {
                   <div className={s.rowMain}>
                     <div className={s.rowTitleLine}>
                       <h4 className={s.rowTitle}>{label(row.name, "Unnamed workflow")}</h4>
-                      <StatusBadge status={row.enabled === false ? "blocked" : "enabled"} />
+                      <StatusBadge status={row.status} />
                       {typeof row.steps === "number" && <Badge tone="neutral">{row.steps} step{row.steps === 1 ? "" : "s"}</Badge>}
                       {stringValue(row.source) && <Badge tone="neutral">{String(row.source)}</Badge>}
                     </div>
@@ -489,6 +568,12 @@ export function WorkflowsPanel() {
 }
 
 /* ---------------------------------------------------------------- Plugins */
+
+interface ConnectorRow extends Row {
+  name?: string;
+  command?: string;
+  scope?: string;
+}
 
 export function PluginsPanel() {
   const connectorsQ = useResource(() => bridge.connectors());
@@ -558,7 +643,10 @@ export function PluginsPanel() {
       {error && <ErrorNotice message={error.message} onRetry={error.retry} />}
       <PanelState query={connectorsQ}>
         {() => {
-          const connectors = rows(connectorsQ.data, "connectors");
+          const connectors = rows<ConnectorRow>(connectorsQ.data, "connectors").map((row) => ({
+            ...row,
+            status: row.enabled === false ? "blocked" : "enabled" as const,
+          }));
           return connectors.length === 0 ? (
             <EmptyState icon={<Icon name="capabilities" />} title="No connectors configured"
               description="Add an MCP connector to extend Keel with tools from another process."
@@ -572,7 +660,7 @@ export function PluginsPanel() {
                     <div className={s.rowMain}>
                       <div className={s.rowTitleLine}>
                         <h4 className={s.rowTitle}>{name}</h4>
-                        <StatusBadge status={row.enabled === false ? "blocked" : "enabled"} />
+                        <StatusBadge status={row.status} />
                         {stringValue(row.command) && <Badge tone="neutral">{String(row.command)}</Badge>}
                         {stringValue(row.scope) && <Badge tone="neutral">{String(row.scope)} scope</Badge>}
                       </div>
@@ -609,7 +697,7 @@ export function PluginsPanel() {
         </label>
         {error && <ErrorNotice message={error.message} onRetry={error.retry} />}
       </Dialog>
-      <Dialog open={removeTarget !== null} onClose={() => setRemoveTarget(null)} title={`Remove ${String(removeTarget ?? "connector")}?`}
+      <Dialog open={removeTarget !== null} onClose={() => setRemoveTarget(null)} title={`Remove ${removeTarget ?? "connector"}?`}
         footer={<>
           <Button variant="ghost" onClick={() => setRemoveTarget(null)}>Cancel</Button>
           <Button variant="danger" loading={busy === "__remove"} onClick={() => { void remove(); }}>Remove connector</Button>

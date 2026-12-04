@@ -161,7 +161,7 @@ export function SchedulesPanel() {
                         </div>
                         <dl className={s.facts}>
                           <div><dt>Type</dt><dd>{cronExpr}</dd></div>
-                          <div><dt>Timezone</dt><dd>{String(routine.timezone ?? "local")}</dd></div>
+                          <div><dt>Timezone</dt><dd>{routine.timezone ?? "local"}</dd></div>
                           <div><dt>Next run</dt><dd>{nextRun}</dd></div>
                         </dl>
                         {routine.description && <p className={s.rowMeta}>{String(routine.description).slice(0, 120)}{String(routine.description).length > 120 ? "…" : ""}</p>}
@@ -228,7 +228,7 @@ export function RunHistoryPanel() {
 
       <div className={s.controls}>
         <label className={s.selectLabel}>Routine
-          <select value={String(selectedRoutineId ?? "")} onChange={(e) => setSelectedRoutineId(e.target.value || null)}>
+          <select value={selectedRoutineId ?? ""} onChange={(e) => setSelectedRoutineId(e.target.value || null)}>
             <option value="">Select a routine</option>
           </select>
         </label>
@@ -245,7 +245,7 @@ export function RunHistoryPanel() {
         {(data) => {
           const routines = asArray<Routine>(data, "routines");
           return (
-            <select value={String(selectedRoutineId ?? "")} onChange={(e) => setSelectedRoutineId(e.target.value || null)}>
+            <select value={selectedRoutineId ?? ""} onChange={(e) => setSelectedRoutineId(e.target.value || null)}>
               <option value="">Select a routine</option>
               {routines.map((r) => (
                 <option key={r.id} value={r.id}>{label(r.name, "Unnamed")}</option>
@@ -287,11 +287,11 @@ export function RunHistoryPanel() {
                         <div><dt>Duration</dt><dd>{run.duration_ms ? `${Math.round(Number(run.duration_ms) / 1000)}s` : "—"}</dd></div>
                         {Boolean(run.finished_at) && <div><dt>Finished</dt><dd>{formatRelativeTime(String(run.finished_at))}</dd></div>}
                       </dl>
-                      {run.error ? <p className={s.error}>{String(run.error)}</p> : null}
-                      {run.output ? <p className={s.mono}>{String(run.output).slice(0, 200)}{String(run.output).length > 200 ? "…" : ""}</p> : null}
+                      {Boolean(run.error) && <p className={s.error}>{String(run.error)}</p>}
+                      {Boolean(run.output) && <p className={s.mono}>{String(run.output).slice(0, 200)}{String(run.output).length > 200 ? "…" : ""}</p>}
                     </div>
                     <div className={s.rowActions}>
-                      {Boolean(run.id) && <Button size="sm" variant="ghost" onClick={() => { window.location.href = `#settings-run-${String(run.id)}`; }}>Details</Button>}
+                      {Boolean(run.id) && <Button size="sm" variant="ghost" onClick={() => { window.location.href = `#settings-run-${run.id}`; }}>Details</Button>}
                     </div>
                   </li>
                 );

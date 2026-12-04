@@ -66,7 +66,7 @@ export function PanelState<T>({ query, children }: { query: BridgeData<T>; child
     return (
       <div className={s.errorBox} role="alert">
         <strong>{query.unavailable ? "The local bridge is unavailable" : "Could not load this setting"}</strong>
-        <p>{String(query.error ?? "No response from the bridge.")}</p>
+        <p>{query.error ?? "No response from the bridge."}</p>
         <p className={s.muted}>Start `keel fleet` and confirm this app's bridge token matches the bridge process.</p>
         <Button onClick={query.reload}>Retry</Button>
       </div>
@@ -114,10 +114,20 @@ export type SectionId =
   | "transcript-storage" | "retention" | "export-import" | "backups" | "storage-usage" | "cleanup"
   // System & Diagnostics
   | "bridge" | "version" | "health" | "resource-budgets" | "logs" | "startup-state" | "diagnostic-export"
-  // Legacy section ids kept for backwards compatibility with saved UI state.
+  // Legacy sections kept for hash links / backward compatibility (Settings.tsx)
   | "general" | "usage" | "appearance" | "accessibility" | "reset" | "privacy"
   | "import-export" | "keel-code" | "keel-desktop" | "policies" | "admin"
   | "system" | "developer";
+
+// The redesigned registry names a few glyphs that the current icon set does
+// not define yet. Keep those names as data (the Icon component simply renders
+// no path for an unknown name) and narrow to IconName at the single render
+// site instead of dropping the intended icon choice.
+export type SettingsIconName =
+  | IconName
+  | "target" | "monitor" | "eye-off" | "eye" | "archive" | "type" | "move"
+  | "circle" | "keyboard" | "database" | "pie" | "broom" | "cpu" | "heart"
+  | "gauge" | "file-text";
 
 export interface SectionDef {
   id: SectionId;
@@ -125,7 +135,7 @@ export interface SectionDef {
   category: string;
   description: string;
   keywords: string;
-  icon: IconName;
+  icon: SettingsIconName;
 }
 
 // Canonical registry, grouped into the new sidebar categories:
