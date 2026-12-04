@@ -3,12 +3,41 @@
 // Permissions & Security panels: permission mode, allow/ask/deny rules, folder trust, network egress, screen-share safe mode, audit/decision history
 
 import React, { useEffect, useState } from "react";
-import { Badge, Button, Card, Dialog, EmptyState } from "@/components/ui";
+import { Badge, Button, Card, Dialog, EmptyState, Toggle } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { bridge, errMessage } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import s from "./settings.module.css";
 import { asArray, PanelState, readRecord, useBridgeData } from "./settingsShared";
+
+// These settings routes are part of the bridge contract used by this page but
+// are not yet declared on the shared client type. Keep the access typed here
+// rather than weakening the shared `bridge` definition.
+type SettingsBridge = typeof bridge & {
+  permissionRules: () => Promise<unknown>;
+  addPermissionRule: (payload: unknown) => Promise<unknown>;
+  removePermissionRule: (payload: unknown) => Promise<unknown>;
+  auditLog: () => Promise<unknown>;
+};
+const settingsBridge = bridge as SettingsBridge;
+
+interface RuleRow {
+  tool?: string;
+  action?: string;
+  pattern?: string;
+  [key: string]: unknown;
+}
+
+interface AuditRow {
+  id?: string;
+  timestamp?: string | number;
+  allowed?: boolean;
+  tool?: string;
+  action?: string;
+  agent?: string;
+  reason?: string;
+  [key: string]: unknown;
+}
 
 type Mode = "build" | "acceptEdits" | "plan" | "autopilot";
 const MODES: Array<{ value: Mode; label: string; consequence: string }> = [
@@ -68,7 +97,7 @@ export function PermissionModePanel() {
 
 export function AllowDenyRulesPanel() {
   const { notify } = useApp();
-  const rulesQ = useBridgeData(() => bridge.permissionRules());
+  const rulesQ = useBridgeData(() => settingsBridge.permissionRules());
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -79,7 +108,7 @@ export function AllowDenyRulesPanel() {
     setBusy("__add");
     setError(null);
     try {
-      const body = readRecord(await bridge.addPermissionRule({
+      const body = readRecord(await settingsBridge.addPermissionRule({
         tool: form.tool.trim(),
         action: form.action,
         tier: form.tier,
@@ -96,10 +125,10 @@ export function AllowDenyRulesPanel() {
     }
   }
 
-  async function removeRule(tool: string, tier: 1 | 2) {
+  async function removeRule(tool: string | undefined, tier: 1 | 2) {
     setBusy(`${tool}:${tier}`);
     try {
-      const body = readRecord(await bridge.removePermissionRule({ tool, tier }));
+      const body = readRecord(await settingsBridge.removePermissionRule({ tool, tier }));
       if (typeof body.error === "string") { setError(body.error); return; }
       notify(`Rule removed for ${tool}.`, "success");
       rulesQ.reload();
@@ -124,8 +153,8 @@ export function AllowDenyRulesPanel() {
       <PanelState query={rulesQ}>
         {(data) => {
           const root = readRecord(data);
-          const tier1 = asArray<Row>(root.tier1 ?? root.rules, "rules");
-          const tier2 = asArray<Row>(root.tier2, "rules");
+          const tier1 = asArray<RuleRow>(root.tier1 ?? root.rules, "rules");
+          const tier2 = asArray<RuleRow>(root.tier2, "rules");
 
           return (
             <>
@@ -406,7 +435,7 @@ export function ScreenSharePanel() {
 }
 
 export function AuditHistoryPanel() {
-  const auditQ = useBridgeData(() => bridge.auditLog());
+  const auditQ = useBridgeData(() => settingsBridge.auditLog());
   const [filter, setFilter] = useState<string>("");
 
   return (
@@ -432,7 +461,7 @@ export function AuditHistoryPanel() {
       <PanelState query={auditQ}>
         {(data) => {
           const root = readRecord(data);
-          const entries = asArray<Row>(root.entries ?? root.audit, "entries");
+          const entries = asArray<AuditRow>(root.entries ?? root.audit, "entries");
           const filtered = entries.filter((entry) => {
             const q = filter.trim().toLowerCase();
             if (!q) return true;
@@ -469,5 +498,3 @@ export function AuditHistoryPanel() {
     </div>
   );
 }
-
-type Row = Record<string, unknown>;

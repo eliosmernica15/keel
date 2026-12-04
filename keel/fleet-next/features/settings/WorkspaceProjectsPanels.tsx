@@ -10,12 +10,26 @@ import { useApp } from "@/lib/state";
 import s from "./settings.module.css";
 import { asArray, PanelState, readRecord, useBridgeData } from "./settingsShared";
 
+// Project-settings routes used by these panels are part of the bridge contract
+// but are not yet declared on the shared client type. Keep the narrowing local.
+type SettingsBridge = typeof bridge & {
+  getProjectInstructions: (payload: unknown) => Promise<unknown>;
+  setProjectInstructions: (payload: unknown) => Promise<unknown>;
+  getProjectExcludes: (payload: unknown) => Promise<unknown>;
+  addProjectExclude: (payload: unknown) => Promise<unknown>;
+  removeProjectExclude: (payload: unknown) => Promise<unknown>;
+  getProjectSettings: (payload: unknown) => Promise<unknown>;
+  setProjectSettings: (payload: unknown) => Promise<unknown>;
+};
+const settingsBridge = bridge as SettingsBridge;
+
 interface ProjectRow {
   id?: string;
   name?: string;
   path?: string;
   trusted?: boolean | number;
   last_opened_at?: string;
+  scope?: string;
   [key: string]: unknown;
 }
 
@@ -132,7 +146,7 @@ export function ProjectInstructionsPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.getProjectInstructions({ project_id: String(project.id) }));
+      const body = readRecord(await settingsBridge.getProjectInstructions({ project_id: String(project.id) }));
       setInstructions({
         claude: String(body.claude_md ?? ""),
         agents: String(body.agents_md ?? ""),
@@ -149,7 +163,7 @@ export function ProjectInstructionsPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.setProjectInstructions({
+      const body = readRecord(await settingsBridge.setProjectInstructions({
         project_id: String(selectedProject.id),
         claude_md: instructions.claude,
         agents_md: instructions.agents,
@@ -258,7 +272,7 @@ export function ExcludedFoldersPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.getProjectExcludes({ project_id: String(project.id) }));
+      const body = readRecord(await settingsBridge.getProjectExcludes({ project_id: String(project.id) }));
       setExcludes(Array.isArray(body.excludes) ? body.excludes.map(String) : []);
     } catch (err) {
       setError(errMessage(err));
@@ -273,7 +287,7 @@ export function ExcludedFoldersPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.addProjectExclude({ project_id: String(selectedProject.id), pattern }));
+      const body = readRecord(await settingsBridge.addProjectExclude({ project_id: String(selectedProject.id), pattern }));
       if (typeof body.error === "string") { setError(body.error); return; }
       setExcludes((prev) => [...prev, pattern]);
       setNewExclude("");
@@ -289,7 +303,7 @@ export function ExcludedFoldersPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.removeProjectExclude({ project_id: String(selectedProject.id), pattern }));
+      const body = readRecord(await settingsBridge.removeProjectExclude({ project_id: String(selectedProject.id), pattern }));
       if (typeof body.error === "string") { setError(body.error); return; }
       setExcludes((prev) => prev.filter((p) => p !== pattern));
     } catch (err) {
@@ -392,7 +406,7 @@ export function ProjectSettingsPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.getProjectSettings({ project_id: String(project.id) }));
+      const body = readRecord(await settingsBridge.getProjectSettings({ project_id: String(project.id) }));
       setSettings({
         model: String(body.model ?? ""),
         permission_mode: String(body.permission_mode ?? ""),
@@ -410,7 +424,7 @@ export function ProjectSettingsPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.setProjectSettings({
+      const body = readRecord(await settingsBridge.setProjectSettings({
         project_id: String(selectedProject.id),
         model: settings.model || undefined,
         permission_mode: settings.permission_mode || undefined,

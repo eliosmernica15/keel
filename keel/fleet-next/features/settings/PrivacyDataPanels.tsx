@@ -5,7 +5,7 @@
 import React, { useState } from "react";
 import { Badge, Button, Card, Dialog, EmptyState, TextField, Toggle } from "@/components/ui";
 import { Icon } from "@/components/icons";
-import { bridge, errMessage } from "@/lib/api";
+import { api, errMessage } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import s from "./settings.module.css";
 import { asArray, PanelState, readRecord, useBridgeData } from "./settingsShared";
@@ -24,7 +24,7 @@ function formatSize(bytes: number): string {
 }
 
 export function TranscriptStoragePanel() {
-  const storageQ = useBridgeData(() => bridge.transcriptStorage());
+  const storageQ = useBridgeData(() => api<unknown>("transcript-storage"));
 
   return (
     <div className={s.panel}>
@@ -79,7 +79,7 @@ export function TranscriptStoragePanel() {
 }
 
 export function RetentionPanel() {
-  const retentionQ = useBridgeData(() => bridge.retentionPolicy());
+  const retentionQ = useBridgeData(() => api<unknown>("retention-policy"));
   const [rules, setRules] = useState<Array<{ id: string; pattern: string; days: number; enabled: boolean }>>([]);
   const [newRule, setNewRule] = useState({ pattern: "", days: 30, enabled: true });
   const [busy, setBusy] = useState(false);
@@ -87,7 +87,7 @@ export function RetentionPanel() {
 
   async function loadRules() {
     try {
-      const body = readRecord(await bridge.getRetentionRules());
+      const body = readRecord(await api<unknown>("retention/rules"));
       setRules(Array.isArray(body.rules) ? body.rules : []);
     } catch (err) {
       setError(errMessage(err));
@@ -99,7 +99,7 @@ export function RetentionPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.addRetentionRule(newRule));
+      const body = readRecord(await api<unknown>("retention/rules", { method: "POST", body: JSON.stringify(newRule) }));
       if (typeof body.error === "string") { setError(body.error); return; }
       loadRules();
       setNewRule({ pattern: "", days: 30, enabled: true });
@@ -114,7 +114,7 @@ export function RetentionPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.removeRetentionRule({ id }));
+      const body = readRecord(await api<unknown>("retention/rules/remove", { method: "POST", body: JSON.stringify({ id }) }));
       if (typeof body.error === "string") { setError(body.error); return; }
       loadRules();
     } catch (err) {
@@ -127,7 +127,7 @@ export function RetentionPanel() {
   async function toggleRule(id: string, enabled: boolean) {
     setBusy(true);
     try {
-      const body = readRecord(await bridge.updateRetentionRule({ id, enabled }));
+      const body = readRecord(await api<unknown>("retention/rules/update", { method: "POST", body: JSON.stringify({ id, enabled }) }));
       if (typeof body.error === "string") { setError(body.error); return; }
       loadRules();
     } catch (err) {
@@ -213,11 +213,11 @@ export function ExportImportPanel() {
     setError(null);
     setProgress({ current: 0, total: 100 });
     try {
-      const body = readRecord(await bridge.exportData({ type: exportType, onProgress: (p: number) => setProgress((prev) => prev ? { ...prev, current: p } : null) }));
+      const body = readRecord(await api<unknown>("export", { method: "POST", body: JSON.stringify({ type: exportType, onProgress: (p: number) => setProgress((prev) => prev ? { ...prev, current: p } : null) }) }));
       if (typeof body.error === "string") { setError(body.error); return; }
       if (body.url) {
         const a = document.createElement("a");
-        a.href = body.url;
+        a.href = String(body.url);
         a.download = `keel-export-${Date.now()}.zip`;
         a.click();
         notify("Export downloaded.", "success");
@@ -238,7 +238,7 @@ export function ExportImportPanel() {
     try {
       const formData = new FormData();
       formData.append("file", importFile);
-      const body = readRecord(await bridge.importData(formData));
+      const body = readRecord(await api<unknown>("import", { method: "POST", body: formData }));
       if (typeof body.error === "string") { setError(body.error); return; }
       notify(`Import completed: ${body.imported} items.`, "success");
       setImportFile(null);
@@ -318,15 +318,15 @@ export function ExportImportPanel() {
 }
 
 export function BackupsPanel() {
-  const backupsQ = useBridgeData(() => bridge.backups());
-  const [busy, setBusy] = useState(false);
+  const backupsQ = useBridgeData(() => api<unknown>("backups"));
+  const [busy, setBusy] = useState<string | boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   async function createBackup() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.createBackup());
+      const body = readRecord(await api<unknown>("backups", { method: "POST", body: "{}" }));
       if (typeof body.error === "string") { setError(body.error); return; }
       backupsQ.reload();
     } catch (err) {
@@ -340,7 +340,7 @@ export function BackupsPanel() {
     setBusy(id);
     setError(null);
     try {
-      const body = readRecord(await bridge.verifyBackup({ id }));
+      const body = readRecord(await api<unknown>("backups/verify", { method: "POST", body: JSON.stringify({ id }) }));
       if (typeof body.error === "string") { setError(body.error); return; }
       // Show verification result
     } catch (err) {
@@ -355,7 +355,7 @@ export function BackupsPanel() {
     setBusy(id);
     setError(null);
     try {
-      const body = readRecord(await bridge.restoreBackup({ id }));
+      const body = readRecord(await api<unknown>("backups/restore", { method: "POST", body: JSON.stringify({ id }) }));
       if (typeof body.error === "string") { setError(body.error); return; }
       // Success - reload
     } catch (err) {
@@ -388,7 +388,7 @@ export function BackupsPanel() {
                 </div>
                 <p className={s.cardDesc}>Create a manual backup now. Automatic backups run daily at 3 AM.</p>
                 <div className={s.controls}>
-                  <Button size="sm" variant="primary" loading={busy} onClick={createBackup}>Create backup now</Button>
+                  <Button size="sm" variant="primary" loading={Boolean(busy)} onClick={createBackup}>Create backup now</Button>
                 </div>
               </Card>
 
@@ -439,13 +439,13 @@ export function BackupsPanel() {
 }
 
 export function StorageUsagePanel() {
-  const usageQ = useBridgeData(() => bridge.storageUsage());
+  const usageQ = useBridgeData(() => api<unknown>("storage-usage"));
   const [busy, setBusy] = useState(false);
 
   async function cleanup() {
     setBusy(true);
     try {
-      await bridge.cleanupStorage();
+      await api<unknown>("cleanup-storage", { method: "POST", body: "{}" });
       usageQ.reload();
     } finally {
       setBusy(false);
@@ -469,7 +469,7 @@ export function StorageUsagePanel() {
           const entries = Object.entries(usage).filter(([, value]) => typeof value === "number" && Number.isFinite(value));
 
           if (entries.length === 0) {
-            return <EmptyState icon={<Icon name="pie" />} title="No usage data" description="The bridge returned no storage usage fields." />;
+            return <EmptyState icon={<Icon name="list" />} title="No usage data" description="The bridge returned no storage usage fields." />;
           }
 
           const total = entries.reduce((sum, [, value]) => sum + (typeof value === "number" ? value : 0), 0);
@@ -517,7 +517,7 @@ export function CleanupPanel() {
     setError(null);
     setResult(null);
     try {
-      const body = readRecord(await bridge.cleanupStorage(options));
+      const body = readRecord(await api<unknown>("cleanup-storage", { method: "POST", body: JSON.stringify(options) }));
       if (typeof body.error === "string") { setError(body.error); return; }
       setResult({ freed: typeof body.freed_bytes === "number" ? body.freed_bytes : 0, items: typeof body.items_removed === "number" ? body.items_removed : 0 });
     } catch (err) {

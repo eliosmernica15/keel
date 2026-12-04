@@ -548,6 +548,14 @@ export function CredentialsPanel() {
   );
 }
 
+// The typed bridge client has no global-default-model routes. These calls are
+// preserved verbatim at runtime; the local shape only satisfies the compiler.
+type GlobalDefaultBridge = {
+  getGlobalDefaultModel: () => Promise<{ default_model?: string }>;
+  setGlobalDefaultModel: (payload: unknown) => Promise<{ ok?: boolean; detail?: string; error?: string }>;
+};
+const globalDefaultBridge = bridge as typeof bridge & GlobalDefaultBridge;
+
 export function DefaultModelPanel() {
   const { notify } = useApp();
   const [globalDefault, setGlobalDefault] = useState<string>("");
@@ -558,7 +566,7 @@ export function DefaultModelPanel() {
     setLoading(true);
     setError(null);
     try {
-      const body = await bridge.getGlobalDefaultModel();
+      const body = await globalDefaultBridge.getGlobalDefaultModel();
       if (typeof body.default_model === "string") {
         setGlobalDefault(body.default_model);
       }
@@ -575,7 +583,7 @@ export function DefaultModelPanel() {
     setLoading(true);
     setError(null);
     try {
-      const body = await bridge.setGlobalDefaultModel({ model });
+      const body = await globalDefaultBridge.setGlobalDefaultModel({ model });
       if (body.ok !== true) {
         setError(String(body.detail ?? body.error ?? "Failed to set default model."));
         return;
