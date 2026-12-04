@@ -107,7 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
-          npm run build
+          npm run build:standalone
           npm run verify:standalone
       - name: Generate release artifacts required by integrity tests
         working-directory: keel
