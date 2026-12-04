@@ -6,7 +6,7 @@
 import React, { useMemo, useState } from "react";
 import { Badge, Button, Card, Dialog, EmptyState, Toggle } from "@/components/ui";
 import { Icon } from "@/components/icons";
-import { bridge, errMessage, isBridgeUnavailable } from "@/lib/api";
+import { api, bridge, errMessage, isBridgeUnavailable } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import { useBridgeResource, wrapped } from "@/features/fleet/support";
 import s from "./settings.module.css";
@@ -14,8 +14,8 @@ import { PanelState, readRecord, type BridgeData } from "./settingsShared";
 
 type Row = Record<string, unknown>;
 
-function rows(value: unknown, key: string): Row[] {
-  return wrapped<Row>(value as Record<string, unknown> | Row[] | null | undefined, key);
+function rows<T extends Row = Row>(value: unknown, key: string): T[] {
+  return wrapped<T>(value as Record<string, unknown> | T[] | null | undefined, key);
 }
 
 function useResource<T>(load: () => Promise<T>): BridgeData<T> {
@@ -283,14 +283,14 @@ export function McpServersPanel() {
 /* ---------------------------------------------------------------- Tools */
 
 export function ToolsPanel() {
-  const toolsQ = useResource(() => bridge.tools());
+  const toolsQ = useResource(() => api("tools"));
   const [details, setDetails] = useState<Record<string, Row>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
   async function fetchDetails(name: string) {
     setBusy(name);
     try {
-      const body = readRecord(await bridge.toolDetails({ name }));
+      const body = readRecord(await api("tools/details", { method: "POST", body: JSON.stringify({ name }) }));
       setDetails((prev) => ({ ...prev, [name]: body }));
     } catch (err) {
       setDetails((prev) => ({ ...prev, [name]: { error: errMessage(err) } }));
@@ -340,7 +340,7 @@ export function ToolsPanel() {
                       {expanded && detail && (
                         <div className={s.subPanel}>
                           {detail.error ? (
-                            <p className={s.error}>{detail.error}</p>
+                            <p className={s.error}>{String(detail.error)}</p>
                           ) : (
                             <>
                               {stringValue(detail.parameters) && (
@@ -418,7 +418,7 @@ export function CommandsPanel() {
       )}
       <PanelState query={commandsQ}>
         {() => {
-          const commands = rows(commandsQ.data, "commands").map((row) => ({
+          const commands = rows<CommandRow>(commandsQ.data, "commands").map((row) => ({
             ...row,
             status: row.enabled === false ? "blocked" : "enabled" as const,
           }));
@@ -522,7 +522,7 @@ export function WorkflowsPanel() {
       )}
       <PanelState query={workflowsQ}>
         {() => {
-          const workflows = rows(workflowsQ.data, "workflows").map((row) => ({
+          const workflows = rows<WorkflowRow>(workflowsQ.data, "workflows").map((row) => ({
             ...row,
             status: row.enabled === false ? "blocked" : "enabled" as const,
           }));
@@ -568,6 +568,12 @@ export function WorkflowsPanel() {
 }
 
 /* ---------------------------------------------------------------- Plugins */
+
+interface ConnectorRow extends Row {
+  name?: string;
+  command?: string;
+  scope?: string;
+}
 
 export function PluginsPanel() {
   const connectorsQ = useResource(() => bridge.connectors());
@@ -637,7 +643,7 @@ export function PluginsPanel() {
       {error && <ErrorNotice message={error.message} onRetry={error.retry} />}
       <PanelState query={connectorsQ}>
         {() => {
-          const connectors = rows(connectorsQ.data, "connectors").map((row) => ({
+          const connectors = rows<ConnectorRow>(connectorsQ.data, "connectors").map((row) => ({
             ...row,
             status: row.enabled === false ? "blocked" : "enabled" as const,
           }));

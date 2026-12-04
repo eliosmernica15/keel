@@ -3,9 +3,9 @@
 // Library & Deliverables panels: agent-created files, previews, source task/session, download/reveal, recoverable deletion
 
 import React, { useState } from "react";
-import { Badge, Button, Card, Dialog, EmptyState, TextField } from "@/components/ui";
+import { Badge, Button, Card, Dialog, EmptyState, TextField, Toggle } from "@/components/ui";
 import { Icon } from "@/components/icons";
-import { bridge, errMessage } from "@/lib/api";
+import { api, bridge, errMessage } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import s from "./settings.module.css";
 import { asArray, PanelState, readRecord, useBridgeData } from "./settingsShared";
@@ -88,16 +88,16 @@ export function AgentFilesPanel() {
                         <Badge tone="neutral">{label(file.type, "file")}</Badge>
                       </div>
                       <dl className={s.facts}>
-                        <div><dt>Created by</dt><dd>{label(file.task_name, file.session_id ?? "unknown")}</dd></div>
-                        <div><dt>Task ID</dt><dd className={s.mono}>{file.task_id ?? "—"}</dd></div>
-                        <div><dt>Session ID</dt><dd className={s.mono}>{file.session_id ?? "—"}</dd></div>
+                        <div><dt>Created by</dt><dd>{label(file.task_name, label(file.session_id, "unknown"))}</dd></div>
+                        <div><dt>Task ID</dt><dd className={s.mono}>{label(file.task_id, "—")}</dd></div>
+                        <div><dt>Session ID</dt><dd className={s.mono}>{label(file.session_id, "—")}</dd></div>
                         <div><dt>Size</dt><dd>{typeof file.size === "number" ? formatSize(file.size) : "—"}</dd></div>
                         <div><dt>Created</dt><dd>{file.created_at ? formatRelativeTime(String(file.created_at)) : "—"}</dd></div>
                       </dl>
-                      {file.mime && <p className={s.rowMeta}>MIME: {file.mime}</p>}
+                      {typeof file.mime === "string" && <p className={s.rowMeta}>MIME: {file.mime}</p>}
                     </div>
                     <div className={s.rowActions}>
-                      {file.id && (
+                      {Boolean(file.id) && (
                         <>
                           <a className={s.exportLink} href={bridge.downloadUrl(String(file.id))} download>
                             <Icon name="download" size={14} /> Download
@@ -118,8 +118,11 @@ export function AgentFilesPanel() {
 }
 
 export function PreviewsPanel() {
-  const previewsQ = useBridgeData(() => bridge.previews());
+  const previewsQ = useBridgeData(() => api("previews"));
   const [selectedPreview, setSelectedPreview] = useState<Row | null>(null);
+  const selectedUrl = selectedPreview
+    ? label(selectedPreview.url, selectedPreview.id != null ? bridge.previewUrl(String(selectedPreview.id)) : "")
+    : "";
 
   return (
     <div className={s.panel}>
@@ -136,7 +139,7 @@ export function PreviewsPanel() {
           const previews = asArray<Row>(data, "previews");
 
           if (previews.length === 0) {
-            return <EmptyState icon={<Icon name="eye" />} title="No previews" description="Run an agent that generates previews to see them here." />;
+            return <EmptyState icon={<Icon name="browser" />} title="No previews" description="Run an agent that generates previews to see them here." />;
           }
 
           return (
@@ -151,17 +154,17 @@ export function PreviewsPanel() {
                         <Badge tone="neutral">{label(preview.type, "html")}</Badge>
                       </div>
                       <dl className={s.facts}>
-                        <div><dt>Source task</dt><dd>{label(preview.task_name, preview.task_id ?? "—")}</dd></div>
-                        <div><dt>Session</dt><dd className={s.mono}>{preview.session_id ?? "—"}</dd></div>
+                        <div><dt>Source task</dt><dd>{label(preview.task_name, label(preview.task_id, "—"))}</dd></div>
+                        <div><dt>Session</dt><dd className={s.mono}>{label(preview.session_id, "—")}</dd></div>
                         <div><dt>Created</dt><dd>{preview.created_at ? formatRelativeTime(String(preview.created_at)) : "—"}</dd></div>
                       </dl>
-                      {preview.description && <p className={s.rowMeta}>{preview.description}</p>}
+                      {typeof preview.description === "string" && <p className={s.rowMeta}>{preview.description}</p>}
                     </div>
                     <div className={s.rowActions}>
                       <Button size="sm" onClick={() => setSelectedPreview(preview)}>Open preview</Button>
-                      {preview.url && (
-                        <a className={s.exportLink} href={preview.url} target="_blank" rel="noopener noreferrer">
-                          <Icon name="external-link" size={14} /> New tab
+                      {typeof preview.url === "string" && preview.url && (
+                        <a className={s.exportLink} href={label(preview.url, bridge.previewUrl(id))} target="_blank" rel="noopener noreferrer">
+                          <Icon name="external" size={14} /> New tab
                         </a>
                       )}
                     </div>
@@ -173,19 +176,19 @@ export function PreviewsPanel() {
         }}
       </PanelState>
 
-      <Dialog open={selectedPreview !== null} onClose={() => setSelectedPreview(null)} title={selectedPreview?.title ?? "Preview"}
-        style={{ maxWidth: "90vw", maxHeight: "90vh" }}>
+      <Dialog open={selectedPreview !== null} onClose={() => setSelectedPreview(null)} title={label(selectedPreview?.title, "Preview")}
+        size="lg">
         <div style={{ width: "100%", height: "60vh" }}>
-          {selectedPreview?.url && (
+          {selectedUrl && (
             <iframe
-              src={selectedPreview.url}
+              src={selectedUrl}
               style={{ width: "100%", height: "100%", border: "none", borderRadius: "8px" }}
               sandbox="allow-scripts allow-same-origin allow-forms"
             />
           )}
-          {!selectedPreview?.url && selectedPreview?.content && (
+          {!selectedUrl && typeof selectedPreview?.content === "string" && selectedPreview.content && (
             <div
-              dangerouslySetInnerHTML={{ __html: String(selectedPreview.content) }}
+              dangerouslySetInnerHTML={{ __html: selectedPreview.content }}
               style={{ width: "100%", height: "100%", overflow: "auto" }}
             />
           )}
@@ -196,7 +199,7 @@ export function PreviewsPanel() {
 }
 
 export function DownloadRecoverPanel() {
-  const trashQ = useBridgeData(() => bridge.trash());
+  const trashQ = useBridgeData(() => api("trash"));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -204,7 +207,7 @@ export function DownloadRecoverPanel() {
     setBusy(id);
     setError(null);
     try {
-      const body = readRecord(await bridge.restoreFromTrash({ id }));
+      const body = readRecord(await api("trash/restore", { method: "POST", body: JSON.stringify({ id }) }));
       if (typeof body.error === "string") { setError(body.error); return; }
       trashQ.reload();
     } catch (err) {
@@ -218,7 +221,7 @@ export function DownloadRecoverPanel() {
     setBusy(id);
     setError(null);
     try {
-      const body = readRecord(await bridge.purgeFromTrash({ id }));
+      const body = readRecord(await api("trash/purge", { method: "POST", body: JSON.stringify({ id }) }));
       if (typeof body.error === "string") { setError(body.error); return; }
       trashQ.reload();
     } catch (err) {
@@ -231,7 +234,7 @@ export function DownloadRecoverPanel() {
   async function revealInFinder(id: string) {
     setBusy(id);
     try {
-      const body = readRecord(await bridge.revealInFinder({ id }));
+      const body = readRecord(await api("trash/reveal", { method: "POST", body: JSON.stringify({ id }) }));
       if (typeof body.error === "string") { setError(body.error); }
     } catch (err) {
       setError(errMessage(err));
@@ -276,7 +279,7 @@ export function DownloadRecoverPanel() {
                             <Badge tone="neutral">{label(item.type, "file")}</Badge>
                           </div>
                           <dl className={s.facts}>
-                            <div><dt>Original path</dt><dd className={s.mono}>{item.original_path ?? "—"}</dd></div>
+                            <div><dt>Original path</dt><dd className={s.mono}>{label(item.original_path, "—")}</dd></div>
                             <div><dt>Deleted</dt><dd>{item.deleted_at ? formatRelativeTime(String(item.deleted_at)) : "—"}</dd></div>
                             <div><dt>Size</dt><dd>{typeof item.size === "number" ? formatSize(item.size) : "—"}</dd></div>
                           </dl>
@@ -302,7 +305,7 @@ export function DownloadRecoverPanel() {
 }
 
 export function LibrarySettingsPanel() {
-  const settingsQ = useBridgeData(() => bridge.librarySettings());
+  const settingsQ = useBridgeData(() => api("library/settings"));
   const [location, setLocation] = useState<string>("");
   const [retentionDays, setRetentionDays] = useState<number>(30);
   const [autoCleanup, setAutoCleanup] = useState(true);
@@ -314,11 +317,14 @@ export function LibrarySettingsPanel() {
     setBusy(true);
     setError(null);
     try {
-      const body = readRecord(await bridge.setLibrarySettings({
-        location: location || undefined,
-        retention_days: retentionDays,
-        auto_cleanup: autoCleanup,
-        max_size_gb: maxSizeGB,
+      const body = readRecord(await api("library/settings", {
+        method: "POST",
+        body: JSON.stringify({
+          location: location || undefined,
+          retention_days: retentionDays,
+          auto_cleanup: autoCleanup,
+          max_size_gb: maxSizeGB,
+        }),
       }));
       if (typeof body.error === "string") { setError(body.error); return; }
       // Success

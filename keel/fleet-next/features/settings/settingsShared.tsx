@@ -113,7 +113,21 @@ export type SectionId =
   // Privacy & Data
   | "transcript-storage" | "retention" | "export-import" | "backups" | "storage-usage" | "cleanup"
   // System & Diagnostics
-  | "bridge" | "version" | "health" | "resource-budgets" | "logs" | "startup-state" | "diagnostic-export";
+  | "bridge" | "version" | "health" | "resource-budgets" | "logs" | "startup-state" | "diagnostic-export"
+  // Legacy sections kept for hash links / backward compatibility (Settings.tsx)
+  | "general" | "usage" | "appearance" | "accessibility" | "reset" | "privacy"
+  | "import-export" | "keel-code" | "keel-desktop" | "policies" | "admin"
+  | "system" | "developer";
+
+// The redesigned registry names a few glyphs that the current icon set does
+// not define yet. Keep those names as data (the Icon component simply renders
+// no path for an unknown name) and narrow to IconName at the single render
+// site instead of dropping the intended icon choice.
+export type SettingsIconName =
+  | IconName
+  | "target" | "monitor" | "eye-off" | "eye" | "archive" | "type" | "move"
+  | "circle" | "keyboard" | "database" | "pie" | "broom" | "cpu" | "heart"
+  | "gauge" | "file-text";
 
 export interface SectionDef {
   id: SectionId;
@@ -121,7 +135,7 @@ export interface SectionDef {
   category: string;
   description: string;
   keywords: string;
-  icon: IconName;
+  icon: SettingsIconName;
 }
 
 // Canonical registry, grouped into the new sidebar categories:

@@ -8,9 +8,10 @@ import { Icon } from "@/components/icons";
 import { api, bridge, errMessage, isBridgeUnavailable } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import s from "./settings.module.css";
-import { PanelState, readRecord, useBridgeData } from "./settingsShared";
+import { asArray, PanelState, readRecord, useBridgeData } from "./settingsShared";
 
 type Row = Record<string, unknown>;
+type HealthState = { ok: boolean; message: string; servers: Record<string, boolean> };
 
 function label(value: unknown, fallback: string): string {
   return typeof value === "string" && value.trim() ? value : fallback;
@@ -82,10 +83,10 @@ export function BridgePanel() {
               </div>
               <p className={s.cardDesc}>Key runtime configuration values reported by the bridge.</p>
               <dl className={s.facts}>
-                <div><dt>Config path</dt><dd className={s.mono}>{body.config_path ?? "~/.keel/settings.json"}</dd></div>
-                <div><dt>Data directory</dt><dd className={s.mono}>{body.data_dir ?? "~/.keel"}</dd></div>
-                <div><dt>Log level</dt><dd>{body.log_level ?? "info"}</dd></div>
-                <div><dt>API port</dt><dd>{body.port ?? "auto"}</dd></div>
+                <div><dt>Config path</dt><dd className={s.mono}>{String(body.config_path ?? "~/.keel/settings.json")}</dd></div>
+                <div><dt>Data directory</dt><dd className={s.mono}>{String(body.data_dir ?? "~/.keel")}</dd></div>
+                <div><dt>Log level</dt><dd>{String(body.log_level ?? "info")}</dd></div>
+                <div><dt>API port</dt><dd>{String(body.port ?? "auto")}</dd></div>
               </dl>
             </Card>
           </>
@@ -98,7 +99,7 @@ export function BridgePanel() {
 }
 
 export function VersionPanel() {
-  const versionQ = useBridgeData(() => bridge.version());
+  const versionQ = useBridgeData(() => api<unknown>("version"));
 
   return (
     <div className={s.panel}>
@@ -135,7 +136,7 @@ export function VersionPanel() {
 }
 
 export function HealthPanel() {
-  const [state, setState] = useState<Row | null>(null);
+  const [state, setState] = useState<HealthState | null>(null);
   const [busy, setBusy] = useState(false);
 
   function healthMap(value: unknown): Record<string, boolean> {
@@ -207,7 +208,7 @@ export function HealthPanel() {
           <p className={s.muted}>The MCP health route briefly starts configured servers, checks them and shuts them down again.</p>
         </Card>
       ) : (
-        <EmptyState icon={<Icon name="heart" />} title="No probe run yet" description="Press “Probe” to make a real health request and see its outcome." />
+        <EmptyState icon={<Icon name="shield" />} title="No probe run yet" description="Press “Probe” to make a real health request and see its outcome." />
       )}
 
       <div className={s.sectionHeader}>
@@ -227,7 +228,7 @@ function ProvidersHealth() {
     setBusy(true);
     setHealth(null);
     try {
-      const body = readRecord(await bridge.providersHealth());
+      const body = readRecord(await api<unknown>("providers/health", { method: "POST", body: "{}" }));
       const result: Record<string, { ok: boolean; latency?: number; error?: string }> = {};
       if (Array.isArray(body.results)) {
         for (const r of body.results) {
@@ -251,7 +252,7 @@ function ProvidersHealth() {
       {health && (
         <PanelState query={providersQ}>
           {() => {
-            const providers = Array.isArray(providersQ.data?.providers) ? providersQ.data.providers : [];
+            const providers = asArray<Row>(providersQ.data, "providers");
             return (
               <ul className={s.list}>
                 {providers.map((p: Row, i: number) => {
@@ -280,7 +281,7 @@ function ProvidersHealth() {
 }
 
 export function ResourceBudgetsPanel() {
-  const budgetsQ = useBridgeData(() => bridge.resourceBudgets());
+  const budgetsQ = useBridgeData(() => api<unknown>("resource-budgets"));
 
   return (
     <div className={s.panel}>
@@ -304,10 +305,10 @@ export function ResourceBudgetsPanel() {
                   <h3 className={s.cardTitle}>Token budgets</h3>
                 </div>
                 <dl className={s.facts}>
-                  <div><dt>Per-request max input tokens</dt><dd>{budgets.max_input_tokens ?? "unlimited"}</dd></div>
-                  <div><dt>Per-request max output tokens</dt><dd>{budgets.max_output_tokens ?? "unlimited"}</dd></div>
-                  <div><dt>Daily token budget</dt><dd>{budgets.daily_token_budget ?? "unlimited"}</dd></div>
-                  <div><dt>Monthly token budget</dt><dd>{budgets.monthly_token_budget ?? "unlimited"}</dd></div>
+                  <div><dt>Per-request max input tokens</dt><dd>{String(budgets.max_input_tokens ?? "unlimited")}</dd></div>
+                  <div><dt>Per-request max output tokens</dt><dd>{String(budgets.max_output_tokens ?? "unlimited")}</dd></div>
+                  <div><dt>Daily token budget</dt><dd>{String(budgets.daily_token_budget ?? "unlimited")}</dd></div>
+                  <div><dt>Monthly token budget</dt><dd>{String(budgets.monthly_token_budget ?? "unlimited")}</dd></div>
                 </dl>
               </Card>
 
@@ -316,9 +317,9 @@ export function ResourceBudgetsPanel() {
                   <h3 className={s.cardTitle}>Rate limits</h3>
                 </div>
                 <dl className={s.facts}>
-                  <div><dt>Requests per minute</dt><dd>{budgets.rpm ?? "unlimited"}</dd></div>
-                  <div><dt>Requests per hour</dt><dd>{budgets.rph ?? "unlimited"}</dd></div>
-                  <div><dt>Concurrent requests</dt><dd>{budgets.concurrent ?? "unlimited"}</dd></div>
+                  <div><dt>Requests per minute</dt><dd>{String(budgets.rpm ?? "unlimited")}</dd></div>
+                  <div><dt>Requests per hour</dt><dd>{String(budgets.rph ?? "unlimited")}</dd></div>
+                  <div><dt>Concurrent requests</dt><dd>{String(budgets.concurrent ?? "unlimited")}</dd></div>
                 </dl>
               </Card>
 
@@ -327,9 +328,9 @@ export function ResourceBudgetsPanel() {
                   <h3 className={s.cardTitle}>System resources</h3>
                 </div>
                 <dl className={s.facts}>
-                  <div><dt>Max memory (MB)</dt><dd>{budgets.max_memory_mb ?? "unlimited"}</dd></div>
-                  <div><dt>Max CPU %</dt><dd>{budgets.max_cpu_percent ?? "unlimited"}</dd></div>
-                  <div><dt>Max subprocesses</dt><dd>{budgets.max_subprocesses ?? "unlimited"}</dd></div>
+                  <div><dt>Max memory (MB)</dt><dd>{String(budgets.max_memory_mb ?? "unlimited")}</dd></div>
+                  <div><dt>Max CPU %</dt><dd>{String(budgets.max_cpu_percent ?? "unlimited")}</dd></div>
+                  <div><dt>Max subprocesses</dt><dd>{String(budgets.max_subprocesses ?? "unlimited")}</dd></div>
                 </dl>
               </Card>
 
@@ -346,7 +347,7 @@ export function ResourceBudgetsPanel() {
 }
 
 export function LogsPanel() {
-  const logsQ = useBridgeData(() => bridge.logs({ limit: 100 }));
+  const logsQ = useBridgeData(() => api<unknown>("logs?limit=100"));
   const [level, setLevel] = useState<"all" | "debug" | "info" | "warn" | "error">("all");
   const [search, setSearch] = useState("");
   const [exportFormat, setExportFormat] = useState<"json" | "text">("json");
@@ -396,7 +397,7 @@ export function LogsPanel() {
           });
 
           if (filtered.length === 0) {
-            return <EmptyState icon={<Icon name="file-text" />} title="No logs" description="No log entries match the current filter." />;
+            return <EmptyState icon={<Icon name="file" />} title="No logs" description="No log entries match the current filter." />;
           }
 
           return (
@@ -408,7 +409,7 @@ export function LogsPanel() {
                     <option value="text">Text</option>
                   </select>
                 </label>
-                <Button size="sm" variant="secondary" onClick={() => exportLogs(filtered)}>Export filtered</Button>
+                <Button size="sm" variant="secondary" onClick={() => exportLogs(filtered, exportFormat)}>Export filtered</Button>
               </div>
 
               <div className={s.logsContainer}>
@@ -420,7 +421,7 @@ export function LogsPanel() {
                       <span className={s.logTime}>{log.timestamp ? new Date(String(log.timestamp)).toLocaleTimeString() : "—"}</span>
                       <span className={s.logLevel}>{level.toUpperCase()}</span>
                       <span className={s.logMessage}>{String(log.message ?? "")}</span>
-                      {log.context && <pre className={s.logContext}>{JSON.stringify(log.context, null, 2)}</pre>}
+                      {Boolean(log.context) && <pre className={s.logContext}>{String(JSON.stringify(log.context, null, 2) ?? "")}</pre>}
                     </div>
                   );
                 })}
@@ -433,21 +434,21 @@ export function LogsPanel() {
   );
 }
 
-function exportLogs(logs: Row[]) {
-  const content = exportFormat === "json"
+function exportLogs(logs: Row[], format: "json" | "text") {
+  const content = format === "json"
     ? JSON.stringify(logs, null, 2)
-    : logs.map((l) => `[${l.timestamp}] ${l.level.toUpperCase()}: ${l.message}`).join("\n");
-  const blob = new Blob([content], { type: exportFormat === "json" ? "application/json" : "text/plain" });
+    : logs.map((l) => `[${String(l.timestamp ?? "")}] ${String(l.level ?? "info").toUpperCase()}: ${String(l.message ?? "")}`).join("\n");
+  const blob = new Blob([content], { type: format === "json" ? "application/json" : "text/plain" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `keel-logs-${Date.now()}.${exportFormat === "json" ? "json" : "txt"}`;
+  a.download = `keel-logs-${Date.now()}.${format === "json" ? "json" : "txt"}`;
   a.click();
   URL.revokeObjectURL(url);
 }
 
 export function StartupStatePanel() {
-  const startupQ = useBridgeData(() => bridge.startupState());
+  const startupQ = useBridgeData(() => api<unknown>("startup-state"));
 
   return (
     <div className={s.panel}>
@@ -481,8 +482,8 @@ export function StartupStatePanel() {
                             <h3 className={s.rowTitle}>{String(step.name ?? `Step ${i + 1}`)}</h3>
                             <Badge tone={step.ok === false ? "danger" : "success"} dot>{step.ok === false ? "Failed" : "OK"}</Badge>
                           </div>
-                          {step.duration_ms && <p className={s.muted}>{step.duration_ms}ms</p>}
-                          {step.error && <p className={s.error}>{step.error}</p>}
+                          {Boolean(step.duration_ms) && <p className={s.muted}>{String(step.duration_ms)}ms</p>}
+                          {Boolean(step.error) && <p className={s.error}>{String(step.error)}</p>}
                         </div>
                       </li>
                     ))}
@@ -500,8 +501,8 @@ export function StartupStatePanel() {
                       <li className={s.row} key={i}>
                         <div className={s.rowMain}>
                           <code className={s.code}>{String(mod.name ?? `Module ${i}`)}</code>
-                          {mod.version && <Badge tone="neutral">v{mod.version}</Badge>}
-                          {mod.path && <p className={s.mono}>{mod.path}</p>}
+                          {Boolean(mod.version) && <Badge tone="neutral">v{String(mod.version)}</Badge>}
+                          {Boolean(mod.path) && <p className={s.mono}>{String(mod.path)}</p>}
                         </div>
                       </li>
                     ))}
@@ -547,10 +548,10 @@ export function DiagnosticExportPanel() {
     setError(null);
     setResult(null);
     try {
-      const body = readRecord(await bridge.diagnosticExport());
+      const body = readRecord(await api<unknown>("diagnostic-export"));
       if (typeof body.error === "string") { setError(body.error); return; }
       if (body.url) {
-        setResult({ url: body.url, size: typeof body.size === "number" ? body.size : 0 });
+        setResult({ url: String(body.url), size: typeof body.size === "number" ? body.size : 0 });
         notify("Diagnostic bundle generated.", "success");
       }
     } catch (err) {
