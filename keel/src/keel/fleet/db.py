@@ -303,9 +303,18 @@ def _migration_exclusive(db_path: Path):
             try:
                 yield
             finally:
-                unlock()
+                try:
+                    unlock()
+                except OSError:
+                    # On Windows the lock fd can already be invalid at cleanup;
+                    # OS releases the lock on close regardless. Never mask the
+                    # body's result or raise from teardown.
+                    pass
         finally:
-            handle.close()
+            try:
+                handle.close()
+            except OSError:
+                pass
 
 
 def default_db_path() -> Path:
